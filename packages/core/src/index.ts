@@ -18,4 +18,5 @@ export {
 export { type FormattedValue, formatValue } from './format.ts';
 export { type Fact, factSchema, type Manifest, manifestSchema } from './manifest.ts';
 export { inPeriod, lastNDays, type Period } from './period.ts';
+export { bucketStart, type SeriesPoint, series, type TimeGrain } from './series.ts';
 export { median } from './stats.ts';
