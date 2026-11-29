@@ -1,7 +1,7 @@
 # Architecture
 
-> Status: **M2 in progress** — GitHub adapter (pull requests + reviews), generic model, metric
-> definitions and one dashboard tile work end to end; a scheduled workflow keeps the live site fresh.
+> Status: **M2 done** — GitHub adapter (pull requests + reviews), generic model, metric definitions and
+> one dashboard tile work end to end; a scheduled workflow keeps the live site fresh.
 > This page describes the target design; the roadmap says which parts exist.
 > Published at <https://miljankg.github.io/metrics/docs/architecture/>. Diagrams are SVG exports of
 > `docs/diagrams/*.html` — edit the HTML, then run `pnpm diagrams`.

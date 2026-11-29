@@ -4,7 +4,7 @@
 
 **Created**: 2026-11-29
 
-**Status**: Draft
+**Status**: Implemented (see quickstart results)
 
 **Input**: Roadmap M2 — "Scheduled workflow (2×/day) on `metrics-data`, deployed to GitHub Pages, 'data as
 of' shown." The live site shows real pickup-time numbers for `vitejs/vite` and `withastro/astro`, kept

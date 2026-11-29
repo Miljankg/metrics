@@ -32,4 +32,16 @@ gh run list --workflow Pages
 
 ## Results
 
-_Filled in after the runs._
+- **First `Collect`** (manual, empty branch): created `metrics-data`, collected 2 791 PRs for 180 days
+  in **1 m 35 s** (whole run), 80 of 5 000 GraphQL points used with the workflow token.
+- **SC-001**: the `Pages` deploy it triggered processed 1 638 facts. Live `/dashboard/data/` and a local
+  `metrics process` over the `metrics-data` branch agree: **237 PRs in the last 30 days, median 21.74 h**,
+  same "Data as of".
+- **SC-002**: second `Collect` fetched **1 PR per repository** (the 1 h overlap) in 25 s; collection +
+  deploy took about **1 m 40 s**. Exactly one commit per run on `metrics-data`.
+- **SC-003**: this results commit is docs-only; its deploy keeps "Data as of"
+  `2026-11-29T21:09:28.721Z` and the median (checked on the live site after the deploy).
+- **SC-004**: `config.test.ts` + `installation-guard.test.ts` (a planted repo name fails the guard).
+- **SC-005**: `pnpm check` (67 tests), `pnpm e2e` and CI green on PR #4.
+- **Found on the way**: a docs → specs Markdown link breaks the portal build (separate plugins); name
+  the path instead of linking it.

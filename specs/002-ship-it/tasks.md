@@ -46,7 +46,7 @@ and the guard come first and must fail before their implementation. Workflows ar
 
 ## Phase 4: User Story 2 — code deploys keep data (P2)
 
-- [ ] T010 [US2] Verify after merge: a docs-only change redeploys with the same numbers and "Data as of"
+- [x] T010 [US2] Verify after merge: a docs-only change redeploys with the same numbers and "Data as of"
       (SC-003); covered by T009's "every build processes the data branch"
 
 ## Phase 5: Polish
@@ -54,8 +54,8 @@ and the guard come first and must fail before their implementation. Workflows ar
 - [x] T011 [P] Docs: ADR-0012 (installation config vs product catalog); `docs/architecture.md` (paths,
       runtime §5); constitution wording for `config/` + `catalog/`; `AGENTS.md` repo map and commands;
       `docs/diagrams/architecture.html` label → `pnpm diagrams`
-- [ ] T012 `pnpm check`, `pnpm e2e`, `pnpm build` green; PR `002-ship-it` → `main`; merge when CI is green
-- [ ] T013 Run the quickstart on GitHub (two `Collect` runs, one docs-only deploy); compare with a local
+- [x] T012 `pnpm check`, `pnpm e2e`, `pnpm build` green; PR `002-ship-it` → `main`; merge when CI is green
+- [x] T013 Run the quickstart on GitHub (two `Collect` runs, one docs-only deploy); compare with a local
       `process` (SC-001, SC-002, SC-003); record results in `quickstart.md`; mark M2 done in
       `docs/roadmap.md` and `specs/README.md`
 
