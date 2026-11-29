@@ -17,12 +17,20 @@ export interface RawRecord<T = unknown> {
  */
 export class RawStore {
   private readonly root: string;
+  /** Appends run one at a time so concurrent collectors never interleave lines in a file. */
+  private writes: Promise<void> = Promise.resolve();
 
   constructor(root: string) {
     this.root = root;
   }
 
-  async append(records: readonly RawRecord[]): Promise<void> {
+  append(records: readonly RawRecord[]): Promise<void> {
+    const next = this.writes.then(() => this.appendNow(records));
+    this.writes = next.catch(() => undefined);
+    return next;
+  }
+
+  private async appendNow(records: readonly RawRecord[]): Promise<void> {
     const byFile = new Map<string, string[]>();
     for (const record of records) {
       const [date] = record.fetchedAt.split('T');

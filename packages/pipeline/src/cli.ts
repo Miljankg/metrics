@@ -1,6 +1,13 @@
 #!/usr/bin/env node
-// Entry point for the scheduled pipeline: `metrics collect` then `metrics process`.
-// Commands are implemented milestone by milestone (see docs/roadmap.md).
+// `metrics collect` → raw records; `metrics process` → site data. Contract: specs/001-first-number/contracts/cli.md
+
+import { resolve } from 'node:path';
+import { parseArgs } from 'node:util';
+import { loadConfig } from './config.ts';
+import { runProcess } from './process/run.ts';
+import { RawStore } from './raw-store.ts';
+import { GithubClient } from './sources/github/client.ts';
+import { collectGithub } from './sources/github/collect.ts';
 
 export const COMMANDS = ['collect', 'process'] as const;
 export type Command = (typeof COMMANDS)[number];
@@ -10,12 +17,54 @@ export function parseCommand(argv: readonly string[]): Command | null {
   return COMMANDS.find((c) => c === name) ?? null;
 }
 
-if (import.meta.main) {
-  const command = parseCommand(process.argv.slice(2));
-  if (!command) {
-    console.error(`Usage: metrics <${COMMANDS.join('|')}>`);
-    process.exit(1);
+const REPO_ROOT = resolve(import.meta.dirname, '../../..');
+// pnpm runs scripts inside the package; resolve user-given paths from where pnpm was invoked.
+const userPath = (path: string) => resolve(process.env.INIT_CWD ?? process.cwd(), path);
+const DAY_MS = 86_400_000;
+
+async function main(argv: string[]): Promise<void> {
+  const command = parseCommand(argv);
+  if (!command) throw new Error(`Usage: metrics <${COMMANDS.join('|')}> [options]`);
+  const { values } = parseArgs({
+    args: argv.slice(1),
+    options: {
+      config: { type: 'string' },
+      'data-dir': { type: 'string' },
+      out: { type: 'string' },
+      since: { type: 'string' },
+    },
+  });
+  const configDir = values.config ? userPath(values.config) : resolve(REPO_ROOT, 'config');
+  const dataDir = values['data-dir'] ? userPath(values['data-dir']) : resolve(REPO_ROOT, '.data');
+  const log = (line: string) => console.log(line);
+
+  if (command === 'collect') {
+    const token = process.env.GITHUB_TOKEN;
+    if (!token)
+      throw new Error('GITHUB_TOKEN is not set (locally: export GITHUB_TOKEN=$(gh auth token))');
+    const config = await loadConfig(configDir);
+    const since = values.since
+      ? new Date(`${values.since}T00:00:00Z`)
+      : new Date(Date.now() - config.github.initialSinceDays * DAY_MS);
+    if (Number.isNaN(since.getTime()))
+      throw new Error(`--since must be YYYY-MM-DD, got "${values.since}"`);
+    await collectGithub(new GithubClient({ token }), new RawStore(dataDir), {
+      repos: config.github.repos,
+      since,
+      log,
+    });
+    return;
   }
-  console.error(`'${command}' is not implemented yet (see docs/roadmap.md, M1).`);
-  process.exit(1);
+
+  const outDir = values.out
+    ? userPath(values.out)
+    : resolve(REPO_ROOT, 'apps/dashboard/public/data');
+  await runProcess({ configDir, dataDir, outDir, log });
+}
+
+if (import.meta.main) {
+  main(process.argv.slice(2)).catch((error: unknown) => {
+    console.error(error instanceof Error ? error.message : String(error));
+    process.exit(1);
+  });
 }
