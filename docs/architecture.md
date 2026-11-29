@@ -118,7 +118,7 @@ time zone (`Intl` / DuckDB `TIMESTAMPTZ` with the browser zone). Nothing local i
 
 ## 5. Runtime: one scheduled run
 
-Two workflows (contract: [`specs/002-ship-it/contracts/workflows.md`](../specs/002-ship-it/contracts/workflows.md)):
+Two workflows (contract: `specs/002-ship-it/contracts/workflows.md`):
 
 1. **Collect** — cron (05:17 and 17:17 UTC) or manual dispatch; never two at once.
    1. Check out `main` (code + installation config) and `metrics-data` (raw + state) into `.data/`.
