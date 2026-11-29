@@ -1,6 +1,13 @@
-import { useEffect, useState } from 'react';
+import { lastNDays } from '@metrics/core';
+import { useEffect, useMemo, useState } from 'react';
 import { loadSiteData, type SiteData } from './data.ts';
+import { defaultGrain } from './history.ts';
+import { MetricHistory } from './MetricHistory.tsx';
 import { MetricTile } from './MetricTile.tsx';
+import { useViewState } from './view-state.ts';
+
+const PERIOD_DAYS = 30;
+const HISTORY_ID = 'metric-history';
 
 type State =
   | { status: 'loading' }
@@ -12,6 +19,9 @@ const localTime = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', time
 
 export function App() {
   const [state, setState] = useState<State>({ status: 'loading' });
+  const [view, setView] = useViewState();
+  const period = useMemo(() => lastNDays(new Date(), PERIOD_DAYS), []);
+  const periodLabel = `last ${PERIOD_DAYS} days`;
 
   useEffect(() => {
     loadSiteData()
@@ -55,20 +65,68 @@ export function App() {
         </p>
       )}
       {state.status === 'ready' && (
-        <section
-          aria-label="Metrics"
-          className="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-3"
-        >
-          {state.data.manifest.metrics.map((metric) => (
+        <Metrics
+          data={state.data}
+          view={view}
+          setView={setView}
+          period={period}
+          periodLabel={periodLabel}
+        />
+      )}
+    </main>
+  );
+}
+
+interface MetricsProps {
+  data: SiteData;
+  view: ReturnType<typeof useViewState>[0];
+  setView: ReturnType<typeof useViewState>[1];
+  period: ReturnType<typeof lastNDays>;
+  periodLabel: string;
+}
+
+/** The tiles, and the history panel of the selected metric below them. */
+function Metrics({ data, view, setView, period, periodLabel }: MetricsProps) {
+  const selected = data.manifest.metrics.find((m) => m.id === view.metric);
+  const selectedGrain = selected ? defaultGrain(selected, period.days) : null;
+  const grain =
+    selected && view.grain && selected.grains.includes(view.grain) ? view.grain : selectedGrain;
+
+  return (
+    <>
+      <section
+        aria-label="Metrics"
+        className="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-3"
+      >
+        {data.manifest.metrics.map((metric) => {
+          const open = metric.id === selected?.id;
+          const hasHistory = defaultGrain(metric, period.days) !== null;
+          return (
             <MetricTile
               key={metric.id}
               metric={metric}
-              facts={state.data.facts.get(metric.id) ?? []}
-              now={new Date()}
+              facts={data.facts.get(metric.id) ?? []}
+              period={period}
+              periodLabel={periodLabel}
+              historyId={hasHistory ? HISTORY_ID : undefined}
+              historyOpen={open}
+              onToggleHistory={() => setView({ metric: open ? null : metric.id, grain: null })}
             />
-          ))}
-        </section>
+          );
+        })}
+      </section>
+      {selected && grain && (
+        <MetricHistory
+          id={HISTORY_ID}
+          metric={selected}
+          facts={data.facts.get(selected.id) ?? []}
+          period={period}
+          periodLabel={periodLabel}
+          grain={grain}
+          onGrainChange={(g) => setView({ grain: g })}
+          onClose={() => setView({ metric: null, grain: null })}
+        />
       )}
-    </main>
+    </>
   );
 }

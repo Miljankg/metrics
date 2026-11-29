@@ -1,4 +1,4 @@
-import type { Fact, ManifestMetric } from '@metrics/core';
+import { type Fact, lastNDays, type ManifestMetric } from '@metrics/core';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { MetricTile } from './MetricTile.tsx';
@@ -34,7 +34,14 @@ describe('MetricTile', () => {
       fact('2026-11-21T10:00:00Z', 4),
       fact('2026-11-22T10:00:00Z', 30),
     ];
-    render(<MetricTile metric={metric} facts={facts} now={now} />);
+    render(
+      <MetricTile
+        metric={metric}
+        facts={facts}
+        period={lastNDays(now, 30)}
+        periodLabel="last 30 days"
+      />,
+    );
     const tile = screen.getByRole('article', { name: 'Pickup time' });
     expect(tile).toHaveTextContent('4.0');
     expect(tile).toHaveTextContent('h');
@@ -44,7 +51,14 @@ describe('MetricTile', () => {
   });
 
   it('shows a dash, not zero, when nothing falls in the period', () => {
-    render(<MetricTile metric={metric} facts={[fact('2026-01-01T00:00:00Z', 1)]} now={now} />);
+    render(
+      <MetricTile
+        metric={metric}
+        facts={[fact('2026-01-01T00:00:00Z', 1)]}
+        period={lastNDays(now, 30)}
+        periodLabel="last 30 days"
+      />,
+    );
     const tile = screen.getByRole('article', { name: 'Pickup time' });
     expect(tile).toHaveTextContent('—');
     expect(tile).toHaveTextContent('No PRs in period');
