@@ -53,6 +53,17 @@ export class RawStore {
   }
 
   /** All records of a stream, keeping the latest `fetchedAt` per id (later lines win ties). */
+  /** UTC day of the oldest raw partition of a stream (`YYYY/MM/DD.ndjson`), or null when empty. */
+  async firstPartitionDay(source: string, stream: string): Promise<Date | null> {
+    const dir = join(this.root, 'raw', source, stream);
+    const files = await readdir(dir, { recursive: true }).catch(() => []);
+    const first = files
+      .map((f) => f.replaceAll('\\', '/'))
+      .filter((f) => /^\d{4}\/\d{2}\/\d{2}\.ndjson$/.test(f))
+      .sort()[0];
+    return first ? new Date(`${first.slice(0, 10).replaceAll('/', '-')}T00:00:00Z`) : null;
+  }
+
   async readLatest<T = unknown>(source: string, stream: string): Promise<RawRecord<T>[]> {
     const dir = join(this.root, 'raw', source, stream);
     let files: string[];
