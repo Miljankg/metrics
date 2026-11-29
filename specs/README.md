@@ -3,6 +3,6 @@
 One [Spec Kit](https://github.github.com/spec-kit/) feature per roadmap milestone. Each folder holds the
 spec (what and why), and later the plan (how) and tasks. Specs are reviewed before implementation starts.
 
-| Feature                                      | Milestone                                                      | Status             |
-| -------------------------------------------- | -------------------------------------------------------------- | ------------------ |
-| [001-first-number](001-first-number/spec.md) | M1 — pickup time end to end (`vitejs/vite`, `withastro/astro`) | Ready for planning |
+| Feature                                      | Milestone                                                      | Status                                        |
+| -------------------------------------------- | -------------------------------------------------------------- | --------------------------------------------- |
+| [001-first-number](001-first-number/spec.md) | M1 — pickup time end to end (`vitejs/vite`, `withastro/astro`) | Done — median pickup time live from real data |

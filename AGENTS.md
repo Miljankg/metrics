@@ -29,17 +29,18 @@ specs/              Spec Kit features, one per milestone
 
 ## Commands
 
-| Task                                    | Command                                                      |
-| --------------------------------------- | ------------------------------------------------------------ |
-| Everything that must pass before "done" | `pnpm check` (lint + typecheck + unit tests)                 |
-| Unit tests (watch)                      | `pnpm test:watch`                                            |
-| One test file                           | `pnpm exec vitest run path/to/file.test.ts`                  |
-| Auto-fix lint + format                  | `pnpm format`                                                |
-| Dashboard dev server                    | `pnpm dev`                                                   |
-| Docs portal dev server                  | `pnpm portal`                                                |
-| Re-export diagrams after editing HTML   | `pnpm diagrams`                                              |
-| End-to-end tests (builds first)         | `pnpm e2e`                                                   |
-| Pipeline CLI                            | `pnpm --filter @metrics/pipeline cli collect` (or `process`) |
+| Task                                    | Command                                                     |
+| --------------------------------------- | ----------------------------------------------------------- |
+| Everything that must pass before "done" | `pnpm check` (lint + typecheck + unit tests)                |
+| Unit tests (watch)                      | `pnpm test:watch`                                           |
+| One test file                           | `pnpm exec vitest run path/to/file.test.ts`                 |
+| Auto-fix lint + format                  | `pnpm format`                                               |
+| Dashboard dev server                    | `pnpm dev`                                                  |
+| Docs portal dev server                  | `pnpm portal`                                               |
+| Re-export diagrams after editing HTML   | `pnpm diagrams`                                             |
+| End-to-end tests (builds first)         | `pnpm e2e`                                                  |
+| Collect raw data (needs `GITHUB_TOKEN`) | `pnpm metrics collect` (`--since YYYY-MM-DD`, `--data-dir`) |
+| Rebuild model, facts and site data      | `pnpm metrics process` → `apps/dashboard/public/data/`      |
 
 ## Definition of done
 
@@ -53,6 +54,8 @@ specs/              Spec Kit features, one per milestone
 
 - `docs/` and `specs/` are the only sources; the portal renders them as they are. Write plain
   CommonMark (`.md`, no JSX); link with relative `.md` paths. Broken links fail `pnpm build` and CI.
+- No YAML front matter in `.md` files: Biome's Markdown formatter turns it into a heading and the
+  portal build then fails. Titles come from the first `#` heading.
 - Diagrams: edit `docs/diagrams/<name>.html` with the `diagram-design` skill, then run `pnpm diagrams`
   and commit the HTML and the regenerated `.svg` together. Docs embed only the `.svg`:
   `![Alt text describing the content](diagrams/<name>.svg)`.

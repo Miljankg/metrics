@@ -4,7 +4,7 @@
 
 **Created**: 2026-11-29
 
-**Status**: Ready for planning
+**Status**: Implemented (see quickstart results)
 
 **Input**: Roadmap M1 — "Locally: collect → process → dashboard shows one tile: **Pickup time**
 (LinearB-style), last 30 days, for `vitejs/vite` and `withastro/astro`." The thinnest slice that
