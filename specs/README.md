@@ -9,3 +9,4 @@ spec (what and why), and later the plan (how) and tasks. Specs are reviewed befo
 | [002-ship-it](002-ship-it/spec.md)                     | M2 — scheduled collection, live site, installation config      | Done — refreshed twice a day on the live site |
 | [003-history](003-history/spec.md)                     | M3 — history chart per day / week from a tile                  | Done                                          |
 | [004-period-comparison](004-period-comparison/spec.md) | M4 — period selector and change vs previous period             | Done                                          |
+| [005-filters](005-filters/spec.md)                     | M5 — repository and label filters, kept in the URL             | Done                                          |
