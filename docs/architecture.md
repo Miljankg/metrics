@@ -162,13 +162,13 @@ the product (0012).
 
 ## 8. Risks and open questions
 
-| Risk / question                                        | Plan                                                            |
-| ------------------------------------------------------ | --------------------------------------------------------------- |
-| `metrics-data` branch grows forever                    | Compact raw into monthly files when it passes ~100 MB (backlog) |
-| GitHub GraphQL rate limits on backfill                 | Incremental by default; backfill in date chunks                 |
-| What counts as a "deployment" and a "failure" for DORA | Decide in M8 spec; configurable per source                      |
-| Team membership is not in GitHub data we collect       | Optional `config/teams.yaml` mapping in M10                     |
-| DuckDB-WASM bundle size (~several MB)                  | Lazy-load after first paint; acceptable for an internal tool    |
+| Risk / question                                        | Plan                                                                                      |
+| ------------------------------------------------------ | ----------------------------------------------------------------------------------------- |
+| `metrics-data` branch grows forever                    | Compact raw into monthly files when it passes ~100 MB (backlog)                           |
+| GitHub GraphQL rate limits on backfill                 | Incremental by default; M12: concurrency cap, rate-limit pause/resume, resumable backfill |
+| What counts as a "deployment" and a "failure" for DORA | Decide in M8 spec; configurable per source                                                |
+| Team membership is not in GitHub data we collect       | Optional `config/teams.yaml` mapping in M10                                               |
+| DuckDB-WASM bundle size (~6–8 MB compressed)           | Not used until M13: load in the background after a precomputed first view                 |
 
 ## 9. Glossary
 
