@@ -46,8 +46,13 @@ for (const file of sources) {
   const html = await readFile(join(DIR, file), 'utf8');
   let svg = html.match(/<svg[\s\S]*?<\/svg>/)?.[0];
   if (!svg) throw new Error(`${file}: no <svg> found`);
-  if (!/viewBox=/.test(svg)) throw new Error(`${file}: <svg> has no viewBox`);
+  const viewBox = svg.match(/viewBox="[\d.-]+ [\d.-]+ ([\d.]+) ([\d.]+)"/);
+  if (!viewBox) throw new Error(`${file}: <svg> has no viewBox`);
   if (!/xmlns=/.test(svg)) svg = svg.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"');
+  // Intrinsic size: without it, <img> (GitHub, the portal) falls back to a 300px-wide thumbnail.
+  if (!/<svg[^>]*\swidth=/.test(svg)) {
+    svg = svg.replace('<svg', `<svg width="${viewBox[1]}" height="${viewBox[2]}"`);
+  }
   svg = normaliseColours(svg).replace('<defs>', `<defs>\n<style>\n${fontFaces}\n</style>`);
   const out = join(DIR, file.replace(/\.html$/, '.svg'));
   await writeFile(out, `<?xml version="1.0" encoding="UTF-8"?>\n${svg}\n`);

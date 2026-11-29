@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg viewBox="0 72 1200 424" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="architecture-title architecture-desc">
+<svg width="1200" height="424" viewBox="0 72 1200 424" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="architecture-title architecture-desc">
       <title id="architecture-title">Metrics platform architecture</title>
       <desc id="architecture-desc">A scheduled GitHub Actions workflow collects raw records from GitHub (and later Jira) into a data branch, then a processor driven by metric definitions rebuilds the generic model and metric facts, which a React dashboard on GitHub Pages aggregates in the browser.</desc>
       <defs>
