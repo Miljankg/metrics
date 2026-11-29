@@ -1,11 +1,7 @@
----
-
-## description: "Tasks for M1 — first number (pickup time)"
-
 # Tasks: First number (M1)
 
 **Input**: `specs/001-first-number/` — [spec](spec.md), [plan](plan.md), [research](research.md),
-[data model](data-model.md), [contracts](contracts/), [quickstart](quickstart.md)
+[data model](data-model.md), contracts ([CLI](contracts/cli.md), [definition](contracts/metric-definition.md), [site data](contracts/site-data.md)), [quickstart](quickstart.md)
 
 **Tests**: required by the constitution (V) — golden test per metric, fixture tests per mapper, collector
 against a fake API, Testing Library per UI behaviour, one Playwright check. Test tasks come first and must
@@ -82,12 +78,12 @@ fail before their implementation task.
 **Goal**: second `collect` fetches only changes; nothing is double-counted.
 **Independent test**: quickstart step 2; collector tests below.
 
-- [ ] T019 [P] [US2] Tests in `packages/pipeline/src/sources/github/collect.test.ts`: uses stored watermark
+- [x] T019 [P] [US2] Tests in `packages/pipeline/src/sources/github/collect.test.ts`: uses stored watermark
       minus 1 h; state (data-model.md `Watermark.*`) written only after a repo completes; a failure keeps the
       old watermark; a second run requests only updated PRs
-- [ ] T020 [US2] Watermark state in `packages/pipeline/src/raw-store.ts` (`readState` / `writeState`) and use
+- [x] T020 [US2] Watermark state in `packages/pipeline/src/raw-store.ts` (`readState` / `writeState`) and use
       it in `collect.ts` (research R2)
-- [ ] T021 [P] [US2] Dedupe test in `packages/pipeline/src/process/pickup-time.golden.test.ts`: the same PR in
+- [x] T021 [P] [US2] Dedupe test in `packages/pipeline/src/process/pickup-time.golden.test.ts`: the same PR in
       two raw files (older + newer `fetchedAt`) yields one fact from the newer version
 
 ## Phase 5: User Story 3 — The metric is a definition, not code (P3)
@@ -95,19 +91,19 @@ fail before their implementation task.
 **Goal**: invalid definitions fail loudly; a new metric needs only YAML.
 **Independent test**: quickstart step 3; tests below.
 
-- [ ] T022 [P] [US3] Tests in `packages/pipeline/src/process/process.test.ts`: invalid `aggregate` → exit 1 with
+- [x] T022 [P] [US3] Tests in `packages/pipeline/src/process/process.test.ts`: invalid `aggregate` → exit 1 with
       file path and field; previous output folder untouched; SC-004 — a test-only `prs_merged` (count)
       definition produces facts without code changes
-- [ ] T023 [US3] Readable validation errors (zod issue path → `config/metrics/<file>: <field>: <message>`) and
+- [x] T023 [US3] Readable validation errors (zod issue path → `config/metrics/<file>: <field>: <message>`) and
       atomic output (temp folder + rename) in `packages/pipeline/src/process/write-site-data.ts` and `cli.ts`
 
 ## Phase 6: Polish
 
-- [ ] T024 Run the quickstart against the real repositories; spot-check 5 PRs against GitHub (SC-001) and
+- [x] T024 Run the quickstart against the real repositories; spot-check 5 PRs against GitHub (SC-001) and
       time the 180-day run (SC-003); note results in `specs/001-first-number/quickstart.md`
-- [ ] T025 [P] Docs: mark M1 done in `docs/roadmap.md` and `specs/README.md`; add `pnpm metrics` to the
+- [x] T025 [P] Docs: mark M1 done in `docs/roadmap.md` and `specs/README.md`; add `pnpm metrics` to the
       commands table in `AGENTS.md`; update the status line in `docs/architecture.md`
-- [ ] T026 `pnpm check`, `pnpm e2e` and `pnpm build` green; conventional commits; PR `001-first-number` → `main`
+- [x] T026 `pnpm check`, `pnpm e2e` and `pnpm build` green; conventional commits; PR `001-first-number` → `main`
 
 ## Dependencies
 

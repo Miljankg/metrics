@@ -1,6 +1,8 @@
 # Architecture
 
-> Status: **M0 — foundation.** This page describes the target design; the roadmap says which parts exist.
+> Status: **M1 done** — GitHub adapter (pull requests + reviews), generic model, metric definitions and
+> one dashboard tile work end to end locally. This page describes the target design; the roadmap says
+> which parts exist.
 > Published at <https://miljankg.github.io/metrics/docs/architecture/>. Diagrams are SVG exports of
 > `docs/diagrams/*.html` — edit the HTML, then run `pnpm diagrams`.
 
