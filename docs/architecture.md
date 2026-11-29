@@ -1,0 +1,155 @@
+# Architecture
+
+> Status: **M0 — foundation.** This page describes the target design; the roadmap says which parts exist.
+> Diagrams: [`diagrams/architecture.html`](diagrams/architecture.html) ·
+> [`diagrams/metric-model.html`](diagrams/metric-model.html) (open in a browser).
+
+## 1. Goal and constraints
+
+Show engineering metrics about **PR reviews (human and bot), delivery (DORA), cycle time
+(LinearB-style) and CI pipelines**, as numbers for a chosen period with history charts, filterable by
+repository, label and (later) team.
+
+| Constraint                                           | Consequence                                          |
+| ---------------------------------------------------- | ---------------------------------------------------- |
+| Hosting: GitHub only, no server, no external storage | Static site on GitHub Pages; data lives in git       |
+| Runs inside one GitHub organisation                  | One token, no multi-tenant auth                      |
+| Collection 1–2× per day is enough                    | Scheduled GitHub Actions; no push ingestion for now  |
+| Data is not sensitive                                | Public Pages are acceptable; names are shown         |
+| Times                                                | Stored in UTC, shown in the viewer's local time zone |
+
+## 2. The idea in one paragraph
+
+**Source adapters** collect raw records from each source and map them into a **generic model**
+(source-agnostic entities such as `pull_request` or `deployment`). A **metric definition** — a config
+entity, not code — declares which entities it reads and a fact query that turns them into one **metric
+fact** per item (per PR, per deployment, …). The processor writes facts to Parquet. The dashboard knows
+nothing about any specific metric: it reads the definitions and facts, and aggregates them in the
+browser for whatever period and filters the viewer picks.
+
+## 3. Building blocks
+
+See the diagram: [`diagrams/architecture.html`](diagrams/architecture.html).
+
+| Block                      | Responsibility                                                                                            | Lives in                                            |
+| -------------------------- | --------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| **Collector** (per source) | Fetch new/changed records since the watermark; append raw; advance watermark                              | `packages/pipeline/src/sources/<source>/collect.ts` |
+| **Mapper** (per source)    | Raw record → generic-model entities                                                                       | `packages/pipeline/src/sources/<source>/map.ts`     |
+| **Raw store**              | Append-only NDJSON + watermarks on the `metrics-data` branch                                              | `raw/<source>/<stream>/YYYY/MM/DD.ndjson`, `state/` |
+| **Processor**              | Rebuild generic model from all raw; run every definition's fact query; validate; write Parquet + manifest | `packages/pipeline/src/process/`                    |
+| **Metric definitions**     | One YAML file per metric, schema-validated                                                                | `config/metrics/<id>.yaml`                          |
+| **Core**                   | Generic-model types, definition schema, aggregation functions shared by pipeline and UI                   | `packages/core`                                     |
+| **Dashboard**              | Static React app; loads manifest + facts; DuckDB-WASM aggregates per period/filter; renders local time    | `apps/dashboard`                                    |
+
+## 4. Concepts
+
+### Generic model
+
+Source-agnostic entities with stable keys. Each row carries `source`, `source_id`, UTC timestamps and
+an `actor_id` (GitHub user id; team mapping is optional and comes later). Initial entity types:
+
+| Entity                                      | From                                 | Needed by                   |
+| ------------------------------------------- | ------------------------------------ | --------------------------- |
+| `pull_request`                              | GitHub                               | M1 onwards                  |
+| `review`, `review_thread`, `review_comment` | GitHub                               | review-bot metrics (M6)     |
+| `pipeline_run`, `pipeline_job`              | GitHub Actions                       | pipeline metrics (M9)       |
+| `deployment`                                | GitHub deployments / deploy workflow | DORA (M8)                   |
+| `incident` / `work_item`                    | Jira                                 | multi-source DORA (backlog) |
+
+Entity schemas are versioned; a breaking change bumps the version and the processor rebuilds everything.
+
+### Metric definition (the central entity)
+
+```yaml
+# config/metrics/prs_merged.yaml — illustrative
+id: prs_merged
+name: Merged pull requests
+description: Pull requests merged in the period.
+inputs: [pull_request] # generic-model entity types; may span sources
+fact: | # SQL over the generic model → one row per item
+  select key as item_key, merged_at as ts, 1 as value, repo, labels, author_id as actor_id
+  from pull_request where merged_at is not null
+aggregate: count # count | sum | mean | median | p75 | p90 | ratio | per_day
+unit: count # count | percent | hours | minutes | lines | per_day
+direction: neutral # higher_is_better | lower_is_better | neutral
+grains: [day, week, item]
+dimensions: [repo, label]
+tiers: [] # optional ordered scale, best first: [{label, threshold}]
+```
+The schema (in `packages/core`) is the documentation: if it validates, the dashboard can show it.
+
+### Metric fact (the pre-processing boundary)
+
+One uniform table shape for every metric: `metric_id, item_key, ts (UTC), value | num + den, dims…`.
+
+- **Pre-computed in the pipeline:** everything per item (durations, joins across entities and sources,
+  bot/human classification) — testable in one place.
+- **Computed in the browser:** everything per period (count, median, ratio…) because medians and
+  percentiles cannot be combined from daily totals, and filters are arbitrary.
+
+### Incremental, idempotent collection
+
+- One watermark per source stream (`updated_at` cursor + last run), stored in `state/`.
+- Each run fetches records updated since `watermark − overlap` (overlap catches late writes).
+- Raw records carry `fetched_at`; the processor keeps the latest version per `(source, stream, id)`.
+- A `--backfill <from>` flag ignores the watermark for initial loads.
+
+### Filters
+
+Multi-select on every dimension (`repo IN (…)`, `label` via `EXISTS` on the label list so a PR with two
+selected labels counts once). Selecting several labels means _any of_. A breakdown by label can sum to
+more than the total; the UI says so.
+
+### Time
+
+Facts store UTC instants. The dashboard computes period boundaries and day/week buckets in the viewer's
+time zone (`Intl` / DuckDB `TIMESTAMPTZ` with the browser zone). Nothing local is persisted.
+
+## 5. Runtime: one scheduled run
+
+1. Cron (e.g. 05:00 and 17:00 UTC) or manual dispatch starts the workflow.
+2. Check out `main` (code + config) and `metrics-data` (raw + state).
+3. `metrics collect` — each adapter fetches since its watermark, appends raw, updates state.
+4. Commit and push `metrics-data` (one commit per run).
+5. `metrics process` — rebuild generic model, compute facts for all definitions, write
+   `site-data/{manifest.json, facts/*.parquet}`; fail the run if a definition is invalid.
+6. Build the dashboard with `site-data` and deploy to Pages (`actions/deploy-pages`).
+7. The manifest records "data as of"; the dashboard shows it so stale data is visible.
+
+## 6. Deployment
+
+- `main`: code, config, docs. CI runs `pnpm check`, build and e2e on every PR.
+- `metrics-data` (orphan branch): raw NDJSON + state, written only by the scheduled workflow.
+- GitHub Pages (Actions deploy): the whole site is rebuilt every run. The dashboard lives under
+  `/metrics/`, so the same Pages site can host other things later.
+
+## 7. Decisions
+
+See [`adr/`](adr/README.md). Key ones: static hosting (0002), TypeScript monorepo (0003), metric
+definitions over a generic model (0004), storage layout (0005), DuckDB in pipeline and browser (0006),
+scheduled pull collection (0007), UTC storage / local display (0008), frontend and tooling stack (0009),
+conventional commits (0010).
+
+## 8. Risks and open questions
+
+| Risk / question                                                              | Plan                                                                                     |
+| ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `metrics-data` branch grows forever                                          | Compact raw into monthly files when it passes ~100 MB (backlog)                          |
+| GitHub GraphQL rate limits on backfill                                       | Incremental by default; backfill in date chunks                                          |
+| What counts as a "deployment" and a "failure" for DORA                       | Decide in M8 spec; configurable per source                                               |
+| Team membership is not in GitHub data we collect                             | Optional `config/teams.yaml` mapping in M10                                              |
+| DuckDB-WASM bundle size (~several MB)                                        | Lazy-load after first paint; acceptable for an internal tool                             |
+| GitHub Pages from a **private** repo needs a paid plan (Pro/Team/Enterprise) | Confirm before M2; otherwise move the repo to the company organisation or make it public |
+
+## 9. Glossary
+
+| Term              | Meaning                                                                          |
+| ----------------- | -------------------------------------------------------------------------------- |
+| Source adapter    | Collector + mapper for one external system                                       |
+| Raw record        | One fetched API object, stored as-is with `source`, `stream`, `id`, `fetched_at` |
+| Generic model     | Source-agnostic entities the metric definitions read                             |
+| Metric definition | Config entity declaring how a metric is computed and shown                       |
+| Metric fact       | One row per item for one metric, before period aggregation                       |
+| Watermark         | Per-stream cursor marking what has been collected                                |
+| Grain             | Chart x-axis unit: day, week, or item                                            |
+| Tier              | One step of an optional ordered scale (e.g. Elite/Good/Fair/Needs focus)         |
