@@ -1,0 +1,53 @@
+name: Collect
+
+# Collects raw data for the repositories in config/installation.yaml and commits it to the
+# metrics-data branch, one commit per run (ADR-0005, ADR-0007). Pages deploys after every successful
+# run. Contract: specs/002-ship-it/contracts/workflows.md
+on:
+  schedule:
+    - cron: "17 5,17 * * *" # 05:17 and 17:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+# Runs that write the data branch never overlap; a manual run waits for a scheduled one.
+concurrency:
+  group: metrics-data
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: ./.github/actions/data-branch
+        with:
+          create: "true"
+      - name: Collect
+        run: pnpm metrics collect --data-dir .data
+        env:
+          # The workflow token reads any public repository; set METRICS_GITHUB_TOKEN (GitHub App or
+          # fine-grained token) to track private ones.
+          GITHUB_TOKEN: ${{ secrets.METRICS_GITHUB_TOKEN || github.token }}
+      - name: Commit data
+        # Also after a failed collection: keep what was stored (watermarks only move for completed repos).
+        if: ${{ !cancelled() }}
+        working-directory: .data
+        env:
+          LEFTHOOK: "0" # the repo's git hooks are for code on main, not for data commits
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git commit --quiet \
+            -m "chore(data): collect $(date -u +%Y-%m-%dT%H:%MZ)" \
+            -m "Raw records and watermarks from Collect run ${GITHUB_RUN_ID}."
+          git push origin metrics-data

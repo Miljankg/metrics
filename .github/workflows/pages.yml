@@ -1,13 +1,14 @@
 name: Pages
 
-# Publishes the whole site after CI passes on main:
+# Publishes the whole site after CI passes on main and after every collection:
 #   /            portal home (apps/portal)
 #   /docs/       docs/ rendered by the portal
 #   /specs/      specs/ rendered by the portal
-#   /dashboard/  the dashboard (apps/dashboard)
+#   /dashboard/  the dashboard (apps/dashboard), with facts rebuilt from the metrics-data branch
+# Contract: specs/002-ship-it/contracts/workflows.md
 on:
   workflow_run:
-    workflows: [CI]
+    workflows: [CI, Collect]
     types: [completed]
     branches: [main]
   workflow_dispatch:
@@ -28,28 +29,38 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          # After CI: the commit CI tested. After Collect or by hand: current main, so a collection that
+          # finishes after a merge never deploys older code.
+          ref: ${{ github.event.workflow_run.name == 'CI' && github.event.workflow_run.head_sha || 'main' }}
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # Origin and base path come from the Pages settings, not from code.
+      - id: pages
+        uses: actions/configure-pages@v6
+      - id: data
+        uses: ./.github/actions/data-branch
+      - name: Process data
+        if: steps.data.outputs.exists == 'true'
+        run: pnpm metrics process --data-dir .data
       - name: Build portal (home, docs, specs)
         run: pnpm --filter @metrics/portal build
         env:
-          PORTAL_BASE: /metrics/
-          BUILD_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+          PORTAL_URL: ${{ steps.pages.outputs.origin }}
+          PORTAL_BASE: ${{ steps.pages.outputs.base_path }}/
+          BUILD_SHA: ${{ github.event.workflow_run.name == 'CI' && github.event.workflow_run.head_sha || github.sha }}
       - name: Build dashboard
         run: pnpm --filter @metrics/dashboard build
         env:
-          DASHBOARD_BASE: /metrics/dashboard/
+          DASHBOARD_BASE: ${{ steps.pages.outputs.base_path }}/dashboard/
       - name: Assemble site
         run: |
           mkdir -p _site/dashboard
           cp -r apps/portal/build/. _site/
           cp -r apps/dashboard/dist/. _site/dashboard/
-      - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:
           path: _site

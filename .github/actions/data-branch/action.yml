@@ -1,0 +1,44 @@
+name: Data branch
+description: >
+  Checks out the metrics-data branch (raw records + watermarks, ADR-0005) into a directory as a git
+  worktree of the current checkout, so `pnpm metrics … --data-dir <path>` can read and extend it.
+
+inputs:
+  path:
+    description: Directory for the data branch
+    default: .data
+  create:
+    description: Create the branch as an orphan when it does not exist yet (Collect only)
+    default: "false"
+
+outputs:
+  exists:
+    description: "'true' when the directory holds the data branch"
+    value: ${{ steps.checkout.outputs.exists }}
+
+runs:
+  using: composite
+  steps:
+    - id: checkout
+      shell: bash
+      env:
+        DATA_PATH: ${{ inputs.path }}
+        CREATE: ${{ inputs.create }}
+      run: |
+        if git ls-remote --exit-code --heads origin metrics-data > /dev/null; then
+          git fetch --depth=1 origin metrics-data
+          git worktree add -B metrics-data "$DATA_PATH" FETCH_HEAD
+          echo "exists=true" >> "$GITHUB_OUTPUT"
+        elif [ "$CREATE" = "true" ]; then
+          git worktree add --orphan -b metrics-data "$DATA_PATH"
+          printf '%s\n' \
+            '# metrics-data' \
+            '' \
+            'Raw records and watermarks for the metrics dashboard, written only by the Collect workflow' \
+            '(one commit per run). Never edit by hand: fix the mapper on main and rebuild (ADR-0005).' \
+            > "$DATA_PATH/README.md"
+          echo "exists=true" >> "$GITHUB_OUTPUT"
+        else
+          echo "No metrics-data branch yet; the site deploys without data."
+          echo "exists=false" >> "$GITHUB_OUTPUT"
+        fi

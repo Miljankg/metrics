@@ -1,41 +1,13 @@
-import { copyFile, mkdir, mkdtemp, readFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { aggregate, type Fact, type Manifest } from '@metrics/core';
+import { aggregate, type Manifest } from '@metrics/core';
 import { describe, expect, it } from 'vitest';
-import { RawStore } from '../raw-store.ts';
 import {
   EXPECTED_PICKUP_HOURS,
   FIXTURE_REPO,
   fixtureRawRecords,
 } from '../sources/github/__fixtures__/pull-requests.ts';
-import { runProcess } from './run.ts';
-
-const repoConfig = join(import.meta.dirname, '../../../../config');
-
-/** A temp workspace using the project's real pickup_time definition. */
-async function workspace() {
-  const root = await mkdtemp(join(tmpdir(), 'metrics-golden-'));
-  await mkdir(join(root, 'config/sources'), { recursive: true });
-  await mkdir(join(root, 'config/metrics'), { recursive: true });
-  await copyFile(join(repoConfig, 'sources/github.yaml'), join(root, 'config/sources/github.yaml'));
-  await copyFile(
-    join(repoConfig, 'metrics/pickup_time.yaml'),
-    join(root, 'config/metrics/pickup_time.yaml'),
-  );
-  return {
-    root,
-    raw: new RawStore(join(root, 'data')),
-    run: () =>
-      runProcess({
-        configDir: join(root, 'config'),
-        dataDir: join(root, 'data'),
-        outDir: join(root, 'out'),
-      }),
-    facts: async () =>
-      JSON.parse(await readFile(join(root, 'out/facts/pickup_time.json'), 'utf8')) as Fact[],
-  };
-}
+import { processWorkspace as workspace } from './__fixtures__/workspace.ts';
 
 describe('pickup_time golden test', () => {
   it('produces the hand-calculated facts and median', async () => {
@@ -105,5 +77,23 @@ describe('pickup_time golden test', () => {
       facts: 'facts/pickup_time.json',
     });
     expect(manifest.metrics[0]).not.toHaveProperty('fact');
+  });
+
+  it('dates the data by the oldest last run of the configured repositories', async () => {
+    const ws = await workspace([FIXTURE_REPO, 'acme/api']);
+    await ws.raw.append(fixtureRawRecords('2026-11-21T05:00:00.000Z'));
+    // A later run found nothing new for acme/web; acme/api last completed earlier.
+    await ws.raw.writeState('github', 'pull_requests', 'acme__web', {
+      repo: FIXTURE_REPO,
+      watermark: '2026-11-21T04:00:00.000Z',
+      lastRunAt: '2026-11-22T17:17:00.000Z',
+    });
+    await ws.raw.writeState('github', 'pull_requests', 'acme__api', {
+      repo: 'acme/api',
+      watermark: '2026-11-21T04:00:00.000Z',
+      lastRunAt: '2026-11-22T05:17:00.000Z',
+    });
+    const manifest = await ws.run();
+    expect(manifest.dataAsOf).toBe('2026-11-22T05:17:00.000Z');
   });
 });
