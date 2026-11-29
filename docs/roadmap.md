@@ -24,7 +24,6 @@ Vertical slices: every milestone is visible end to end. Each becomes one Spec Ki
 
 - Fact files split per repository and month, loaded per filter (a cheaper step before M13 if downloads grow first).
 - Keep-alive for the scheduled workflow (GitHub disables schedules after 60 days without activity in public repos).
-
 - Jira source adapter → multi-source change failure rate.
 - Push ingestion via `repository_dispatch` for near-live repos.
 - Raw compaction (monthly Parquet) when the data branch grows.
