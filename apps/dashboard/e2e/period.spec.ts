@@ -1,0 +1,55 @@
+import { expect, test } from '@playwright/test';
+
+// M4: the period selector rescopes the tile and its comparison with the previous period.
+const DAY = 86_400_000;
+const daysAgo = (d: number) => new Date(Date.now() - d * DAY).toISOString();
+
+const manifest = {
+  schemaVersion: 1,
+  dataAsOf: new Date().toISOString(),
+  coverageStart: daysAgo(100),
+  sources: [{ source: 'github', repos: ['acme/web'] }],
+  metrics: [
+    {
+      id: 'pickup_time',
+      name: 'Pickup time',
+      description: 'How long pull requests wait for their first review.',
+      itemNoun: 'PRs',
+      aggregate: 'median',
+      unit: 'hours',
+      direction: 'lower_is_better',
+      grains: ['day', 'week', 'item'],
+      dimensions: ['repo', 'label'],
+      facts: 'facts/pickup_time.json',
+    },
+  ],
+};
+
+// Last 7 days: 10 h; the 7 days before: 20 h; older: 40 h.
+const facts = [
+  [2, 10],
+  [10, 20],
+  [40, 40],
+].map(([ago, value], i) => ({
+  item_key: `github:acme/web#${i}`,
+  ts: daysAgo(ago as number),
+  value,
+  repo: 'acme/web',
+  labels: [],
+  actor_id: 'u',
+}));
+
+test('scopes tiles to the chosen period and compares with the previous one', async ({ page }) => {
+  await page.route('**/data/manifest.json', (route) => route.fulfill({ json: manifest }));
+  await page.route('**/data/facts/pickup_time.json', (route) => route.fulfill({ json: facts }));
+  await page.goto('./');
+
+  const tile = page.getByRole('article', { name: 'Pickup time' });
+  await page.getByRole('button', { name: 'Last 7 days' }).click();
+  await expect(page).toHaveURL(/period=7/);
+  await expect(tile).toContainText(/10\s*h/);
+  await expect(tile).toContainText('Down 50% vs previous 7 days, better');
+
+  await page.getByRole('button', { name: 'Last 90 days' }).click();
+  await expect(tile).toContainText('No comparison: data starts');
+});

@@ -87,4 +87,18 @@ describe('App', () => {
     render(<App />);
     expect(await screen.findByRole('region', { name: 'Pickup time history' })).toBeVisible();
   });
+
+  it('changes the period from the filter row and keeps it in the URL', async () => {
+    serve({ 'data/manifest.json': manifest, 'data/facts/pickup_time.json': [] });
+    render(<App />);
+    const ninety = await screen.findByRole('button', { name: 'Last 90 days' });
+    expect(screen.getByRole('button', { name: 'Last 30 days' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    await userEvent.click(ninety);
+    expect(ninety).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('article', { name: 'Pickup time' })).toHaveTextContent('last 90 days');
+    expect(window.location.search).toBe('?period=90');
+  });
 });
