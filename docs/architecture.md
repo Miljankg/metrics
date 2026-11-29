@@ -1,7 +1,8 @@
 # Architecture
 
-> Status: **M3 done** — GitHub adapter (pull requests + reviews), generic model, metric definitions,
-> a dashboard tile with a day/week history chart; a scheduled workflow keeps the live site fresh.
+> Status: **M4 done** — GitHub adapter (pull requests + reviews), generic model, metric definitions,
+> dashboard tiles with a period selector, change vs the previous period and a day/week history
+> chart; a scheduled workflow keeps the live site fresh.
 > This page describes the target design; the roadmap says which parts exist.
 > Published at <https://miljankg.github.io/metrics/docs/architecture/>. Diagrams are SVG exports of
 > `docs/diagrams/*.html` — edit the HTML, then run `pnpm diagrams`.
@@ -132,7 +133,9 @@ Two workflows (contract: `specs/002-ship-it/contracts/workflows.md`):
    3. Build portal and dashboard (base path from the Pages settings) and deploy.
 
 The manifest records "data as of" (the oldest last completed collection among the tracked
-repositories); the dashboard shows it so stale data is visible.
+repositories); the dashboard shows it so stale data is visible. It also records `coverageStart`,
+since when every tracked repository's history is collected; the dashboard never compares against,
+or silently shows, a period before it.
 
 ## 6. Deployment
 
