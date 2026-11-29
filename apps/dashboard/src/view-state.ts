@@ -8,21 +8,28 @@ export interface ViewState {
   metric: string | null;
   /** Chart grain; `null` = the default for the period. */
   grain: TimeGrain | null;
+  /** Period length in days, one of PERIOD_OPTIONS. */
+  period: number;
 }
 
+export const PERIOD_OPTIONS = [7, 30, 90, 180] as const;
+export const DEFAULT_PERIOD = 30;
 const GRAIN_VALUES: readonly TimeGrain[] = ['day', 'week'];
 
 export function parseView(search: string): ViewState {
   const params = new URLSearchParams(search);
   const grain = params.get('grain');
+  const period = Number(params.get('period'));
   return {
     metric: params.get('metric') || null,
     grain: GRAIN_VALUES.find((g) => g === grain) ?? null,
+    period: PERIOD_OPTIONS.find((p) => p === period) ?? DEFAULT_PERIOD,
   };
 }
 
 export function serializeView(view: ViewState): string {
   const params = new URLSearchParams();
+  if (view.period !== DEFAULT_PERIOD) params.set('period', String(view.period));
   if (view.metric) params.set('metric', view.metric);
   if (view.grain) params.set('grain', view.grain);
   const query = params.toString();

@@ -4,9 +4,9 @@ import { loadSiteData, type SiteData } from './data.ts';
 import { defaultGrain } from './history.ts';
 import { MetricHistory } from './MetricHistory.tsx';
 import { MetricTile } from './MetricTile.tsx';
+import { PeriodSelect } from './PeriodSelect.tsx';
 import { useViewState } from './view-state.ts';
 
-const PERIOD_DAYS = 30;
 const HISTORY_ID = 'metric-history';
 
 type State =
@@ -20,8 +20,8 @@ const localTime = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', time
 export function App() {
   const [state, setState] = useState<State>({ status: 'loading' });
   const [view, setView] = useViewState();
-  const period = useMemo(() => lastNDays(new Date(), PERIOD_DAYS), []);
-  const periodLabel = `last ${PERIOD_DAYS} days`;
+  const period = useMemo(() => lastNDays(new Date(), view.period), [view.period]);
+  const periodLabel = `last ${view.period} days`;
 
   useEffect(() => {
     loadSiteData()
@@ -63,6 +63,15 @@ export function App() {
           No data yet. Run <code>pnpm metrics collect</code> and <code>pnpm metrics process</code>,
           then reload.
         </p>
+      )}
+      {state.status === 'ready' && (
+        <fieldset className="m-0 flex flex-wrap items-center gap-2 border-0 p-0">
+          <legend className="sr-only">Filters</legend>
+          <PeriodSelect
+            days={view.period}
+            onChange={(days) => setView({ period: days, grain: null })}
+          />
+        </fieldset>
       )}
       {state.status === 'ready' && (
         <Metrics
@@ -108,6 +117,7 @@ function Metrics({ data, view, setView, period, periodLabel }: MetricsProps) {
               facts={data.facts.get(metric.id) ?? []}
               period={period}
               periodLabel={periodLabel}
+              coverageStart={data.manifest.coverageStart}
               historyId={hasHistory ? HISTORY_ID : undefined}
               historyOpen={open}
               onToggleHistory={() => setView({ metric: open ? null : metric.id, grain: null })}

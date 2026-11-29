@@ -2,12 +2,20 @@ import {
   aggregate,
   type Fact,
   formatValue,
-  inPeriod,
   type ManifestMetric,
   type Period,
+  type Verdict,
 } from '@metrics/core';
 import { useId } from 'react';
+import { describeComparison, partialNote, valuesIn } from './comparison.ts';
 import { AGGREGATE_LABEL } from './history.ts';
+
+const VERDICT_COLOR: Record<Verdict, string> = {
+  better: 'text-good',
+  worse: 'text-bad',
+  unchanged: 'text-muted',
+  neutral: 'text-ink-2',
+};
 
 interface MetricTileProps {
   metric: ManifestMetric;
@@ -15,6 +23,8 @@ interface MetricTileProps {
   period: Period;
   /** e.g. "last 30 days" */
   periodLabel: string;
+  /** Since when the data is complete (manifest `coverageStart`). */
+  coverageStart?: string;
   /** Id of the history panel this tile opens; omit when the metric has no time grain. */
   historyId?: string;
   historyOpen?: boolean;
@@ -27,12 +37,16 @@ export function MetricTile({
   facts,
   period,
   periodLabel,
+  coverageStart,
   historyId,
   historyOpen = false,
   onToggleHistory,
 }: MetricTileProps) {
   const titleId = useId();
-  const values = facts.filter((f) => inPeriod(f.ts, period)).map((f) => f.value);
+  const values = valuesIn(facts, period);
+  // A period reaching before the collected data has no full previous period either: one note.
+  const partial = partialNote(period, coverageStart);
+  const comparison = partial ? null : describeComparison(metric, facts, period, coverageStart);
   const result = aggregate(metric.aggregate, values);
   const shown = formatValue(result, metric.unit);
 
@@ -58,6 +72,21 @@ export function MetricTile({
           ? `No ${metric.itemNoun} in period`
           : `based on ${values.length.toLocaleString()} ${metric.itemNoun}`}
       </p>
+      {comparison?.kind === 'change' && (
+        <p className="m-0 text-[12.5px]">
+          <span className="sr-only">{comparison.label}</span>
+          <span aria-hidden="true" className={`font-semibold ${VERDICT_COLOR[comparison.verdict]}`}>
+            {comparison.arrow} {comparison.amount}
+          </span>{' '}
+          <span aria-hidden="true" className="text-muted">
+            vs previous {period.days} days
+          </span>
+        </p>
+      )}
+      {comparison?.kind === 'note' && (
+        <p className="m-0 text-[12.5px] text-muted">{comparison.text}</p>
+      )}
+      {partial && <p className="m-0 text-[12.5px] text-muted">{partial}</p>}
       <p className="m-0 text-[12.5px] text-muted">{metric.description}</p>
       {historyId && onToggleHistory && (
         <button

@@ -64,3 +64,29 @@ describe('MetricTile', () => {
     expect(tile).toHaveTextContent('No PRs in period');
   });
 });
+
+describe('MetricTile comparison', () => {
+  const recent = [fact('2026-11-25T10:00:00Z', 15), fact('2026-11-18T10:00:00Z', 20)];
+  const week = lastNDays(now, 7);
+
+  it('says how the value moved against the previous period, in words for screen readers', () => {
+    render(<MetricTile metric={metric} facts={recent} period={week} periodLabel="last 7 days" />);
+    const tile = screen.getByRole('article', { name: 'Pickup time' });
+    expect(tile).toHaveTextContent('Down 25% vs previous 7 days, better');
+  });
+
+  it('shows one note, not two, when the period starts before the collected data', () => {
+    render(
+      <MetricTile
+        metric={metric}
+        facts={recent}
+        period={week}
+        periodLabel="last 7 days"
+        coverageStart="2026-11-24T00:00:00Z"
+      />,
+    );
+    const tile = screen.getByRole('article', { name: 'Pickup time' });
+    expect(tile).toHaveTextContent(/Partial: data starts/);
+    expect(tile).not.toHaveTextContent(/No comparison/);
+  });
+});
