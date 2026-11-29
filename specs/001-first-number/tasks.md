@@ -18,28 +18,28 @@ fail before their implementation task.
 
 ## Phase 1: Setup
 
-- [ ] T001 Add dependencies (`@duckdb/node-api`, `yaml` → `packages/pipeline`; `zod` → `packages/core`), root
+- [x] T001 Add dependencies (`@duckdb/node-api`, `yaml` → `packages/pipeline`; `zod` → `packages/core`), root
       script `"metrics": "pnpm --filter @metrics/pipeline cli"` in `package.json`, and ignore
       `apps/dashboard/public/data/` in `.gitignore`
-- [ ] T002 [P] Pin `TZ=Europe/Belgrade` for every Vitest project (`test.env` in
+- [x] T002 [P] Pin `TZ=Europe/Belgrade` for every Vitest project (`test.env` in
       `packages/core/vitest.config.ts`, `packages/pipeline/vitest.config.ts`, `apps/dashboard/vite.config.ts`)
-- [ ] T003 [P] Create `config/sources/github.yaml` (repos `vitejs/vite`, `withastro/astro`; default since =
+- [x] T003 [P] Create `config/sources/github.yaml` (repos `vitejs/vite`, `withastro/astro`; default since =
       180 days) and `config/metrics/pickup_time.yaml` exactly as in `contracts/metric-definition.md`
 
 ## Phase 2: Foundational (blocks all stories)
 
-- [ ] T004 [P] Metric definition schema (test first): `packages/core/src/definition.test.ts` then
+- [x] T004 [P] Metric definition schema (test first): `packages/core/src/definition.test.ts` then
       `packages/core/src/definition.ts` — strict zod schema per `contracts/metric-definition.md`, plus the
       display subset published in the manifest
-- [ ] T005 [P] Manifest and fact schemas (test first): `packages/core/src/manifest.test.ts` then
+- [x] T005 [P] Manifest and fact schemas (test first): `packages/core/src/manifest.test.ts` then
       `packages/core/src/manifest.ts` per `contracts/site-data.md` and data-model.md `Metric fact.*`
-- [ ] T006 [P] Aggregation, period, formatting (tests first): `packages/core/src/aggregate.ts` (`count`,
+- [x] T006 [P] Aggregation, period, formatting (tests first): `packages/core/src/aggregate.ts` (`count`,
       `median`; empty → `null`), `period.ts` (`lastNDays(now, 30)` = local midnight 30 days ago → now),
       `format.ts` (hours → `min` below 1 h, `h` below 48 h, `d` above), each with a `.test.ts`; export from
       `packages/core/src/index.ts`
-- [ ] T007 Config loader (test first): `packages/pipeline/src/config.ts` + `config.test.ts` — read
+- [x] T007 Config loader (test first): `packages/pipeline/src/config.ts` + `config.test.ts` — read
       `config/sources/*.yaml` and `config/metrics/*.yaml`, validate, enforce `id` = file name
-- [ ] T008 Raw store (test first, temp dir): `packages/pipeline/src/raw-store.ts` + `raw-store.test.ts` —
+- [x] T008 Raw store (test first, temp dir): `packages/pipeline/src/raw-store.ts` + `raw-store.test.ts` —
       append envelopes (data-model.md `Raw record.*`) to `raw/<source>/<stream>/YYYY/MM/DD.ndjson` by UTC
       date, never rewrite; `readLatest(source, stream)` keeps the latest `fetchedAt` per `id`
 

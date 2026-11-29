@@ -1,0 +1,23 @@
+id: pickup_time
+name: Pickup time
+description: How long pull requests wait for their first review.
+itemNoun: PRs
+inputs: [pull_request, review]
+# One row per PR that received a first review from someone who is neither the author nor a bot.
+# Pickup starts when the PR was last marked ready for review (drafts) or when it was opened.
+fact: |
+  with first_review as (
+    select r.pull_request_key, min(r.submitted_at) as first_review_at
+    from review r join pull_request p on p.key = r.pull_request_key
+    where not r.reviewer_is_bot and r.reviewer_id <> p.author_id
+    group by r.pull_request_key
+  )
+  select p.key as item_key, f.first_review_at as ts,
+         greatest(0, epoch(f.first_review_at - coalesce(p.ready_for_review_at, p.created_at)) / 3600.0) as value,
+         p.repo, p.labels, p.author_id as actor_id
+  from pull_request p join first_review f on f.pull_request_key = p.key
+aggregate: median
+unit: hours
+direction: lower_is_better
+grains: [day, week, item]
+dimensions: [repo, label]
