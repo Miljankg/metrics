@@ -14,7 +14,10 @@
       "!**/test-results",
       "!.specify",
       "!.claude/skills",
-      "!docs/diagrams"
+      "!docs/diagrams",
+      "!**/.docusaurus",
+      "!**/build",
+      "!_site"
     ]
   },
   "formatter": {
@@ -45,7 +48,7 @@
   },
   "overrides": [
     {
-      "includes": ["packages/pipeline/**", ".claude/hooks/**"],
+      "includes": ["packages/pipeline/**", ".claude/hooks/**", "scripts/**"],
       "linter": {
         "rules": {
           "suspicious": {

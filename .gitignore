@@ -1,6 +1,9 @@
 node_modules/
 dist/
 coverage/
+.docusaurus/
+build/
+_site/
 playwright-report/
 test-results/
 *.tsbuildinfo

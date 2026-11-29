@@ -1,0 +1,45 @@
+/* Same tokens as the dashboard (apps/dashboard/src/index.css) so the site reads as one product. */
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap");
+
+:root {
+  --ifm-font-family-base: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --ifm-color-primary: #2a78d6;
+  --ifm-color-primary-dark: #256abf;
+  --ifm-color-primary-darker: #1c5cab;
+  --ifm-color-primary-darkest: #184f95;
+  --ifm-color-primary-light: #3987e5;
+  --ifm-color-primary-lighter: #5598e7;
+  --ifm-color-primary-lightest: #86b6ef;
+  --ifm-background-color: #f6f6f3;
+  --ifm-background-surface-color: #ffffff;
+  --ifm-font-color-base: #0b0b0b;
+  --ifm-code-font-size: 92%;
+  --site-card: #ffffff;
+  --site-border: rgba(11, 11, 11, 0.1);
+  --site-muted: #6b6a65;
+}
+
+[data-theme="dark"] {
+  --ifm-color-primary: #3987e5;
+  --ifm-color-primary-dark: #2a78d6;
+  --ifm-color-primary-darker: #256abf;
+  --ifm-color-primary-darkest: #1c5cab;
+  --ifm-color-primary-light: #5598e7;
+  --ifm-color-primary-lighter: #6da7ec;
+  --ifm-color-primary-lightest: #9ec5f4;
+  --ifm-background-color: #0d0d0d;
+  --ifm-background-surface-color: #1a1a19;
+  --ifm-font-color-base: #f0efec;
+  --site-card: #1a1a19;
+  --site-border: rgba(255, 255, 255, 0.1);
+  --site-muted: #a19f97;
+}
+
+/* Diagrams are wide, light-paper SVGs: give them room and a frame in both themes. */
+.markdown img[src$=".svg"] {
+  display: block;
+  width: 100%;
+  border: 1px solid var(--site-border);
+  border-radius: 8px;
+  background: #f5f5f5;
+}
