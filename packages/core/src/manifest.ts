@@ -19,6 +19,8 @@ export const manifestSchema = z.strictObject({
   schemaVersion: z.literal(1),
   /** Most recent collection time across all raw records (UTC). */
   dataAsOf: z.iso.datetime(),
+  /** Since when the history of every tracked repository is collected (UTC); absent if unknown. */
+  coverageStart: z.iso.datetime().optional(),
   sources: z.array(z.strictObject({ source: z.string(), repos: z.array(z.string()) })),
   metrics: z.array(manifestMetricSchema),
 });

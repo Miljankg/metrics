@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { inPeriod, lastNDays } from './period.ts';
+import { inPeriod, lastNDays, previousPeriod } from './period.ts';
 
 // Tests run with TZ=Europe/Belgrade (UTC+1, UTC+2 in summer) to catch UTC/local mix-ups.
 describe('lastNDays', () => {
@@ -22,5 +22,15 @@ describe('inPeriod', () => {
 
   it('excludes timestamps after now', () => {
     expect(inPeriod('2026-11-10T11:00:01Z', period)).toBe(false);
+  });
+});
+
+describe('previousPeriod', () => {
+  it('is the same number of local days right before the period, across a DST change', () => {
+    const period = lastNDays(new Date('2026-11-10T11:00:00Z'), 30); // from 11 Oct 00:00 CEST
+    const previous = previousPeriod(period);
+    expect(previous.start.toISOString()).toBe('2026-09-10T22:00:00.000Z'); // 11 Sep 00:00 CEST
+    expect(previous.end.getTime()).toBe(period.start.getTime() - 1);
+    expect(previous.days).toBe(30);
   });
 });
