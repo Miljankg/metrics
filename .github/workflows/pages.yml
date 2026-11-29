@@ -1,0 +1,65 @@
+name: Pages
+
+# Publishes the whole site after CI passes on main:
+#   /            portal home (apps/portal)
+#   /docs/       docs/ rendered by the portal
+#   /specs/      specs/ rendered by the portal
+#   /dashboard/  the dashboard (apps/dashboard)
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Build portal (home, docs, specs)
+        run: pnpm --filter @metrics/portal build
+        env:
+          PORTAL_BASE: /metrics/
+          BUILD_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - name: Build dashboard
+        run: pnpm --filter @metrics/dashboard build
+        env:
+          DASHBOARD_BASE: /metrics/dashboard/
+      - name: Assemble site
+        run: |
+          mkdir -p _site/dashboard
+          cp -r apps/portal/build/. _site/
+          cp -r apps/dashboard/dist/. _site/dashboard/
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
