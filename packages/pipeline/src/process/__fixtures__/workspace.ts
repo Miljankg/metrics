@@ -1,0 +1,39 @@
+import { copyFile, mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import type { Fact } from '@metrics/core';
+import { CATALOG_DIR } from '../../config.ts';
+import { RawStore } from '../../raw-store.ts';
+import { FIXTURE_REPO } from '../../sources/github/__fixtures__/pull-requests.ts';
+import { runProcess } from '../run.ts';
+
+/**
+ * A temp installation for process tests: the project's real `pickup_time` definition copied into a
+ * temp catalog, an installation file tracking the given repos, and an empty raw store.
+ */
+export async function processWorkspace(repos: readonly string[] = [FIXTURE_REPO]) {
+  const root = await mkdtemp(join(tmpdir(), 'metrics-process-'));
+  const catalogDir = join(root, 'catalog');
+  await mkdir(catalogDir);
+  await copyFile(join(CATALOG_DIR, 'pickup_time.yaml'), join(catalogDir, 'pickup_time.yaml'));
+  const configFile = join(root, 'installation.yaml');
+  await writeFile(
+    configFile,
+    `sources:\n  github:\n    repos: [${repos.join(', ')}]\n    initialSinceDays: 30\n`,
+  );
+  const options = {
+    configFile,
+    catalogDir,
+    dataDir: join(root, 'data'),
+    outDir: join(root, 'out'),
+  };
+  return {
+    root,
+    catalogDir,
+    options,
+    raw: new RawStore(options.dataDir),
+    run: () => runProcess(options),
+    facts: async (id = 'pickup_time') =>
+      JSON.parse(await readFile(join(options.outDir, 'facts', `${id}.json`), 'utf8')) as Fact[],
+  };
+}

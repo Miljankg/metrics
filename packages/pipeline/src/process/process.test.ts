@@ -1,37 +1,20 @@
-import { copyFile, mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { aggregate, type Fact } from '@metrics/core';
+import { aggregate } from '@metrics/core';
 import { describe, expect, it } from 'vitest';
-import { RawStore } from '../raw-store.ts';
-import { fixtureRawRecords } from '../sources/github/__fixtures__/pull-requests.ts';
-import { runProcess } from './run.ts';
+import { FIXTURE_REPO, fixtureRawRecords } from '../sources/github/__fixtures__/pull-requests.ts';
+import { processWorkspace } from './__fixtures__/workspace.ts';
 
-const repoConfig = join(import.meta.dirname, '../../../../config');
-
-async function workspace() {
-  const root = await mkdtemp(join(tmpdir(), 'metrics-process-'));
-  const metricsDir = join(root, 'config/metrics');
-  await mkdir(join(root, 'config/sources'), { recursive: true });
-  await mkdir(metricsDir, { recursive: true });
-  await copyFile(join(repoConfig, 'sources/github.yaml'), join(root, 'config/sources/github.yaml'));
-  await copyFile(
-    join(repoConfig, 'metrics/pickup_time.yaml'),
-    join(metricsDir, 'pickup_time.yaml'),
-  );
-  await new RawStore(join(root, 'data')).append(fixtureRawRecords());
-  const options = {
-    configDir: join(root, 'config'),
-    dataDir: join(root, 'data'),
-    outDir: join(root, 'out'),
-  };
-  return { root, metricsDir, options };
+async function workspace(repos?: readonly string[]) {
+  const ws = await processWorkspace(repos);
+  await ws.raw.append(fixtureRawRecords());
+  return { ...ws, metricsDir: ws.catalogDir };
 }
 
 describe('metric definitions are config, not code (US3)', () => {
   it('rejects an invalid definition, names file and field, and keeps the previous output', async () => {
     const ws = await workspace();
-    await runProcess(ws.options);
+    await ws.run();
     const before = await readFile(join(ws.root, 'out/manifest.json'), 'utf8');
 
     const file = join(ws.metricsDir, 'pickup_time.yaml');
@@ -39,7 +22,7 @@ describe('metric definitions are config, not code (US3)', () => {
       file,
       (await readFile(file, 'utf8')).replace('aggregate: median', 'aggregate: middle'),
     );
-    const error = await runProcess(ws.options).catch((e: unknown) => e);
+    const error = await ws.run().catch((e: unknown) => e);
 
     expect(String(error)).toMatch(/pickup_time\.yaml: aggregate:/);
     expect(await readFile(join(ws.root, 'out/manifest.json'), 'utf8')).toBe(before);
@@ -52,7 +35,7 @@ describe('metric definitions are config, not code (US3)', () => {
       file,
       (await readFile(file, 'utf8')).replace('from pull_request p join', 'from nope p join'),
     );
-    await expect(runProcess(ws.options)).rejects.toThrow(/Metric "pickup_time": fact query failed/);
+    await expect(ws.run()).rejects.toThrow(/Metric "pickup_time": fact query failed/);
     await expect(readFile(join(ws.root, 'out/manifest.json'), 'utf8')).rejects.toThrow();
   });
 
@@ -75,11 +58,9 @@ grains: [day, week, item]
 dimensions: [repo, label]
 `,
     );
-    const manifest = await runProcess(ws.options);
+    const manifest = await ws.run();
     expect(manifest.metrics.map((m) => m.id)).toEqual(['pickup_time', 'prs_merged']);
-    const facts = JSON.parse(
-      await readFile(join(ws.root, 'out/facts/prs_merged.json'), 'utf8'),
-    ) as Fact[];
+    const facts = await ws.facts('prs_merged');
     // Fixture PRs #1–#8 are merged except #5 (open).
     expect(
       aggregate(
@@ -87,5 +68,24 @@ dimensions: [repo, label]
         facts.map((f) => f.value),
       ),
     ).toBe(7);
+  });
+});
+
+describe('the installation config decides what is shown (US3)', () => {
+  it('leaves out repositories that are no longer configured (FR-008)', async () => {
+    const ws = await workspace(['acme/other']);
+    await expect(ws.run()).rejects.toThrow(/No raw data/);
+  });
+
+  it('keeps configured repositories when others remain in raw', async () => {
+    const ws = await workspace([FIXTURE_REPO]);
+    const stray = fixtureRawRecords().map((r) => ({
+      ...r,
+      id: r.id.replace(FIXTURE_REPO, 'acme/old'),
+    }));
+    await ws.raw.append(stray);
+    await ws.run();
+    const facts = await ws.facts();
+    expect(new Set(facts.map((f) => f.repo))).toEqual(new Set([FIXTURE_REPO]));
   });
 });

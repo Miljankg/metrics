@@ -8,7 +8,20 @@ export default {
     'scope-enum': [
       1,
       'always',
-      ['dashboard', 'portal', 'core', 'pipeline', 'config', 'docs', 'specs', 'ci', 'deps', 'repo'],
+      [
+        'dashboard',
+        'portal',
+        'core',
+        'pipeline',
+        'config',
+        'catalog',
+        'data',
+        'docs',
+        'specs',
+        'ci',
+        'deps',
+        'repo',
+      ],
     ],
   },
 };

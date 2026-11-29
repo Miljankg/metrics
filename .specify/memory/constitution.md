@@ -44,7 +44,8 @@ no paid service. Complexity must be justified in the plan's Complexity Tracking 
 
 - TypeScript everywhere (pnpm workspaces, Node 24 runs `.ts` natively), React for the UI.
 - Stack and versions are recorded in ADR-0009; changing them requires a new ADR.
-- Metric definitions and source configuration are data (`config/`), validated against schemas.
+- Metric definitions (`catalog/`) and the installation config (`config/`) are data, validated against
+  schemas. Only the installation config names what is tracked (ADR-0012).
 - Dashboard design follows the approved mockup (tiles, tier scales, detail charts) and the `dataviz`
   rules: one axis per chart, deltas coloured by the metric's direction, no colour-only meaning.
 
@@ -64,4 +65,4 @@ This constitution overrides other guidance. Amendments are made in a PR that exp
 bumps the version (MAJOR: principle removed or redefined; MINOR: principle added; PATCH: wording)
 and updates dependent templates and docs.
 
-**Version**: 1.1.0 | **Ratified**: 2026-11-29 | **Last Amended**: 2026-11-29
+**Version**: 1.2.0 | **Ratified**: 2026-11-29 | **Last Amended**: 2026-11-29

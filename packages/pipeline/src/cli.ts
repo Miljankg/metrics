@@ -3,7 +3,7 @@
 
 import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
-import { loadConfig } from './config.ts';
+import { CATALOG_DIR, INSTALLATION_FILE, loadConfig, REPO_ROOT } from './config.ts';
 import { runProcess } from './process/run.ts';
 import { RawStore } from './raw-store.ts';
 import { GithubClient } from './sources/github/client.ts';
@@ -17,7 +17,6 @@ export function parseCommand(argv: readonly string[]): Command | null {
   return COMMANDS.find((c) => c === name) ?? null;
 }
 
-const REPO_ROOT = resolve(import.meta.dirname, '../../..');
 // pnpm runs scripts inside the package; resolve user-given paths from where pnpm was invoked.
 const userPath = (path: string) => resolve(process.env.INIT_CWD ?? process.cwd(), path);
 const DAY_MS = 86_400_000;
@@ -34,7 +33,8 @@ async function main(argv: string[]): Promise<void> {
       since: { type: 'string' },
     },
   });
-  const configDir = values.config ? userPath(values.config) : resolve(REPO_ROOT, 'config');
+  const configFile = values.config ? userPath(values.config) : INSTALLATION_FILE;
+  const paths = { configFile, catalogDir: CATALOG_DIR };
   const dataDir = values['data-dir'] ? userPath(values['data-dir']) : resolve(REPO_ROOT, '.data');
   const log = (line: string) => console.log(line);
 
@@ -42,7 +42,7 @@ async function main(argv: string[]): Promise<void> {
     const token = process.env.GITHUB_TOKEN;
     if (!token)
       throw new Error('GITHUB_TOKEN is not set (locally: export GITHUB_TOKEN=$(gh auth token))');
-    const config = await loadConfig(configDir);
+    const config = await loadConfig(paths);
     const since = values.since
       ? new Date(`${values.since}T00:00:00Z`)
       : new Date(Date.now() - config.github.initialSinceDays * DAY_MS);
@@ -59,7 +59,7 @@ async function main(argv: string[]): Promise<void> {
   const outDir = values.out
     ? userPath(values.out)
     : resolve(REPO_ROOT, 'apps/dashboard/public/data');
-  await runProcess({ configDir, dataDir, outDir, log });
+  await runProcess({ ...paths, dataDir, outDir, log });
 }
 
 if (import.meta.main) {

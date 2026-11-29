@@ -4,7 +4,8 @@ import type { Config } from '@docusaurus/types';
 import { themes as prismThemes } from 'prism-react-renderer';
 
 const repo = 'https://github.com/Miljankg/metrics';
-const baseUrl = process.env.PORTAL_BASE ?? '/metrics/';
+// Set by the Pages workflow from the repository's Pages settings; local builds serve from the root.
+const baseUrl = process.env.PORTAL_BASE ?? '/';
 
 // Docs and specs are read straight from the repo root folders, so GitHub and the portal show
 // the same files. The dashboard is a separate app, mounted at /dashboard/ by the Pages workflow.
@@ -12,7 +13,7 @@ const config: Config = {
   title: 'Engineering metrics',
   tagline: 'PR reviews, delivery, cycle time and pipelines — dashboard and documentation',
   favicon: 'favicon.svg',
-  url: 'https://miljankg.github.io',
+  url: process.env.PORTAL_URL ?? 'http://localhost',
   baseUrl,
   trailingSlash: true,
   onBrokenLinks: 'throw',

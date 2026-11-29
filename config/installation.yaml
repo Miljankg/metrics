@@ -1,0 +1,13 @@
+# What this installation of the metrics dashboard tracks.
+# This is the only file that names tracked repositories: change the lists below and the next
+# scheduled run collects and shows them. Contract: specs/002-ship-it/contracts/installation-config.md
+sources:
+  github:
+    repos:
+      - vitejs/vite
+      - withastro/astro
+    # The first collection of a repository goes back this many days.
+    initialSinceDays: 180
+# Metrics to show, in this order, by id from catalog/metrics/. Omit to show every catalog metric.
+metrics:
+  - pickup_time

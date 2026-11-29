@@ -12,7 +12,8 @@ per-item metric facts, and serves a static React dashboard on GitHub Pages. Read
 | Decisions and why                  | `docs/adr/NNNN-*.md`                                      |
 | Milestones / what's next           | `docs/roadmap.md`                                         |
 | Current feature: spec, plan, tasks | `specs/NNN-name/` (active one in `.specify/feature.json`) |
-| Metric definitions, source config  | `config/`                                                 |
+| What this installation tracks      | `config/installation.yaml` (the only file naming repos)   |
+| Built-in metric definitions        | `catalog/metrics/`                                        |
 
 ## Repository map
 
@@ -21,7 +22,8 @@ apps/dashboard      React 19 + Vite 8 static app (Tailwind 4, Vitest + Testing L
 apps/portal         Docusaurus 3 site: home page + renders docs/ and specs/ (no content of its own)
 packages/core       generic-model types, metric-definition schema, aggregation (shared)
 packages/pipeline   CLI: `collect` (source adapters → raw) and `process` (raw → model → facts)
-config/             metric definitions and source configuration (data, schema-validated)
+catalog/            built-in metric definitions — product (data, schema-validated)
+config/             installation config: what is tracked (ADR-0012) — nothing else names a repo
 docs/               architecture, ADRs, roadmap; diagrams as diagram-design HTML + exported SVG
 scripts/            repo tooling (export-diagrams.mjs)
 specs/              Spec Kit features, one per milestone
@@ -65,6 +67,7 @@ specs/              Spec Kit features, one per milestone
 - **Metrics are config, not code.** Never special-case a metric in the dashboard. Extend the
   definition schema instead (constitution II).
 - **Definitions read the generic model only**, never a source's raw payload (constitution III).
+- **Only `config/installation.yaml` names tracked repositories** (ADR-0012); a guard test enforces it.
 - **Never edit raw records**; fix the mapper and rebuild (constitution IV).
 - **Store UTC, display local.** No `Date` formatting without an explicit time zone; persist ISO-8601 `Z`.
 - **No new dependency without a reason** in the plan; stack changes need an ADR.
@@ -80,10 +83,10 @@ specs/              Spec Kit features, one per milestone
   runs and Pages settings.
 - **Site:** <https://miljankg.github.io/metrics/> — `/` portal home, `/docs/`, `/specs/`, `/dashboard/`
   (ADR-0011). `.github/workflows/pages.yml` rebuilds and deploys it after every green CI run on `main`;
-  nothing else publishes it. Check a deploy with `gh run list --workflow Pages`.
+  and after each `Collect` run (`.github/workflows/collect.yml`, 2×/day); nothing else publishes it. Check a deploy with `gh run list --workflow Pages`.
 - **Branches:** `main` is protected by convention — work on a branch per feature
   (`NNN-feature-name`, matching `specs/NNN-feature-name/`), open a PR, merge when CI is green.
-  `metrics-data` (from M2) is written only by the scheduled workflow; never commit to it by hand.
+  `metrics-data` is written only by the `Collect` workflow; never commit to it by hand.
 - **Commit and push only when the human asks.** Never `--no-verify`.
 - **Conventional Commits, always with a body** — enforced by commitlint (Lefthook `commit-msg` hook
   locally, CI on pull requests):
@@ -104,7 +107,8 @@ specs/              Spec Kit features, one per milestone
   treats those as trailers, the body counts as empty and commitlint rejects the commit.
   - Types: `feat` `fix` `docs` `test` `refactor` `perf` `build` `ci` `chore` `revert`.
     Breaking change: `!` after the type/scope and a `BREAKING CHANGE:` footer.
-  - Scopes: `dashboard` `portal` `core` `pipeline` `config` `docs` `specs` `ci` `deps` `repo`.
+  - Scopes: `dashboard` `portal` `core` `pipeline` `config` `catalog` `data` `docs` `specs` `ci`
+    `deps` `repo`.
   - One logical change per commit; a slice usually ends up as several commits (e.g. `feat(pipeline)`,
     `feat(dashboard)`, `test(core)`, `docs(specs)`).
 

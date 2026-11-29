@@ -2,11 +2,11 @@ import { mkdir, mkdtemp, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { ConfigError, loadConfig } from './config.ts';
+import { CATALOG_DIR, ConfigError, INSTALLATION_FILE, loadConfig } from './config.ts';
 
-const definition = `id: prs_opened
-name: Opened PRs
-description: Pull requests opened.
+const definition = (id: string) => `id: ${id}
+name: ${id}
+description: A test metric.
 itemNoun: PRs
 inputs: [pull_request]
 fact: select 1
@@ -17,46 +17,84 @@ grains: [day]
 dimensions: [repo]
 `;
 
-async function configDir(files: Record<string, string>): Promise<string> {
+const installation = `sources:
+  github:
+    repos: [acme/web]
+    initialSinceDays: 30
+`;
+
+/** A temp installation file plus a catalog with the given definition files. */
+async function setup(installationYaml: string, catalog: Record<string, string>) {
   const dir = await mkdtemp(join(tmpdir(), 'metrics-config-'));
-  await mkdir(join(dir, 'sources'));
-  await mkdir(join(dir, 'metrics'));
-  await writeFile(
-    join(dir, 'sources', 'github.yaml'),
-    'source: github\nrepos: [vitejs/vite]\ninitialSinceDays: 30\n',
-  );
-  for (const [name, content] of Object.entries(files)) {
-    await writeFile(join(dir, 'metrics', name), content);
+  const catalogDir = join(dir, 'catalog');
+  await mkdir(catalogDir);
+  for (const [name, content] of Object.entries(catalog)) {
+    await writeFile(join(catalogDir, name), content);
   }
-  return dir;
+  const configFile = join(dir, 'installation.yaml');
+  await writeFile(configFile, installationYaml);
+  return { configFile, catalogDir };
 }
 
+const errorOf = (paths: { configFile: string; catalogDir: string }) =>
+  loadConfig(paths).catch((e: unknown) => e);
+
 describe('loadConfig', () => {
-  it('loads the GitHub source and every metric definition', async () => {
-    const config = await loadConfig(await configDir({ 'prs_opened.yaml': definition }));
-    expect(config.github.repos).toEqual(['vitejs/vite']);
-    expect(config.metrics.map((m) => m.id)).toEqual(['prs_opened']);
-  });
-
-  it('names the file and the field of an invalid definition', async () => {
-    const dir = await configDir({
-      'prs_opened.yaml': definition.replace('aggregate: count', 'aggregate: middle'),
-    });
-    const error = await loadConfig(dir).catch((e: unknown) => e);
-    expect(error).toBeInstanceOf(ConfigError);
-    expect(String(error)).toMatch(/metrics[\\/]prs_opened\.yaml: aggregate:/);
-  });
-
-  it('requires the id to match the file name', async () => {
-    const error = await loadConfig(await configDir({ 'other.yaml': definition })).catch(
-      (e: unknown) => e,
+  it('reads repos from the installation file and every catalog metric when none are selected', async () => {
+    const config = await loadConfig(
+      await setup(installation, { 'b.yaml': definition('b'), 'a.yaml': definition('a') }),
     );
+    expect(config.github).toEqual({ repos: ['acme/web'], initialSinceDays: 30 });
+    expect(config.metrics.map((m) => m.id)).toEqual(['a', 'b']);
+  });
+
+  it('shows only the selected metrics, in the installation order', async () => {
+    const config = await loadConfig(
+      await setup(`${installation}metrics: [b, a]\n`, {
+        'a.yaml': definition('a'),
+        'b.yaml': definition('b'),
+        'c.yaml': definition('c'),
+      }),
+    );
+    expect(config.metrics.map((m) => m.id)).toEqual(['b', 'a']);
+  });
+
+  it('rejects a metric id that is not in the catalog, naming file and field', async () => {
+    const paths = await setup(`${installation}metrics: [a, nope]\n`, { 'a.yaml': definition('a') });
+    const error = await errorOf(paths);
+    expect(error).toBeInstanceOf(ConfigError);
+    expect(String(error)).toMatch(/installation\.yaml: metrics\.1: unknown metric "nope"/);
+  });
+
+  it.each([
+    ['a duplicate repo', installation.replace('[acme/web]', '[acme/web, acme/web]'), /repos/],
+    ['a duplicate metric', `${installation}metrics: [a, a]\n`, /metrics/],
+    ['an unknown key', `${installation}teams: []\n`, /teams/],
+    ['a malformed repo', installation.replace('acme/web', 'acme'), /repos\.0: must be owner\/name/],
+  ])('rejects %s', async (_, yaml, field) => {
+    const error = await errorOf(await setup(yaml, { 'a.yaml': definition('a') }));
+    expect(error).toBeInstanceOf(ConfigError);
+    expect(String(error)).toMatch(/installation\.yaml: /);
+    expect(String(error)).toMatch(field);
+  });
+
+  it('names the file and the field of an invalid catalog definition', async () => {
+    const error = await errorOf(
+      await setup(installation, {
+        'a.yaml': definition('a').replace('aggregate: count', 'aggregate: middle'),
+      }),
+    );
+    expect(String(error)).toMatch(/a\.yaml: aggregate:/);
+  });
+
+  it('requires a catalog id to match its file name', async () => {
+    const error = await errorOf(await setup(installation, { 'other.yaml': definition('a') }));
     expect(String(error)).toMatch(/other\.yaml: id: must match the file name/);
   });
 
-  it('loads the repository config shipped with the project', async () => {
-    const config = await loadConfig(join(import.meta.dirname, '../../../config'));
-    expect(config.github.repos).toEqual(['vitejs/vite', 'withastro/astro']);
+  it('loads the installation and catalog shipped with the project', async () => {
+    const config = await loadConfig({ configFile: INSTALLATION_FILE, catalogDir: CATALOG_DIR });
+    expect(config.github.repos.length).toBeGreaterThan(0);
     expect(config.metrics.map((m) => m.id)).toContain('pickup_time');
   });
 });
