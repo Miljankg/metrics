@@ -25,6 +25,8 @@ interface MetricTileProps {
   periodLabel: string;
   /** Since when the data is complete (manifest `coverageStart`). */
   coverageStart?: string;
+  /** Extra context, e.g. a filter this metric ignores. */
+  note?: string;
   /** Id of the history panel this tile opens; omit when the metric has no time grain. */
   historyId?: string;
   historyOpen?: boolean;
@@ -38,6 +40,7 @@ export function MetricTile({
   period,
   periodLabel,
   coverageStart,
+  note,
   historyId,
   historyOpen = false,
   onToggleHistory,
@@ -87,6 +90,7 @@ export function MetricTile({
         <p className="m-0 text-[12.5px] text-muted">{comparison.text}</p>
       )}
       {partial && <p className="m-0 text-[12.5px] text-muted">{partial}</p>}
+      {note && <p className="m-0 text-[12.5px] text-muted">{note}</p>}
       <p className="m-0 text-[12.5px] text-muted">{metric.description}</p>
       {historyId && onToggleHistory && (
         <button

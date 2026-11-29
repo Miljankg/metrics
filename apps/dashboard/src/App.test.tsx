@@ -101,4 +101,54 @@ describe('App', () => {
     expect(screen.getByRole('article', { name: 'Pickup time' })).toHaveTextContent('last 90 days');
     expect(window.location.search).toBe('?period=90');
   });
+
+  it('filters tiles by repository and label, and keeps the filters in the URL', async () => {
+    const recent = new Date(Date.now() - 2 * 86_400_000).toISOString();
+    const item = (n: number, repo: string, labels: string[]) => ({
+      item_key: `github:${repo}#${n}`,
+      ts: recent,
+      value: n,
+      repo,
+      labels,
+      actor_id: 'u',
+    });
+    serve({
+      'data/manifest.json': {
+        ...manifest,
+        metrics: [{ ...manifest.metrics[0], dimensions: ['repo', 'label'] }],
+      },
+      'data/facts/pickup_time.json': [
+        item(1, 'vitejs/vite', ['bug']),
+        item(2, 'vitejs/vite', []),
+        item(3, 'withastro/astro', ['bug']),
+      ],
+    });
+    render(<App />);
+    const tile = await screen.findByRole('article', { name: 'Pickup time' });
+    expect(tile).toHaveTextContent('based on 3 PRs');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Repository: All' }));
+    await userEvent.click(screen.getByRole('checkbox', { name: 'vitejs/vite' }));
+    await userEvent.keyboard('{Escape}');
+    expect(tile).toHaveTextContent('based on 2 PRs');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Label: All' }));
+    await userEvent.click(screen.getByRole('checkbox', { name: 'bug' }));
+    await userEvent.keyboard('{Escape}');
+    expect(tile).toHaveTextContent('based on 1 PRs');
+    expect(window.location.search).toBe('?repo=vitejs%2Fvite&label=bug');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
+    expect(tile).toHaveTextContent('based on 3 PRs');
+    expect(window.location.search).toBe('');
+  });
+
+  it('says when a metric cannot be filtered by a selected dimension', async () => {
+    window.history.replaceState(null, '', '/?label=bug');
+    serve({ 'data/manifest.json': manifest, 'data/facts/pickup_time.json': [] });
+    render(<App />);
+    expect(await screen.findByRole('article', { name: 'Pickup time' })).toHaveTextContent(
+      'Not filtered by label',
+    );
+  });
 });

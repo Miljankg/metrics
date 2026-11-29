@@ -1,11 +1,21 @@
-import { lastNDays } from '@metrics/core';
+import {
+  type Fact,
+  type Filters,
+  filterFacts,
+  ignoredFilters,
+  lastNDays,
+  type ManifestMetric,
+  type Period,
+} from '@metrics/core';
 import { useEffect, useMemo, useState } from 'react';
 import { loadSiteData, type SiteData } from './data.ts';
+import { filterOptions } from './filter-options.ts';
 import { defaultGrain } from './history.ts';
 import { MetricHistory } from './MetricHistory.tsx';
 import { MetricTile } from './MetricTile.tsx';
+import { MultiSelect } from './MultiSelect.tsx';
 import { PeriodSelect } from './PeriodSelect.tsx';
-import { useViewState } from './view-state.ts';
+import { useViewState, type ViewState } from './view-state.ts';
 
 const HISTORY_ID = 'metric-history';
 
@@ -19,9 +29,6 @@ const localTime = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', time
 
 export function App() {
   const [state, setState] = useState<State>({ status: 'loading' });
-  const [view, setView] = useViewState();
-  const period = useMemo(() => lastNDays(new Date(), view.period), [view.period]);
-  const periodLabel = `last ${view.period} days`;
 
   useEffect(() => {
     loadSiteData()
@@ -64,38 +71,82 @@ export function App() {
           then reload.
         </p>
       )}
-      {state.status === 'ready' && (
-        <fieldset className="m-0 flex flex-wrap items-center gap-2 border-0 p-0">
-          <legend className="sr-only">Filters</legend>
-          <PeriodSelect
-            days={view.period}
-            onChange={(days) => setView({ period: days, grain: null })}
-          />
-        </fieldset>
-      )}
-      {state.status === 'ready' && (
-        <Metrics
-          data={state.data}
-          view={view}
-          setView={setView}
-          period={period}
-          periodLabel={periodLabel}
-        />
-      )}
+      {state.status === 'ready' && <Dashboard data={state.data} />}
     </main>
+  );
+}
+
+const DIMENSION_LABEL = { repo: 'repository', label: 'label' } as const;
+
+/** Filter row, tiles, and the history panel of the selected metric — all scoped by the same view. */
+function Dashboard({ data }: { data: SiteData }) {
+  const [view, setView] = useViewState();
+  const period = useMemo(() => lastNDays(new Date(), view.period), [view.period]);
+  const periodLabel = `last ${view.period} days`;
+  const filters: Filters = { repos: view.repos, labels: view.labels };
+  const filtered = filters.repos.length > 0 || filters.labels.length > 0;
+
+  const repos = data.manifest.sources.flatMap((s) => s.repos);
+  const allFacts = useMemo(() => [...data.facts.values()].flat(), [data]);
+  const options = filterOptions(allFacts, repos, filters, period);
+  const factsOf = (metric: ManifestMetric) =>
+    filterFacts(data.facts.get(metric.id) ?? [], filters, metric.dimensions);
+
+  return (
+    <>
+      <fieldset className="m-0 flex flex-wrap items-center gap-2 border-0 p-0">
+        <legend className="sr-only">Filters</legend>
+        <PeriodSelect
+          days={view.period}
+          onChange={(days) => setView({ period: days, grain: null })}
+        />
+        <MultiSelect
+          label="Repository"
+          options={options.repos}
+          selected={view.repos}
+          onChange={(next) => setView({ repos: next })}
+        />
+        <MultiSelect
+          label="Label"
+          options={options.labels}
+          selected={view.labels}
+          onChange={(next) => setView({ labels: next })}
+        />
+        {filtered && (
+          <button
+            type="button"
+            onClick={() => setView({ repos: [], labels: [] })}
+            className="rounded-md px-2.5 py-1 text-[12.5px] text-ink-2 hover:bg-black/5 dark:hover:bg-white/10"
+          >
+            Clear filters
+          </button>
+        )}
+      </fieldset>
+      <Metrics
+        data={data}
+        view={view}
+        setView={setView}
+        period={period}
+        periodLabel={periodLabel}
+        factsOf={factsOf}
+        filters={filters}
+      />
+    </>
   );
 }
 
 interface MetricsProps {
   data: SiteData;
-  view: ReturnType<typeof useViewState>[0];
-  setView: ReturnType<typeof useViewState>[1];
-  period: ReturnType<typeof lastNDays>;
+  view: ViewState;
+  setView: (patch: Partial<ViewState>) => void;
+  period: Period;
   periodLabel: string;
+  factsOf: (metric: ManifestMetric) => Fact[];
+  filters: Filters;
 }
 
 /** The tiles, and the history panel of the selected metric below them. */
-function Metrics({ data, view, setView, period, periodLabel }: MetricsProps) {
+function Metrics({ data, view, setView, period, periodLabel, factsOf, filters }: MetricsProps) {
   const selected = data.manifest.metrics.find((m) => m.id === view.metric);
   const selectedGrain = selected ? defaultGrain(selected, period.days) : null;
   const grain =
@@ -110,14 +161,20 @@ function Metrics({ data, view, setView, period, periodLabel }: MetricsProps) {
         {data.manifest.metrics.map((metric) => {
           const open = metric.id === selected?.id;
           const hasHistory = defaultGrain(metric, period.days) !== null;
+          const ignored = ignoredFilters(filters, metric.dimensions);
           return (
             <MetricTile
               key={metric.id}
               metric={metric}
-              facts={data.facts.get(metric.id) ?? []}
+              facts={factsOf(metric)}
               period={period}
               periodLabel={periodLabel}
               coverageStart={data.manifest.coverageStart}
+              note={
+                ignored.length > 0
+                  ? `Not filtered by ${ignored.map((d) => DIMENSION_LABEL[d]).join(' or ')}`
+                  : undefined
+              }
               historyId={hasHistory ? HISTORY_ID : undefined}
               historyOpen={open}
               onToggleHistory={() => setView({ metric: open ? null : metric.id, grain: null })}
@@ -129,7 +186,7 @@ function Metrics({ data, view, setView, period, periodLabel }: MetricsProps) {
         <MetricHistory
           id={HISTORY_ID}
           metric={selected}
-          facts={data.facts.get(selected.id) ?? []}
+          facts={factsOf(selected)}
           period={period}
           periodLabel={periodLabel}
           grain={grain}
