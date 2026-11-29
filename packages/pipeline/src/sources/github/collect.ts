@@ -15,6 +15,8 @@ export interface Watermark {
   /** Highest PR `updatedAt` stored for this repo. */
   watermark: string;
   lastRunAt: string;
+  /** Start of the collected history: the first run's lower bound. Absent in state from before M4. */
+  since?: string;
 }
 
 export interface CollectOptions {
@@ -85,6 +87,7 @@ async function collectRepo(
       repo,
       watermark,
       lastRunAt: now().toISOString(),
+      since: state ? state.since : new Date(cutoff).toISOString(),
     } satisfies Watermark);
     options.log?.(
       `${repo}: ${fetched} PRs in ${pages} page(s), watermark ${watermark}, ${remaining} GraphQL points left`,

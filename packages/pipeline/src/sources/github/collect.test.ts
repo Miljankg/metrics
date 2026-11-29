@@ -55,6 +55,16 @@ describe('collectGithub — first run (US1)', () => {
     const ids = (await raw.readLatest('github', 'pull_requests')).map((r) => r.id).sort();
     expect(ids).toEqual(['acme/web#1', 'acme/web#2', 'acme/web#3']);
   });
+
+  it('records where the collection starts and keeps it on later runs (M4 coverage)', async () => {
+    const raw = await store();
+    const options = { repos: ['acme/web'], since: new Date('2026-11-01T00:00:00Z'), now };
+    await collectGithub(fakeClient(UPDATED), raw, options);
+    const read = () => raw.readState<Watermark>('github', 'pull_requests', stateKey('acme/web'));
+    expect((await read())?.since).toBe('2026-11-01T00:00:00.000Z');
+    await collectGithub(fakeClient(UPDATED), raw, { ...options, since: new Date('2026-11-20') });
+    expect((await read())?.since).toBe('2026-11-01T00:00:00.000Z');
+  });
 });
 
 describe('collectGithub — re-runs (US2)', () => {

@@ -45,10 +45,17 @@ export async function runProcess(options: ProcessOptions): Promise<Manifest> {
   }
   connection.closeSync();
 
-  const dataAsOf = await collectedAt(store, config.github.repos, records);
+  const states = await Promise.all(
+    config.github.repos.map((repo) =>
+      store.readState<Watermark>('github', 'pull_requests', stateKey(repo)),
+    ),
+  );
+  const dataAsOf = collectedAt(states, records);
+  const coverageStart = await coveredSince(store, states, config.github.initialSinceDays);
   const manifest = manifestSchema.parse({
     schemaVersion: 1,
     dataAsOf,
+    ...(coverageStart ? { coverageStart } : {}),
     sources: [{ source: 'github', repos: config.github.repos }],
     metrics: config.metrics.map(toManifestMetric),
   });
@@ -59,19 +66,15 @@ export async function runProcess(options: ProcessOptions): Promise<Manifest> {
   return manifest;
 }
 
+const DAY_MS = 86_400_000;
+type State = Watermark | null;
+
 /**
  * When the data is complete up to: the oldest last-run time among the configured repositories, so a
  * run that found nothing new still moves it forward and a failing repository holds it back
  * (research R5). Without any watermark, the newest fetch time.
  */
-async function collectedAt(
-  store: RawStore,
-  repos: readonly string[],
-  records: readonly { fetchedAt: string }[],
-): Promise<string> {
-  const states = await Promise.all(
-    repos.map((repo) => store.readState<Watermark>('github', 'pull_requests', stateKey(repo))),
-  );
+function collectedAt(states: readonly State[], records: readonly { fetchedAt: string }[]): string {
   // ISO-8601 UTC strings sort chronologically.
   const runs = states.flatMap((s) => (s ? [s.lastRunAt] : [])).sort();
   if (runs.length > 0) return runs[0] as string;
@@ -81,4 +84,25 @@ async function collectedAt(
       .sort()
       .at(-1) ?? ''
   );
+}
+
+/**
+ * Since when every configured repository's history is collected: the latest of their collection
+ * starts, so a period comparison never reaches into a gap. State from before M4 has no `since`;
+ * it is estimated conservatively as the end of the first raw partition's day minus the initial
+ * history window.
+ */
+async function coveredSince(
+  store: RawStore,
+  states: readonly State[],
+  initialSinceDays: number,
+): Promise<string | undefined> {
+  const firstDay = await store.firstPartitionDay('github', 'pull_requests');
+  const starts = states.flatMap((s) => {
+    if (!s) return [];
+    if (s.since) return [s.since];
+    if (!firstDay) return [];
+    return [new Date(firstDay.getTime() + DAY_MS - initialSinceDays * DAY_MS).toISOString()];
+  });
+  return starts.sort().at(-1);
 }

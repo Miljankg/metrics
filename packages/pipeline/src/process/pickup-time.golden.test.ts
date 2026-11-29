@@ -96,4 +96,32 @@ describe('pickup_time golden test', () => {
     const manifest = await ws.run();
     expect(manifest.dataAsOf).toBe('2026-11-22T05:17:00.000Z');
   });
+
+  it('records since when every configured repository is covered', async () => {
+    const ws = await workspace([FIXTURE_REPO, 'acme/api']);
+    await ws.raw.append(fixtureRawRecords('2026-11-21T05:00:00.000Z'));
+    const state = (since?: string) => ({
+      repo: FIXTURE_REPO,
+      watermark: '2026-11-21T04:00:00.000Z',
+      lastRunAt: '2026-11-22T05:17:00.000Z',
+      ...(since ? { since } : {}),
+    });
+    await ws.raw.writeState(
+      'github',
+      'pull_requests',
+      'acme__web',
+      state('2026-05-01T00:00:00.000Z'),
+    );
+    await ws.raw.writeState(
+      'github',
+      'pull_requests',
+      'acme__api',
+      state('2026-06-01T00:00:00.000Z'),
+    );
+    expect((await ws.run()).coverageStart).toBe('2026-06-01T00:00:00.000Z');
+
+    // State written before M4 has no start: end of the first raw day (21 Nov) minus 30 days.
+    await ws.raw.writeState('github', 'pull_requests', 'acme__api', state());
+    expect((await ws.run()).coverageStart).toBe('2026-10-23T00:00:00.000Z');
+  });
 });
