@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg viewBox="0 96 1280 520" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="metric-model-title metric-model-desc">
+<svg width="1280" height="520" viewBox="0 96 1280 520" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="metric-model-title metric-model-desc">
       <title id="metric-model-title">Metric definition data model</title>
       <desc id="metric-model-desc">Source adapters collect raw records that map to generic-model entities; a metric definition reads entities from one or more sources, produces one metric fact per item, and may carry an ordered tier scale and later appear on configurable pages.</desc>
       <defs>
