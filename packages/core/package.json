@@ -1,0 +1,13 @@
+{
+  "name": "@metrics/core",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Generic model, metric-definition schema and aggregation shared by pipeline and dashboard",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  }
+}

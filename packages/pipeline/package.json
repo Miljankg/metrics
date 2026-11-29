@@ -1,0 +1,17 @@
+{
+  "name": "@metrics/pipeline",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Collectors (source adapters) and the processor that builds the generic model and metric facts",
+  "bin": {
+    "metrics": "./src/cli.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "cli": "node src/cli.ts"
+  },
+  "dependencies": {
+    "@metrics/core": "workspace:*"
+  }
+}

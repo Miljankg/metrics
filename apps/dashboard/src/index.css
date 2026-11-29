@@ -1,0 +1,37 @@
+@import "tailwindcss";
+
+/* Design tokens from the approved mockup. Dark values switch on the OS setting. */
+@theme {
+  --font-sans: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --color-page: #f6f6f3;
+  --color-card: #ffffff;
+  --color-ink: #0b0b0b;
+  --color-ink-2: #52514e;
+  --color-muted: #6b6a65;
+  --color-grid: #e8e7e1;
+  --color-accent: #2a78d6;
+  --color-good: #006300;
+  --color-bad: #c22f2f;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-page: #0d0d0d;
+    --color-card: #1a1a19;
+    --color-ink: #f0efec;
+    --color-ink-2: #c3c2b7;
+    --color-muted: #a19f97;
+    --color-grid: #2c2c2a;
+    --color-accent: #3987e5;
+    --color-good: #3dbb3d;
+    --color-bad: #ef7676;
+  }
+}
+
+body {
+  margin: 0;
+  background: var(--color-page);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
