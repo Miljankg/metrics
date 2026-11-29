@@ -15,7 +15,9 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "e2e": "pnpm --filter @metrics/dashboard e2e",
-    "check": "pnpm lint && pnpm typecheck && pnpm test"
+    "check": "pnpm lint && pnpm typecheck && pnpm test",
+    "diagrams": "node scripts/export-diagrams.mjs",
+    "portal": "pnpm --filter @metrics/portal start"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.9",
