@@ -16,3 +16,13 @@ export function inPeriod(ts: string | Date, period: Period): boolean {
   const time = new Date(ts).getTime();
   return time >= period.start.getTime() && time <= period.end.getTime();
 }
+
+/** The period of the same length right before `period`, ending just before it starts. */
+export function previousPeriod(period: Period): Period {
+  const { start, days } = period;
+  return {
+    start: new Date(start.getFullYear(), start.getMonth(), start.getDate() - days),
+    end: new Date(start.getTime() - 1),
+    days,
+  };
+}
