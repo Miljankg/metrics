@@ -10,11 +10,17 @@ export interface ViewState {
   grain: TimeGrain | null;
   /** Period length in days, one of PERIOD_OPTIONS. */
   period: number;
+  /** Selected repositories (empty = all). */
+  repos: string[];
+  /** Selected labels (empty = all); NO_LABEL selects unlabelled items. */
+  labels: string[];
 }
 
 export const PERIOD_OPTIONS = [7, 30, 90, 180] as const;
 export const DEFAULT_PERIOD = 30;
 const GRAIN_VALUES: readonly TimeGrain[] = ['day', 'week'];
+
+const unique = (values: string[]) => [...new Set(values.filter((v) => v !== ''))];
 
 export function parseView(search: string): ViewState {
   const params = new URLSearchParams(search);
@@ -24,6 +30,8 @@ export function parseView(search: string): ViewState {
     metric: params.get('metric') || null,
     grain: GRAIN_VALUES.find((g) => g === grain) ?? null,
     period: PERIOD_OPTIONS.find((p) => p === period) ?? DEFAULT_PERIOD,
+    repos: unique(params.getAll('repo')),
+    labels: unique(params.getAll('label')),
   };
 }
 
@@ -32,6 +40,8 @@ export function serializeView(view: ViewState): string {
   if (view.period !== DEFAULT_PERIOD) params.set('period', String(view.period));
   if (view.metric) params.set('metric', view.metric);
   if (view.grain) params.set('grain', view.grain);
+  for (const repo of view.repos) params.append('repo', repo);
+  for (const label of view.labels) params.append('label', label);
   const query = params.toString();
   return query ? `?${query}` : '';
 }
