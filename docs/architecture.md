@@ -1,8 +1,8 @@
 # Architecture
 
 > Status: **M0 — foundation.** This page describes the target design; the roadmap says which parts exist.
-> Diagrams: [`diagrams/architecture.html`](diagrams/architecture.html) ·
-> [`diagrams/metric-model.html`](diagrams/metric-model.html) (open in a browser).
+> Published at <https://miljankg.github.io/metrics/docs/architecture/>. Diagrams are SVG exports of
+> `docs/diagrams/*.html` — edit the HTML, then run `pnpm diagrams`.
 
 ## 1. Goal and constraints
 
@@ -29,7 +29,7 @@ browser for whatever period and filters the viewer picks.
 
 ## 3. Building blocks
 
-See the diagram: [`diagrams/architecture.html`](diagrams/architecture.html).
+![Architecture: GitHub (and later Jira) feed collectors in a scheduled GitHub Actions run; raw records go to the data branch; the processor, driven by metric definitions, writes the model and facts that the dashboard on GitHub Pages aggregates in the browser.](diagrams/architecture.svg)
 
 | Block                      | Responsibility                                                                                            | Lives in                                            |
 | -------------------------- | --------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
@@ -42,6 +42,8 @@ See the diagram: [`diagrams/architecture.html`](diagrams/architecture.html).
 | **Dashboard**              | Static React app; loads manifest + facts; DuckDB-WASM aggregates per period/filter; renders local time    | `apps/dashboard`                                    |
 
 ## 4. Concepts
+
+![Metric model: a source adapter collects raw records that map to generic-model entities; a metric definition reads entities from one or more sources, produces one metric fact per item, and may carry an ordered tier scale and appear on configurable pages.](diagrams/metric-model.svg)
 
 ### Generic model
 
@@ -120,26 +122,33 @@ time zone (`Intl` / DuckDB `TIMESTAMPTZ` with the browser zone). Nothing local i
 
 - `main`: code, config, docs. CI runs `pnpm check`, build and e2e on every PR.
 - `metrics-data` (orphan branch): raw NDJSON + state, written only by the scheduled workflow.
-- GitHub Pages (Actions deploy): the whole site is rebuilt every run. The dashboard lives under
-  `/metrics/`, so the same Pages site can host other things later.
+- GitHub Pages (Actions deploy, public): <https://miljankg.github.io/metrics/>. The whole site is
+  rebuilt and published by `.github/workflows/pages.yml` after every green CI run on `main`
+  (and, from M2, after each scheduled collection):
+
+  | Path          | What                                                    | Built from       |
+  | ------------- | ------------------------------------------------------- | ---------------- |
+  | `/`           | Portal home: links to dashboard, docs, decisions, specs | `apps/portal`    |
+  | `/docs/`      | This documentation, ADRs, roadmap (read from `docs/`)   | `apps/portal`    |
+  | `/specs/`     | Spec Kit features (read from `specs/`)                  | `apps/portal`    |
+  | `/dashboard/` | The metrics dashboard                                   | `apps/dashboard` |
 
 ## 7. Decisions
 
 See [`adr/`](adr/README.md). Key ones: static hosting (0002), TypeScript monorepo (0003), metric
 definitions over a generic model (0004), storage layout (0005), DuckDB in pipeline and browser (0006),
 scheduled pull collection (0007), UTC storage / local display (0008), frontend and tooling stack (0009),
-conventional commits (0010).
+conventional commits (0010), site layout and docs portal (0011).
 
 ## 8. Risks and open questions
 
-| Risk / question                                                              | Plan                                                                                     |
-| ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| `metrics-data` branch grows forever                                          | Compact raw into monthly files when it passes ~100 MB (backlog)                          |
-| GitHub GraphQL rate limits on backfill                                       | Incremental by default; backfill in date chunks                                          |
-| What counts as a "deployment" and a "failure" for DORA                       | Decide in M8 spec; configurable per source                                               |
-| Team membership is not in GitHub data we collect                             | Optional `config/teams.yaml` mapping in M10                                              |
-| DuckDB-WASM bundle size (~several MB)                                        | Lazy-load after first paint; acceptable for an internal tool                             |
-| GitHub Pages from a **private** repo needs a paid plan (Pro/Team/Enterprise) | Confirm before M2; otherwise move the repo to the company organisation or make it public |
+| Risk / question                                        | Plan                                                            |
+| ------------------------------------------------------ | --------------------------------------------------------------- |
+| `metrics-data` branch grows forever                    | Compact raw into monthly files when it passes ~100 MB (backlog) |
+| GitHub GraphQL rate limits on backfill                 | Incremental by default; backfill in date chunks                 |
+| What counts as a "deployment" and a "failure" for DORA | Decide in M8 spec; configurable per source                      |
+| Team membership is not in GitHub data we collect       | Optional `config/teams.yaml` mapping in M10                     |
+| DuckDB-WASM bundle size (~several MB)                  | Lazy-load after first paint; acceptable for an internal tool    |
 
 ## 9. Glossary
 
