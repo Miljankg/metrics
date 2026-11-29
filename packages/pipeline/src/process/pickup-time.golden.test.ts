@@ -67,6 +67,28 @@ describe('pickup_time golden test', () => {
     expect(facts.map((f) => f.ts)).toEqual([...facts.map((f) => f.ts)].sort());
   });
 
+  it('counts a PR fetched in two runs once, using the newer version (US2)', async () => {
+    const ws = await workspace();
+    const older = fixtureRawRecords('2026-11-20T05:00:00.000Z');
+    const newer = fixtureRawRecords('2026-11-21T05:00:00.000Z');
+    // In the newer fetch, PR #5 finally got a review 4 h after it was opened.
+    const pr5 = newer.find((r) => r.payload.number === 5);
+    pr5?.payload.reviews.nodes.push({
+      id: 'PRR_5_late',
+      state: 'APPROVED',
+      submittedAt: '2026-11-01T14:00:00Z',
+      author: { __typename: 'User', login: 'bob', id: 'U_bob' },
+    });
+    await ws.raw.append(older);
+    await ws.raw.append(newer);
+    await ws.run();
+
+    const facts = await ws.facts();
+    expect(facts).toHaveLength(Object.keys(EXPECTED_PICKUP_HOURS).length + 1);
+    expect(new Set(facts.map((f) => f.item_key)).size).toBe(facts.length);
+    expect(facts.find((f) => f.item_key === 'github:acme/web#5')?.value).toBe(4);
+  });
+
   it('writes a manifest with display fields and the collection time', async () => {
     const ws = await workspace();
     await ws.raw.append(fixtureRawRecords('2026-11-21T05:00:00.000Z'));
