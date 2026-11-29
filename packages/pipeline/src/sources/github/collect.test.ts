@@ -1,0 +1,101 @@
+import { mkdtemp } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { describe, expect, it, vi } from 'vitest';
+import { RawStore } from '../../raw-store.ts';
+import { collectGithub, OVERLAP_MS, stateKey, type Watermark } from './collect.ts';
+import type { PullRequestNode } from './query.ts';
+
+// A fake API serving PRs newest-updated first in pages of 2.
+function fakeClient(updatedAts: string[], failOnPage?: number) {
+  const nodes = updatedAts.map(
+    (updatedAt, i) => ({ number: i + 1, updatedAt }) as unknown as PullRequestNode,
+  );
+  const calls: (string | null)[] = [];
+  return {
+    calls,
+    pullRequestsPage: vi.fn(async (_repo: string, after: string | null) => {
+      calls.push(after);
+      const start = after ? Number(after) : 0;
+      if (failOnPage !== undefined && calls.length === failOnPage) throw new Error('API down');
+      return {
+        rateLimit: { cost: 1, remaining: 4999, resetAt: '' },
+        repository: {
+          pullRequests: {
+            nodes: nodes.slice(start, start + 2),
+            pageInfo: { hasNextPage: start + 2 < nodes.length, endCursor: String(start + 2) },
+          },
+        },
+      };
+    }),
+  };
+}
+
+const store = async () => new RawStore(await mkdtemp(join(tmpdir(), 'metrics-collect-')));
+const now = () => new Date('2026-11-29T05:00:00.000Z');
+const UPDATED = [
+  '2026-11-28T10:00:00Z',
+  '2026-11-20T10:00:00Z',
+  '2026-11-10T10:00:00Z',
+  '2026-10-01T10:00:00Z',
+  '2026-09-01T10:00:00Z',
+];
+
+describe('collectGithub — first run (US1)', () => {
+  it('pages newest-first and stops at --since', async () => {
+    const raw = await store();
+    const client = fakeClient(UPDATED);
+    const [result] = await collectGithub(client, raw, {
+      repos: ['acme/web'],
+      since: new Date('2026-11-01T00:00:00Z'),
+      now,
+    });
+    expect(result).toMatchObject({ fetched: 3, pages: 2, watermark: '2026-11-28T10:00:00Z' });
+    expect(client.calls).toEqual([null, '2']);
+    const ids = (await raw.readLatest('github', 'pull_requests')).map((r) => r.id).sort();
+    expect(ids).toEqual(['acme/web#1', 'acme/web#2', 'acme/web#3']);
+  });
+});
+
+describe('collectGithub — re-runs (US2)', () => {
+  it('starts from the stored watermark minus the overlap', async () => {
+    const raw = await store();
+    await raw.writeState('github', 'pull_requests', stateKey('acme/web'), {
+      repo: 'acme/web',
+      watermark: '2026-11-20T10:30:00Z',
+      lastRunAt: '',
+    } satisfies Watermark);
+    const [result] = await collectGithub(fakeClient(UPDATED), raw, {
+      repos: ['acme/web'],
+      since: new Date('2020-01-01T00:00:00Z'),
+      now,
+    });
+    // 11-20 10:00 is inside the one-hour overlap, so it is fetched again; older PRs are not.
+    expect(OVERLAP_MS).toBe(3_600_000);
+    // Page 1 is entirely new, so page 2 must be read to see the first older PR.
+    expect(result).toMatchObject({ fetched: 2, pages: 2, watermark: '2026-11-28T10:00:00Z' });
+  });
+
+  it('writes the watermark only after the repo completes', async () => {
+    const raw = await store();
+    const client = fakeClient(UPDATED, 2);
+    await expect(
+      collectGithub(client, raw, {
+        repos: ['acme/web'],
+        since: new Date('2026-01-01T00:00:00Z'),
+        now,
+      }),
+    ).rejects.toThrow('API down');
+    expect(await raw.readState('github', 'pull_requests', stateKey('acme/web'))).toBeNull();
+    // The first page was still stored; a re-run re-fetches it and dedupes by latest version.
+    expect(await raw.readLatest('github', 'pull_requests')).toHaveLength(2);
+  });
+
+  it('fetches nothing new on an immediate second run', async () => {
+    const raw = await store();
+    const options = { repos: ['acme/web'], since: new Date('2026-11-01T00:00:00Z'), now };
+    await collectGithub(fakeClient(UPDATED), raw, options);
+    const [second] = await collectGithub(fakeClient(UPDATED), raw, options);
+    expect(second).toMatchObject({ fetched: 1, pages: 1 }); // only the newest, inside the overlap
+  });
+});
