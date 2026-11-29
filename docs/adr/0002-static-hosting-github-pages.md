@@ -1,6 +1,6 @@
 # 0002. Static hosting on GitHub Pages, no server
 
-- Status: Accepted
+- Status: Accepted (URL layout superseded by [0011](0011-site-layout-and-docs-portal.md))
 - Date: 2026-11-29
 
 ## Context

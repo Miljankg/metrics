@@ -18,10 +18,12 @@ per-item metric facts, and serves a static React dashboard on GitHub Pages. Read
 
 ```
 apps/dashboard      React 19 + Vite 8 static app (Tailwind 4, Vitest + Testing Library, Playwright e2e)
+apps/portal         Docusaurus 3 site: home page + renders docs/ and specs/ (no content of its own)
 packages/core       generic-model types, metric-definition schema, aggregation (shared)
 packages/pipeline   CLI: `collect` (source adapters → raw) and `process` (raw → model → facts)
 config/             metric definitions and source configuration (data, schema-validated)
-docs/               architecture, ADRs, roadmap, diagrams
+docs/               architecture, ADRs, roadmap; diagrams as diagram-design HTML + exported SVG
+scripts/            repo tooling (export-diagrams.mjs)
 specs/              Spec Kit features, one per milestone
 ```
 
@@ -34,6 +36,8 @@ specs/              Spec Kit features, one per milestone
 | One test file                           | `pnpm exec vitest run path/to/file.test.ts`                  |
 | Auto-fix lint + format                  | `pnpm format`                                                |
 | Dashboard dev server                    | `pnpm dev`                                                   |
+| Docs portal dev server                  | `pnpm portal`                                                |
+| Re-export diagrams after editing HTML   | `pnpm diagrams`                                              |
 | End-to-end tests (builds first)         | `pnpm e2e`                                                   |
 | Pipeline CLI                            | `pnpm --filter @metrics/pipeline cli collect` (or `process`) |
 
@@ -44,6 +48,14 @@ specs/              Spec Kit features, one per milestone
    Testing Library test per UI behaviour, one Playwright check per slice.
 3. The task is ticked in `specs/NNN-name/tasks.md`.
 4. If architecture or a decision changed: `docs/architecture.md` / a new ADR updated in the same change.
+
+## Docs and diagrams
+
+- `docs/` and `specs/` are the only sources; the portal renders them as they are. Write plain
+  CommonMark (`.md`, no JSX); link with relative `.md` paths. Broken links fail `pnpm build` and CI.
+- Diagrams: edit `docs/diagrams/<name>.html` with the `diagram-design` skill, then run `pnpm diagrams`
+  and commit the HTML and the regenerated `.svg` together. Docs embed only the `.svg`:
+  `![Alt text describing the content](diagrams/<name>.svg)`.
 
 ## Hard rules
 
@@ -60,8 +72,12 @@ specs/              Spec Kit features, one per milestone
 
 ## Git and GitHub
 
-- **Remote:** private repo [`Miljankg/metrics`](https://github.com/Miljankg/metrics) (`origin`). Use the
-  `gh` CLI for issues, pull requests, Actions runs and Pages settings.
+- **Remote:** **public** repo [`Miljankg/metrics`](https://github.com/Miljankg/metrics) (`origin`) —
+  everything committed is visible to anyone. Use the `gh` CLI for issues, pull requests, Actions
+  runs and Pages settings.
+- **Site:** <https://miljankg.github.io/metrics/> — `/` portal home, `/docs/`, `/specs/`, `/dashboard/`
+  (ADR-0011). `.github/workflows/pages.yml` rebuilds and deploys it after every green CI run on `main`;
+  nothing else publishes it. Check a deploy with `gh run list --workflow Pages`.
 - **Branches:** `main` is protected by convention — work on a branch per feature
   (`NNN-feature-name`, matching `specs/NNN-feature-name/`), open a PR, merge when CI is green.
   `metrics-data` (from M2) is written only by the scheduled workflow; never commit to it by hand.
@@ -85,7 +101,7 @@ specs/              Spec Kit features, one per milestone
   treats those as trailers, the body counts as empty and commitlint rejects the commit.
   - Types: `feat` `fix` `docs` `test` `refactor` `perf` `build` `ci` `chore` `revert`.
     Breaking change: `!` after the type/scope and a `BREAKING CHANGE:` footer.
-  - Scopes: `dashboard` `core` `pipeline` `config` `docs` `specs` `ci` `deps` `repo`.
+  - Scopes: `dashboard` `portal` `core` `pipeline` `config` `docs` `specs` `ci` `deps` `repo`.
   - One logical change per commit; a slice usually ends up as several commits (e.g. `feat(pipeline)`,
     `feat(dashboard)`, `test(core)`, `docs(specs)`).
 
