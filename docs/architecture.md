@@ -63,20 +63,26 @@ Entity schemas are versioned; a breaking change bumps the version and the proces
 ### Metric definition (the central entity)
 
 ```yaml
-# config/metrics/prs_merged.yaml — illustrative
-id: prs_merged
-name: Merged pull requests
-description: Pull requests merged in the period.
-inputs: [pull_request] # generic-model entity types; may span sources
+# config/metrics/pickup_time.yaml — illustrative (the M1 metric)
+id: pickup_time
+name: Pickup time
+description: How long a pull request waits for its first review.
+inputs: [pull_request, review] # generic-model entity types; may span sources
 fact: | # SQL over the generic model → one row per item
-  select key as item_key, merged_at as ts, 1 as value, repo, labels, author_id as actor_id
-  from pull_request where merged_at is not null
-aggregate: count # count | sum | mean | median | p75 | p90 | ratio | per_day
-unit: count # count | percent | hours | minutes | lines | per_day
-direction: neutral # higher_is_better | lower_is_better | neutral
+  select pr.key as item_key, fr.first_review_at as ts,
+         epoch(fr.first_review_at - coalesce(pr.ready_for_review_at, pr.created_at)) / 3600 as value,
+         pr.repo, pr.labels, pr.author_id as actor_id
+  from pull_request pr
+  join (select pull_request_key, min(submitted_at) as first_review_at
+        from review r join pull_request p on p.key = r.pull_request_key
+        where not r.reviewer_is_bot and r.reviewer_id <> p.author_id
+        group by pull_request_key) fr on fr.pull_request_key = pr.key
+aggregate: median # count | sum | mean | median | p75 | p90 | ratio | per_day
+unit: hours # count | percent | hours | minutes | lines | per_day
+direction: lower_is_better # higher_is_better | lower_is_better | neutral
 grains: [day, week, item]
 dimensions: [repo, label]
-tiers: [] # optional ordered scale, best first: [{label, threshold}]
+tiers: [] # optional ordered scale, best first: [{label, threshold}] — from M7
 ```
 The schema (in `packages/core`) is the documentation: if it validates, the dashboard can show it.
 
