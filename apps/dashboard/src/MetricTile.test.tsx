@@ -1,0 +1,52 @@
+import type { Fact, ManifestMetric } from '@metrics/core';
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import { MetricTile } from './MetricTile.tsx';
+
+const metric: ManifestMetric = {
+  id: 'pickup_time',
+  name: 'Pickup time',
+  description: 'How long pull requests wait for their first review.',
+  itemNoun: 'PRs',
+  aggregate: 'median',
+  unit: 'hours',
+  direction: 'lower_is_better',
+  grains: ['day', 'week', 'item'],
+  dimensions: ['repo', 'label'],
+  facts: 'facts/pickup_time.json',
+};
+
+const now = new Date('2026-11-29T12:00:00Z');
+const fact = (ts: string, value: number): Fact => ({
+  item_key: `k${ts}`,
+  ts,
+  value,
+  repo: 'acme/web',
+  labels: [],
+  actor_id: 'u',
+});
+
+describe('MetricTile', () => {
+  it('shows the median of facts in the last 30 days with its unit and item count', () => {
+    const facts = [
+      fact('2026-10-01T10:00:00Z', 500), // outside the period: ignored
+      fact('2026-11-20T10:00:00Z', 2),
+      fact('2026-11-21T10:00:00Z', 4),
+      fact('2026-11-22T10:00:00Z', 30),
+    ];
+    render(<MetricTile metric={metric} facts={facts} now={now} />);
+    const tile = screen.getByRole('article', { name: 'Pickup time' });
+    expect(tile).toHaveTextContent('4.0');
+    expect(tile).toHaveTextContent('h');
+    expect(tile).toHaveTextContent('Median · last 30 days');
+    expect(tile).toHaveTextContent('based on 3 PRs');
+    expect(tile).toHaveTextContent('How long pull requests wait for their first review.');
+  });
+
+  it('shows a dash, not zero, when nothing falls in the period', () => {
+    render(<MetricTile metric={metric} facts={[fact('2026-01-01T00:00:00Z', 1)]} now={now} />);
+    const tile = screen.getByRole('article', { name: 'Pickup time' });
+    expect(tile).toHaveTextContent('—');
+    expect(tile).toHaveTextContent('No PRs in period');
+  });
+});

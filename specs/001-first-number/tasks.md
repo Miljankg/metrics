@@ -48,32 +48,32 @@ fail before their implementation task.
 **Goal**: collect → process → one "Pickup time" tile for the last 30 days.
 **Independent test**: quickstart steps 1 and 4; `pnpm e2e` shows the tile from fixture data.
 
-- [ ] T009 [P] [US1] Mapper fixture tests: `packages/pipeline/src/sources/github/map.test.ts` with fixtures in
+- [x] T009 [P] [US1] Mapper fixture tests: `packages/pipeline/src/sources/github/map.test.ts` with fixtures in
       `packages/pipeline/src/sources/github/__fixtures__/` (draft → ready, ready → draft → ready, bot review,
       self review, no review, pending review, deleted author `ghost`)
-- [ ] T010 [US1] Mapper: `packages/pipeline/src/sources/github/map.ts` — raw PR payload → rows for every field
+- [x] T010 [US1] Mapper: `packages/pipeline/src/sources/github/map.ts` — raw PR payload → rows for every field
       of data-model.md `pull_request.*` and `review.*` (research R4 for `ready_for_review_at`)
-- [ ] T011 [P] [US1] GraphQL query and client (test with fake `fetch` first):
+- [x] T011 [P] [US1] GraphQL query and client (test with fake `fetch` first):
       `packages/pipeline/src/sources/github/query.ts`, `client.ts`, `client.test.ts` — query per research R1,
       `Authorization: bearer $GITHUB_TOKEN`, GraphQL errors and missing repo → error naming the repo,
       `rateLimit` reported
-- [ ] T012 [US1] Collector (test with fake client first): `packages/pipeline/src/sources/github/collect.ts` +
+- [x] T012 [US1] Collector (test with fake client first): `packages/pipeline/src/sources/github/collect.ts` +
       `collect.test.ts` — per repo, page by `updatedAt` desc until older than `--since`, append each page to
       the raw store; wire `metrics collect` in `packages/pipeline/src/cli.ts` per `contracts/cli.md`
-- [ ] T013 [P] [US1] Golden test: `packages/pipeline/src/process/pickup-time.golden.test.ts` — fixture raw
+- [x] T013 [P] [US1] Golden test: `packages/pipeline/src/process/pickup-time.golden.test.ts` — fixture raw
       records → expected facts (hand-calculated values, bots/self/unreviewed excluded) and expected median
-- [ ] T014 [US1] Model rebuild: `packages/pipeline/src/process/model.ts` — latest raw per id → mapper →
+- [x] T014 [US1] Model rebuild: `packages/pipeline/src/process/model.ts` — latest raw per id → mapper →
       in-memory DuckDB tables `pull_request`, `review` (timestamps as `TIMESTAMPTZ`, `labels VARCHAR[]`)
-- [ ] T015 [US1] Facts and site data: `packages/pipeline/src/process/facts.ts` (run each definition's `fact`
+- [x] T015 [US1] Facts and site data: `packages/pipeline/src/process/facts.ts` (run each definition's `fact`
       SQL, validate rows with the Fact schema) and `write-site-data.ts` (manifest with `dataAsOf` = max
       `fetchedAt`, `facts/<id>.json` sorted by `ts`); wire `metrics process` in `cli.ts` per `contracts/cli.md`
-- [ ] T016 [P] [US1] Dashboard tests: `apps/dashboard/src/MetricTile.test.tsx` and `App.test.tsx` — tile shows
+- [x] T016 [P] [US1] Dashboard tests: `apps/dashboard/src/MetricTile.test.tsx` and `App.test.tsx` — tile shows
       name, median with unit, "Last 30 days", "based on N PRs", "Data as of" in local time; "—" + "No
       reviewed PRs in period" when no facts fall in the period; "No data yet" when the manifest is missing
-- [ ] T017 [US1] Dashboard: `apps/dashboard/src/data.ts` (load + validate manifest and facts from
+- [x] T017 [US1] Dashboard: `apps/dashboard/src/data.ts` (load + validate manifest and facts from
       `${import.meta.env.BASE_URL}data/`), `MetricTile.tsx` (mockup tokens), `App.tsx` (loading / no data /
       tiles); no metric-specific code (FR-008)
-- [ ] T018 [US1] End-to-end: fixture site data in `apps/dashboard/e2e/fixtures/data/`, copied into the build
+- [x] T018 [US1] End-to-end: fixture site data in `apps/dashboard/e2e/fixtures/data/`, copied into the build
       used by Playwright (`apps/dashboard/playwright.config.ts`), and `apps/dashboard/e2e/pickup-time.spec.ts`
       asserting the tile
 
