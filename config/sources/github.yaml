@@ -1,0 +1,7 @@
+# GitHub source adapter configuration. Public repositories need no special token scopes.
+source: github
+repos:
+  - vitejs/vite
+  - withastro/astro
+# First collection for a repo without a watermark goes back this many days (override: --since).
+initialSinceDays: 180

@@ -13,3 +13,4 @@ test-results/
 .DS_Store
 # local pipeline output (real data lives on the metrics-data branch)
 .data/
+apps/dashboard/public/data/

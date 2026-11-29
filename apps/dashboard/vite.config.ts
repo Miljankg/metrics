@@ -9,6 +9,7 @@ export default defineConfig({
   test: {
     name: 'dashboard',
     environment: 'jsdom',
+    env: { TZ: 'Europe/Belgrade' },
     setupFiles: ['./src/test/setup.ts'],
     include: ['src/**/*.test.{ts,tsx}'],
   },

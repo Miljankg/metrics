@@ -1,1 +1,21 @@
+export { aggregate } from './aggregate.ts';
+export {
+  AGGREGATES,
+  type Aggregate,
+  DIMENSIONS,
+  DIRECTIONS,
+  ENTITY_TYPES,
+  type EntityType,
+  GRAINS,
+  type ManifestMetric,
+  type MetricDefinition,
+  manifestMetricSchema,
+  metricDefinitionSchema,
+  toManifestMetric,
+  UNITS,
+  type Unit,
+} from './definition.ts';
+export { type FormattedValue, formatValue } from './format.ts';
+export { type Fact, factSchema, type Manifest, manifestSchema } from './manifest.ts';
+export { inPeriod, lastNDays, type Period } from './period.ts';
 export { median } from './stats.ts';
