@@ -1,0 +1,95 @@
+# AGENTS.md
+
+Engineering-metrics platform: collects data from GitHub (later Jira), turns it into a generic model and
+per-item metric facts, and serves a static React dashboard on GitHub Pages. Read this file first.
+
+## Where knowledge lives
+
+| What                               | Where                                                     |
+| ---------------------------------- | --------------------------------------------------------- |
+| Principles (non-negotiable)        | `.specify/memory/constitution.md`                         |
+| Architecture, concepts, glossary   | `docs/architecture.md` (+ `docs/diagrams/*.html`)         |
+| Decisions and why                  | `docs/adr/NNNN-*.md`                                      |
+| Milestones / what's next           | `docs/roadmap.md`                                         |
+| Current feature: spec, plan, tasks | `specs/NNN-name/` (active one in `.specify/feature.json`) |
+| Metric definitions, source config  | `config/`                                                 |
+
+## Repository map
+
+```
+apps/dashboard      React 19 + Vite 8 static app (Tailwind 4, Vitest + Testing Library, Playwright e2e)
+packages/core       generic-model types, metric-definition schema, aggregation (shared)
+packages/pipeline   CLI: `collect` (source adapters → raw) and `process` (raw → model → facts)
+config/             metric definitions and source configuration (data, schema-validated)
+docs/               architecture, ADRs, roadmap, diagrams
+specs/              Spec Kit features, one per milestone
+```
+
+## Commands
+
+| Task                                    | Command                                                      |
+| --------------------------------------- | ------------------------------------------------------------ |
+| Everything that must pass before "done" | `pnpm check` (lint + typecheck + unit tests)                 |
+| Unit tests (watch)                      | `pnpm test:watch`                                            |
+| One test file                           | `pnpm exec vitest run path/to/file.test.ts`                  |
+| Auto-fix lint + format                  | `pnpm format`                                                |
+| Dashboard dev server                    | `pnpm dev`                                                   |
+| End-to-end tests (builds first)         | `pnpm e2e`                                                   |
+| Pipeline CLI                            | `pnpm --filter @metrics/pipeline cli collect` (or `process`) |
+
+## Definition of done
+
+1. `pnpm check` passes (a Stop hook enforces this for Claude Code).
+2. New behaviour has tests: golden test per metric definition, fixture test per mapper,
+   Testing Library test per UI behaviour, one Playwright check per slice.
+3. The task is ticked in `specs/NNN-name/tasks.md`.
+4. If architecture or a decision changed: `docs/architecture.md` / a new ADR updated in the same change.
+
+## Hard rules
+
+- **Metrics are config, not code.** Never special-case a metric in the dashboard. Extend the
+  definition schema instead (constitution II).
+- **Definitions read the generic model only**, never a source's raw payload (constitution III).
+- **Never edit raw records**; fix the mapper and rebuild (constitution IV).
+- **Store UTC, display local.** No `Date` formatting without an explicit time zone; persist ISO-8601 `Z`.
+- **No new dependency without a reason** in the plan; stack changes need an ADR.
+- TypeScript is strict with `erasableSyntaxOnly` (Node runs `.ts` directly): no `enum`, no
+  `namespace`, no parameter properties. Import local files with the `.ts` extension.
+- Tests: Vitest + Testing Library; query by role/label, not test ids or CSS classes.
+- Never force-push or rewrite history. Don't commit `.env` or tokens.
+
+## Git and GitHub
+
+- **Remote:** private repo [`Miljankg/metrics`](https://github.com/Miljankg/metrics) (`origin`). Use the
+  `gh` CLI for issues, pull requests, Actions runs and Pages settings.
+- **Branches:** `main` is protected by convention — work on a branch per feature
+  (`NNN-feature-name`, matching `specs/NNN-feature-name/`), open a PR, merge when CI is green.
+  `metrics-data` (from M2) is written only by the scheduled workflow; never commit to it by hand.
+- **Commit and push only when the human asks.** Never `--no-verify`.
+- **Conventional Commits, always with a body** — enforced by commitlint (Lefthook `commit-msg` hook
+  locally, CI on pull requests):
+
+  ```
+  <type>(<scope>): <imperative summary, ≤ 72 chars, no period>
+
+  <What changed, in plain sentences: the behaviour or structure that is
+  different now.> <Why: the problem, spec requirement (FR-xxx) or decision
+  (ADR-xxxx) behind it.>
+
+  Refs: specs/001-first-number (FR-004)        ← optional footer
+  ```
+
+  Example body: "Collects pull requests per repository since the stored watermark and
+  appends them to raw NDJSON. Needed so scheduled runs fetch only changes (FR-002)."
+  Write the body as prose. Don't start body lines with a single word and a colon (`Why:`) — git
+  treats those as trailers, the body counts as empty and commitlint rejects the commit.
+  - Types: `feat` `fix` `docs` `test` `refactor` `perf` `build` `ci` `chore` `revert`.
+    Breaking change: `!` after the type/scope and a `BREAKING CHANGE:` footer.
+  - Scopes: `dashboard` `core` `pipeline` `config` `docs` `specs` `ci` `deps` `repo`.
+  - One logical change per commit; a slice usually ends up as several commits (e.g. `feat(pipeline)`,
+    `feat(dashboard)`, `test(core)`, `docs(specs)`).
+
+## Spec Kit workflow
+
+`/speckit-specify` → `/speckit-clarify` (optional) → `/speckit-plan` → `/speckit-tasks` →
+`/speckit-implement`. Specs describe _what/why_; plans hold _how_. Keep both short.
