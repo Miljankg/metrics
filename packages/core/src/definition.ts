@@ -11,6 +11,7 @@ export const DIRECTIONS = ['higher_is_better', 'lower_is_better', 'neutral'] as 
 export type Direction = (typeof DIRECTIONS)[number];
 export const GRAINS = ['day', 'week', 'item'] as const;
 export const DIMENSIONS = ['repo', 'label'] as const;
+export type Dimension = (typeof DIMENSIONS)[number];
 
 export type EntityType = (typeof ENTITY_TYPES)[number];
 export type Aggregate = (typeof AGGREGATES)[number];
