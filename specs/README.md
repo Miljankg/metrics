@@ -7,3 +7,4 @@ spec (what and why), and later the plan (how) and tasks. Specs are reviewed befo
 | -------------------------------------------- | -------------------------------------------------------------- | --------------------------------------------- |
 | [001-first-number](001-first-number/spec.md) | M1 — pickup time end to end (`vitejs/vite`, `withastro/astro`) | Done — median pickup time live from real data |
 | [002-ship-it](002-ship-it/spec.md)           | M2 — scheduled collection, live site, installation config      | Done — refreshed twice a day on the live site |
+| [003-history](003-history/spec.md)           | M3 — history chart per day / week from a tile                  | Done                                          |

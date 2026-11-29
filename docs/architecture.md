@@ -1,7 +1,7 @@
 # Architecture
 
-> Status: **M2 done** — GitHub adapter (pull requests + reviews), generic model, metric definitions and
-> one dashboard tile work end to end; a scheduled workflow keeps the live site fresh.
+> Status: **M3 done** — GitHub adapter (pull requests + reviews), generic model, metric definitions,
+> a dashboard tile with a day/week history chart; a scheduled workflow keeps the live site fresh.
 > This page describes the target design; the roadmap says which parts exist.
 > Published at <https://miljankg.github.io/metrics/docs/architecture/>. Diagrams are SVG exports of
 > `docs/diagrams/*.html` — edit the HTML, then run `pnpm diagrams`.
@@ -33,16 +33,16 @@ browser for whatever period and filters the viewer picks.
 
 ![Architecture: GitHub (and later Jira) feed collectors in a scheduled GitHub Actions run; raw records go to the data branch; the processor, driven by metric definitions, writes the model and facts that the dashboard on GitHub Pages aggregates in the browser.](diagrams/architecture.svg)
 
-| Block                      | Responsibility                                                                                            | Lives in                                            |
-| -------------------------- | --------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
-| **Collector** (per source) | Fetch new/changed records since the watermark; append raw; advance watermark                              | `packages/pipeline/src/sources/<source>/collect.ts` |
-| **Mapper** (per source)    | Raw record → generic-model entities                                                                       | `packages/pipeline/src/sources/<source>/map.ts`     |
-| **Raw store**              | Append-only NDJSON + watermarks on the `metrics-data` branch                                              | `raw/<source>/<stream>/YYYY/MM/DD.ndjson`, `state/` |
-| **Processor**              | Rebuild generic model from all raw; run every definition's fact query; validate; write Parquet + manifest | `packages/pipeline/src/process/`                    |
-| **Metric catalog**         | Built-in metric definitions, one YAML file per metric, schema-validated (product)                         | `catalog/metrics/<id>.yaml`                         |
-| **Installation config**    | What this installation tracks: repositories, history window, metrics shown (ADR-0012)                     | `config/installation.yaml`                          |
-| **Core**                   | Generic-model types, definition schema, aggregation functions shared by pipeline and UI                   | `packages/core`                                     |
-| **Dashboard**              | Static React app; loads manifest + facts; DuckDB-WASM aggregates per period/filter; renders local time    | `apps/dashboard`                                    |
+| Block                      | Responsibility                                                                                                | Lives in                                            |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| **Collector** (per source) | Fetch new/changed records since the watermark; append raw; advance watermark                                  | `packages/pipeline/src/sources/<source>/collect.ts` |
+| **Mapper** (per source)    | Raw record → generic-model entities                                                                           | `packages/pipeline/src/sources/<source>/map.ts`     |
+| **Raw store**              | Append-only NDJSON + watermarks on the `metrics-data` branch                                                  | `raw/<source>/<stream>/YYYY/MM/DD.ndjson`, `state/` |
+| **Processor**              | Rebuild generic model from all raw; run every definition's fact query; validate; write Parquet + manifest     | `packages/pipeline/src/process/`                    |
+| **Metric catalog**         | Built-in metric definitions, one YAML file per metric, schema-validated (product)                             | `catalog/metrics/<id>.yaml`                         |
+| **Installation config**    | What this installation tracks: repositories, history window, metrics shown (ADR-0012)                         | `config/installation.yaml`                          |
+| **Core**                   | Generic-model types, definition schema, aggregation functions shared by pipeline and UI                       | `packages/core`                                     |
+| **Dashboard**              | Static React app; loads manifest + facts; `packages/core` aggregates per period/filter (ADR-0013); local time | `apps/dashboard`                                    |
 
 ## 4. Concepts
 
@@ -152,7 +152,7 @@ repositories); the dashboard shows it so stale data is visible.
 ## 7. Decisions
 
 See [`adr/`](adr/README.md). Key ones: static hosting (0002), TypeScript monorepo (0003), metric
-definitions over a generic model (0004), storage layout (0005), DuckDB in pipeline and browser (0006),
+definitions over a generic model (0004), storage layout (0005), DuckDB in the pipeline (0006; browser aggregation in TypeScript, 0013),
 scheduled pull collection (0007), UTC storage / local display (0008), frontend and tooling stack (0009),
 conventional commits (0010), site layout and docs portal (0011), installation config separate from
 the product (0012).
