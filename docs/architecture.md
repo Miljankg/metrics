@@ -1,9 +1,9 @@
 # Architecture
 
-> Status: **M4 done** — GitHub adapter (pull requests + reviews), generic model, metric definitions,
-> dashboard tiles with a period selector, change vs the previous period and a day/week history
-> chart; a scheduled workflow keeps the live site fresh.
-> This page describes the target design; the roadmap says which parts exist.
+> Status: **M5 done** — GitHub adapter (pull requests + reviews), generic model, metric definitions,
+> dashboard tiles with period selector, change vs the previous period, repository and label filters
+> and a day/week history chart; a scheduled workflow keeps the live site fresh. This page describes
+> the target design; the roadmap says which parts exist.
 > Published at <https://miljankg.github.io/metrics/docs/architecture/>. Diagrams are SVG exports of
 > `docs/diagrams/*.html` — edit the HTML, then run `pnpm diagrams`.
 
