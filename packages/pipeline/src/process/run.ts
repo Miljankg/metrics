@@ -72,7 +72,13 @@ async function collectedAt(
   const states = await Promise.all(
     repos.map((repo) => store.readState<Watermark>('github', 'pull_requests', stateKey(repo))),
   );
-  const runs = states.flatMap((s) => (s ? [s.lastRunAt] : []));
-  if (runs.length > 0) return runs.reduce((min, t) => (t < min ? t : min));
-  return records.reduce((max, r) => (r.fetchedAt > max ? r.fetchedAt : max), '');
+  // ISO-8601 UTC strings sort chronologically.
+  const runs = states.flatMap((s) => (s ? [s.lastRunAt] : [])).sort();
+  if (runs.length > 0) return runs[0] as string;
+  return (
+    records
+      .map((r) => r.fetchedAt)
+      .sort()
+      .at(-1) ?? ''
+  );
 }
