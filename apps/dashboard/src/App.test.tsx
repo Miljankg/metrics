@@ -1,6 +1,11 @@
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from './App.tsx';
+
+vi.mock('./HistoryChart.tsx', () => ({
+  default: ({ label }: { label: string }) => <div role="img" aria-label={label} />,
+}));
 
 const manifest = {
   schemaVersion: 1,
@@ -36,6 +41,7 @@ function serve(files: Record<string, unknown>) {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  window.history.replaceState(null, '', '/');
 });
 
 describe('App', () => {
@@ -62,5 +68,23 @@ describe('App', () => {
     render(<App />);
     expect(await screen.findByText(/No data yet/)).toBeVisible();
     expect(screen.getByText(/pnpm metrics collect/)).toBeVisible();
+  });
+
+  it('opens a metric history from its tile and keeps it in the URL', async () => {
+    serve({ 'data/manifest.json': manifest, 'data/facts/pickup_time.json': [] });
+    render(<App />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Show history' }));
+    expect(screen.getByRole('region', { name: 'Pickup time history' })).toBeVisible();
+    expect(window.location.search).toBe('?metric=pickup_time');
+    await userEvent.click(screen.getByRole('button', { name: 'Hide history' }));
+    expect(screen.queryByRole('region', { name: 'Pickup time history' })).toBeNull();
+    expect(window.location.search).toBe('');
+  });
+
+  it('restores an open history from the URL', async () => {
+    window.history.replaceState(null, '', '/?metric=pickup_time&grain=day');
+    serve({ 'data/manifest.json': manifest, 'data/facts/pickup_time.json': [] });
+    render(<App />);
+    expect(await screen.findByRole('region', { name: 'Pickup time history' })).toBeVisible();
   });
 });
