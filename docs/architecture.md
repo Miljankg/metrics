@@ -1,9 +1,9 @@
 # Architecture
 
-> Status: **M5 done** — GitHub adapter (pull requests + reviews), generic model, metric definitions,
-> dashboard tiles with period selector, change vs the previous period, repository and label filters
-> and a day/week history chart; a scheduled workflow keeps the live site fresh. This page describes
-> the target design; the roadmap says which parts exist.
+> Status: **M6 done** — GitHub adapter (pull requests, reviews, comments, releases), generic model
+> with deployments, 13 LinearB and DORA metric definitions, dashboard tiles grouped by framework with
+> period, comparison, filters and history; a scheduled workflow keeps the live site fresh. This page
+> describes the target design; the roadmap says which parts exist.
 > Published at <https://miljankg.github.io/metrics/docs/architecture/>. Diagrams are SVG exports of
 > `docs/diagrams/*.html` — edit the HTML, then run `pnpm diagrams`.
 
@@ -158,7 +158,7 @@ See [`adr/`](adr/README.md). Key ones: static hosting (0002), TypeScript monorep
 definitions over a generic model (0004), storage layout (0005), DuckDB in the pipeline (0006; browser aggregation in TypeScript, 0013),
 scheduled pull collection (0007), UTC storage / local display (0008), frontend and tooling stack (0009),
 conventional commits (0010), site layout and docs portal (0011), installation config separate from
-the product (0012).
+the product (0012), deployments and failures from GitHub releases and reverts (0014).
 
 ## 8. Risks and open questions
 
