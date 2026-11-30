@@ -30,7 +30,8 @@ Extends the [001 data model](../001-first-number/data-model.md). Timestamps are 
 
 ### `review` — new column
 
-`comments_count`: the inline comments submitted with the review.
+`comments_count`: the inline comments submitted with the review. `has_body` (revision R6): the
+review was submitted with summary text (raw schema version 3 fetches `body`).
 
 ### `pr_comment` (new)
 
@@ -46,7 +47,8 @@ line only, and grouped within 15 minutes ([research R3](research.md)).
 ## Metric definition — new fields and values
 
 - `inputs`: `pr_comment` and `deployment` are added.
-- `aggregate`: `mean` is added. The mean of 0/1 values is a rate.
+- `aggregate`: `mean` is added. The mean of 0/1 values is a share. `per_day` and `per_week`
+  (revision R6) count items per local calendar day or week of the period.
 - `unit`: `lines` and `ratio` are added. `ratio` is shown as a percentage.
 - `references` (optional): one or more entries of `{ framework: LinearB | DORA, name, url }`. They
   are published in the manifest and shown on the tile.

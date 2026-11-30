@@ -14,11 +14,12 @@ metrics: # optional; ids from catalog/metrics/. Omit to show every catalog metri
   - pickup_time
 ```
 
-| Field                             | Type               | Rule                                                |
-| --------------------------------- | ------------------ | --------------------------------------------------- |
-| `sources.github.repos`            | string[]           | ≥ 1, each `owner/name`, no duplicates               |
-| `sources.github.initialSinceDays` | positive int       | overridden by `metrics collect --since`             |
-| `metrics`                         | string[], optional | each id exists in `catalog/metrics/`; no duplicates |
+| Field                             | Type               | Rule                                                                           |
+| --------------------------------- | ------------------ | ------------------------------------------------------------------------------ |
+| `sources.github.repos`            | string[]           | ≥ 1, each `owner/name`, no duplicates                                          |
+| `sources.github.initialSinceDays` | positive int       | overridden by `metrics collect --since`                                        |
+| `metrics`                         | string[], optional | each id exists in `catalog/metrics/`; no duplicates                            |
+| `sources.github.releaseTags`      | map, optional      | repo → regular expression; only matching release tags are deployments (006 R6) |
 
 ## Catalog
 
