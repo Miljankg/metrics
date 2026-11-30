@@ -39,7 +39,11 @@ export function MetricHistory({
   useEffect(() => {
     panel.current?.scrollIntoView?.({ behavior: 'smooth', block: 'nearest' });
   }, [metric.id]);
-  const summary = `${aggregateLabel(metric)} per ${grain} · ${periodLabel}`;
+  // A rate is already "per day"/"per week"; say how it is bucketed instead of "per day per week".
+  const isRate = metric.aggregate === 'per_day' || metric.aggregate === 'per_week';
+  const summary = isRate
+    ? `${aggregateLabel(metric)}, by ${grain} · ${periodLabel}`
+    : `${aggregateLabel(metric)} per ${grain} · ${periodLabel}`;
 
   return (
     <section

@@ -4,6 +4,7 @@ import {
   formatValue,
   type ManifestMetric,
   type Period,
+  periodDays,
   type Verdict,
 } from '@metrics/core';
 import { useId } from 'react';
@@ -50,7 +51,7 @@ export function MetricTile({
   // A period reaching before the collected data has no full previous period either: one note.
   const partial = partialNote(period, coverageStart);
   const comparison = partial ? null : describeComparison(metric, facts, period, coverageStart);
-  const result = aggregate(metric.aggregate, values);
+  const result = aggregate(metric.aggregate, values, periodDays(period));
   const shown = formatValue(result, metric.unit);
 
   return (

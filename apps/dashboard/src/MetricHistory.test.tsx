@@ -90,4 +90,22 @@ describe('MetricHistory', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Close' }));
     expect(onClose).toHaveBeenCalled();
   });
+
+  it('describes a rate by its bucket, not "per day per week"', async () => {
+    render(
+      <MetricHistory
+        id="h"
+        metric={{ ...metric, aggregate: 'per_day', unit: 'count' }}
+        facts={facts}
+        period={period}
+        periodLabel="last 7 days"
+        grain="week"
+        onGrainChange={vi.fn()}
+        onClose={vi.fn()}
+      />,
+    );
+    expect(
+      await screen.findByRole('img', { name: 'Pickup time: Per day, by week · last 7 days' }),
+    ).toBeInTheDocument();
+  });
 });
