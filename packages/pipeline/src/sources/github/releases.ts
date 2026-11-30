@@ -8,7 +8,9 @@ import type { ReleaseNode } from './query.ts';
 //   - on the main line: its version is not lower than an earlier stable release of the same package
 //     (a lower version published later is a backport from a maintenance branch),
 //   - with releases of one repository published within CLUSTER_MS of each other counted as one
-//     deployment (monorepos publish many packages at once).
+//     deployment (monorepos publish many packages at once),
+//   - and, where the installation sets a release-tag pattern for the repository, only releases whose
+//     tag matches it (a monorepo's side packages are not the product).
 
 export const CLUSTER_MS = 15 * 60 * 1000;
 
@@ -42,7 +44,12 @@ export function parseTag(tag: string): { pkg: string; version: Version } | null 
 const lower = (a: Version, b: Version) =>
   a[0] !== b[0] ? a[0] < b[0] : a[1] !== b[1] ? a[1] < b[1] : a[2] < b[2];
 
-export function deriveDeployments(records: readonly RawRecord<ReleaseNode>[]): DeploymentRow[] {
+export function deriveDeployments(
+  records: readonly RawRecord<ReleaseNode>[],
+  /** Per repository, a regular expression for the tags that count (installation config). */
+  releaseTags: Readonly<Record<string, string>> = {},
+): DeploymentRow[] {
+  const patterns = new Map(Object.entries(releaseTags).map(([repo, p]) => [repo, new RegExp(p)]));
   const releases: Release[] = records
     .filter((r) => !r.payload.isDraft && !r.payload.isPrerelease && r.payload.publishedAt)
     .map((r) => ({
@@ -52,6 +59,7 @@ export function deriveDeployments(records: readonly RawRecord<ReleaseNode>[]): D
       publishedAt: r.payload.publishedAt as string,
       actorId: actor(r.payload.author).id,
     }))
+    .filter((r) => patterns.get(r.repo)?.test(r.tag) ?? true)
     .sort((a, b) => a.publishedAt.localeCompare(b.publishedAt) || a.tag.localeCompare(b.tag));
 
   const highest = new Map<string, Version>();

@@ -63,7 +63,7 @@ export const FIXTURE_PRS: PullRequestNode[] = [
     ready: ['2026-11-04T01:00:00Z', '2026-11-05T12:00:00Z'],
     reviewsList: [[user('carol'), '2026-11-05T18:00:00Z', 'CHANGES_REQUESTED']],
   }),
-  // #4 → no fact: only the author replied (self review).
+  // #4 → no fact: only the author replied (self review), so nobody reviewed it.
   pr(4, {
     author: user('dave'),
     reviewsList: [[user('dave'), '2026-11-04T12:00:00Z']],
@@ -82,26 +82,23 @@ export const FIXTURE_PRS: PullRequestNode[] = [
     author: null,
     reviewsList: [[user('frank'), '2026-11-08T02:00:00Z']],
   }),
-  // #8 → no fact: the only review is still pending (no submittedAt).
+  // #8 → no fact: the only review is still pending (no submittedAt), so no review activity.
   pr(8, { reviewsList: [[user('bob'), null]] }),
 ];
 
 /**
- * Expected pickup_time facts (hours) by PR number (LinearB: first non-author, non-bot review or
- * comment, else the merge). Median of [0, 1.5, 2, 3, 6, 456, 456] = 3.
- * - #4 -> 456: merged without review (the only reply is the author's own), so pickup runs from
- *   opened (11-01 10:00) to merged (11-20 10:00) = 19 days = 456 h.
- * - #8 -> 456: the only review is pending (no submittedAt), so same as #4.
- * - #5 stays out: open and never reviewed, so nothing ended the pickup.
+ * Expected pickup_time facts (hours) by PR number (LinearB: opened or ready to the first non-author,
+ * non-bot review or comment; only PRs that got reviewed). Median of [0, 1.5, 2, 3, 6] = 2.
+ * - #4 stays out: merged without review (the only reply is the author's own).
+ * - #8 stays out: the only review is pending (no submittedAt), so nobody has reviewed it.
+ * - #5 stays out: open and never reviewed.
  */
 export const EXPECTED_PICKUP_HOURS: Record<number, number> = {
   1: 3,
   2: 1.5,
   3: 6,
-  4: 456,
   6: 0,
   7: 2,
-  8: 456,
 };
 
 export function fixtureRawRecords(

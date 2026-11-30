@@ -2,7 +2,7 @@
 // Bump RAW_SCHEMA_VERSION whenever the selected fields change: the collector then re-collects each
 // repository's history once, so every raw record carries the new fields.
 
-export const RAW_SCHEMA_VERSION = 2;
+export const RAW_SCHEMA_VERSION = 3;
 
 const ACTOR = `__typename login ... on User { id } ... on Bot { id } ... on Mannequin { id } ... on Organization { id }`;
 
@@ -21,7 +21,7 @@ query PullRequests($owner: String!, $name: String!, $first: Int!, $after: String
         commits(first: 1) { totalCount nodes { commit { authoredDate committedDate } } }
         comments(first: 50) { totalCount nodes { id createdAt author { ${ACTOR} } } }
         reviews(first: 100) {
-          nodes { id state submittedAt comments { totalCount } author { ${ACTOR} } }
+          nodes { id state submittedAt body comments { totalCount } author { ${ACTOR} } }
         }
         timelineItems(itemTypes: [READY_FOR_REVIEW_EVENT], last: 10) {
           nodes { ... on ReadyForReviewEvent { createdAt } }
@@ -82,6 +82,8 @@ export interface PullRequestNode {
       id: string;
       state: string;
       submittedAt: string | null;
+      /** Review summary text (schema version 3). */
+      body?: string;
       comments?: { totalCount: number };
       author: GithubActor | null;
     }[];

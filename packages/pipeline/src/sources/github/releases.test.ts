@@ -77,4 +77,16 @@ describe('deriveDeployments', () => {
       actor_id: 'U_rel',
     });
   });
+
+  it('counts only the release tags the installation names for a repository', () => {
+    const rows = deriveDeployments(
+      [
+        release('vitejs/vite', 'create-vite@9.3.2', '2026-10-27T06:55:00Z'),
+        release('vitejs/vite', 'v8.3.6', '2026-11-05T05:39:00Z'),
+        release('withastro/astro', '@astrojs/node@11.1.14', '2026-11-05T06:00:00Z'),
+      ],
+      { 'vitejs/vite': '^v[0-9]' },
+    );
+    expect(rows.map((r) => r.tags[0])).toEqual(['v8.3.6', '@astrojs/node@11.1.14']);
+  });
 });
