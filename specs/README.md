@@ -11,3 +11,4 @@ spec (what and why), and later the plan (how) and tasks. Specs are reviewed befo
 | [004-period-comparison](004-period-comparison/spec.md) | M4 — period selector and change vs previous period             | Done                                          |
 | [005-filters](005-filters/spec.md)                     | M5 — repository and label filters, kept in the URL             | Done                                          |
 | [006-pr-metrics](006-pr-metrics/spec.md)               | M6 — LinearB and DORA PR metrics from GitHub PRs and releases  | Done                                          |
+| [007-date-range](007-date-range/spec.md)               | M4 follow-up — custom date range next to the period presets    | Done                                          |
