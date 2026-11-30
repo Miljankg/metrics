@@ -1,8 +1,9 @@
 import type { RawRecord } from '../../raw-store.ts';
 import type { GithubActor, PullRequestNode } from './query.ts';
 
-// GitHub raw payload → generic-model rows (data-model.md: pull_request, review). Source-specific
-// shapes stop here; metric definitions only ever see these rows.
+// GitHub raw payload → generic-model rows (001 data-model: pull_request, review; 006 data-model:
+// pr_comment, new pull_request columns). Source-specific shapes stop here; metric definitions only
+// ever see these rows. Fields missing from schema-version 1 records map to null.
 
 export interface PullRequestRow {
   key: string;
@@ -21,6 +22,16 @@ export interface PullRequestRow {
   merged_at: string | null;
   closed_at: string | null;
   updated_at: string;
+  title: string | null;
+  base_ref: string | null;
+  /** Whether the PR targets the repository's default branch; null when unknown (old records). */
+  base_is_default: boolean | null;
+  /** Author date of the PR's first commit (LinearB: coding starts). */
+  first_commit_at: string | null;
+  commit_count: number | null;
+  additions: number | null;
+  deletions: number | null;
+  changed_files: number | null;
 }
 
 export interface ReviewRow {
@@ -31,11 +42,23 @@ export interface ReviewRow {
   reviewer_is_bot: boolean;
   state: string;
   submitted_at: string;
+  /** Inline comments submitted with this review. */
+  comments_count: number;
+}
+
+/** A comment on the PR conversation (not an inline review comment). First 50 per PR. */
+export interface PrCommentRow {
+  key: string;
+  pull_request_key: string;
+  author_id: string;
+  author_login: string;
+  author_is_bot: boolean;
+  created_at: string;
 }
 
 const GHOST = { id: 'ghost', login: 'ghost', isBot: false };
 
-function actor(a: GithubActor | null): { id: string; login: string; isBot: boolean } {
+export function actor(a: GithubActor | null): { id: string; login: string; isBot: boolean } {
   if (!a) return GHOST;
   return { id: a.id ?? `login:${a.login}`, login: a.login, isBot: a.__typename === 'Bot' };
 }
@@ -43,6 +66,7 @@ function actor(a: GithubActor | null): { id: string; login: string; isBot: boole
 export function mapPullRequest(record: RawRecord<PullRequestNode>): {
   pullRequest: PullRequestRow;
   reviews: ReviewRow[];
+  comments: PrCommentRow[];
 } {
   const node = record.payload;
   const repo = record.id.slice(0, record.id.lastIndexOf('#'));
@@ -70,6 +94,15 @@ export function mapPullRequest(record: RawRecord<PullRequestNode>): {
     merged_at: node.mergedAt,
     closed_at: node.closedAt,
     updated_at: node.updatedAt,
+    title: node.title ?? null,
+    base_ref: node.baseRefName ?? null,
+    base_is_default:
+      node.baseRefName && node.defaultBranch ? node.baseRefName === node.defaultBranch : null,
+    first_commit_at: node.commits?.nodes[0]?.commit.authoredDate ?? null,
+    commit_count: node.commits?.totalCount ?? null,
+    additions: node.additions ?? null,
+    deletions: node.deletions ?? null,
+    changed_files: node.changedFiles ?? null,
   };
 
   const reviews = node.reviews.nodes
@@ -84,8 +117,21 @@ export function mapPullRequest(record: RawRecord<PullRequestNode>): {
         reviewer_is_bot: reviewer.isBot,
         state: r.state,
         submitted_at: r.submittedAt as string,
+        comments_count: r.comments?.totalCount ?? 0,
       };
     });
 
-  return { pullRequest, reviews };
+  const comments = (node.comments?.nodes ?? []).map((c): PrCommentRow => {
+    const commenter = actor(c.author);
+    return {
+      key: `github:${c.id}`,
+      pull_request_key: key,
+      author_id: commenter.id,
+      author_login: commenter.login,
+      author_is_bot: commenter.isBot,
+      created_at: c.createdAt,
+    };
+  });
+
+  return { pullRequest, reviews, comments };
 }

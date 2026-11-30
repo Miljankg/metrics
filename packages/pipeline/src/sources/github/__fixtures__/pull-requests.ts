@@ -86,8 +86,23 @@ export const FIXTURE_PRS: PullRequestNode[] = [
   pr(8, { reviewsList: [[user('bob'), null]] }),
 ];
 
-/** Expected pickup_time facts (hours) by PR number; median of [0, 1.5, 2, 3, 6] = 2. */
-export const EXPECTED_PICKUP_HOURS: Record<number, number> = { 1: 3, 2: 1.5, 3: 6, 6: 0, 7: 2 };
+/**
+ * Expected pickup_time facts (hours) by PR number (LinearB: first non-author, non-bot review or
+ * comment, else the merge). Median of [0, 1.5, 2, 3, 6, 456, 456] = 3.
+ * - #4 -> 456: merged without review (the only reply is the author's own), so pickup runs from
+ *   opened (11-01 10:00) to merged (11-20 10:00) = 19 days = 456 h.
+ * - #8 -> 456: the only review is pending (no submittedAt), so same as #4.
+ * - #5 stays out: open and never reviewed, so nothing ended the pickup.
+ */
+export const EXPECTED_PICKUP_HOURS: Record<number, number> = {
+  1: 3,
+  2: 1.5,
+  3: 6,
+  4: 456,
+  6: 0,
+  7: 2,
+  8: 456,
+};
 
 export function fixtureRawRecords(
   fetchedAt = '2026-11-21T05:00:00.000Z',
