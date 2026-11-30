@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { inPeriod, lastNDays, periodDays, previousPeriod } from './period.ts';
+import {
+  dateRange,
+  inPeriod,
+  lastNDays,
+  localDate,
+  parseLocalDate,
+  periodDays,
+  previousPeriod,
+} from './period.ts';
 
 // Tests run with TZ=Europe/Belgrade (UTC+1, UTC+2 in summer) to catch UTC/local mix-ups.
 describe('lastNDays', () => {
@@ -43,5 +51,48 @@ describe('periodDays', () => {
 
   it('counts the part of the last day that has passed', () => {
     expect(periodDays({ start: new Date(2026, 10, 1), end: new Date(2026, 10, 3, 12) })).toBe(2.5);
+  });
+});
+
+describe('local dates', () => {
+  it('formats and parses YYYY-MM-DD in local time', () => {
+    expect(localDate(new Date(2026, 9, 5, 23, 30))).toBe('2026-10-05');
+    expect(parseLocalDate('2026-10-05')).toEqual(new Date(2026, 9, 5));
+  });
+
+  it('rejects malformed and impossible dates', () => {
+    expect(parseLocalDate('2026-02-30')).toBeNull();
+    expect(parseLocalDate('2026-1-5')).toBeNull();
+    expect(parseLocalDate('')).toBeNull();
+  });
+});
+
+describe('dateRange', () => {
+  const now = new Date(2026, 10, 30, 12); // 30 Nov 2026, 12:00 local
+
+  it('covers whole local days, both ends included, across a DST change', () => {
+    // 1 Oct 00:00 CEST → 31 Oct 23:59:59.999 CET: 31 days, though one of them has 25 hours.
+    const period = dateRange(new Date(2026, 9, 1), new Date(2026, 9, 31), now);
+    expect(period.start).toEqual(new Date(2026, 9, 1));
+    expect(period.end.getTime()).toBe(new Date(2026, 10, 1).getTime() - 1);
+    expect(period.days).toBe(31);
+    expect(periodDays(period)).toBeCloseTo(31, 6);
+    expect(previousPeriod(period).start).toEqual(new Date(2026, 7, 31));
+  });
+
+  it('ends now when it reaches today, and treats future dates as today', () => {
+    const period = dateRange(new Date(2026, 10, 24), new Date(2026, 11, 5), now);
+    expect(period.end).toEqual(now);
+    expect(period.days).toBe(7);
+  });
+
+  it('swaps reversed dates and allows a single day', () => {
+    expect(dateRange(new Date(2026, 9, 31), new Date(2026, 9, 1), now).start).toEqual(
+      new Date(2026, 9, 1),
+    );
+    const one = dateRange(new Date(2026, 9, 5), new Date(2026, 9, 5), now);
+    expect(one.days).toBe(1);
+    expect(inPeriod(new Date(2026, 9, 5, 23, 59), one)).toBe(true);
+    expect(inPeriod(new Date(2026, 9, 6), one)).toBe(false);
   });
 });

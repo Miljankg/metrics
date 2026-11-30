@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App, groupByFramework } from './App.tsx';
@@ -100,6 +100,54 @@ describe('App', () => {
     expect(ninety).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByRole('article', { name: 'Pickup time' })).toHaveTextContent('last 90 days');
     expect(window.location.search).toBe('?period=90');
+  });
+
+  it('switches to a custom date range, keeps it in the URL, and back to a preset', async () => {
+    const day = (ago: number) => {
+      const d = new Date();
+      d.setDate(d.getDate() - ago);
+      d.setHours(12, 0, 0, 0);
+      return d;
+    };
+    const iso = (d: Date) =>
+      `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const fact = (n: number, ago: number) => ({
+      item_key: `github:vitejs/vite#${n}`,
+      ts: day(ago).toISOString(),
+      value: n,
+      repo: 'vitejs/vite',
+      labels: [],
+      actor_id: 'u',
+    });
+    serve({
+      'data/manifest.json': manifest,
+      'data/facts/pickup_time.json': [fact(1, 3), fact(2, 10), fact(3, 20)],
+    });
+    render(<App />);
+    const tile = await screen.findByRole('article', { name: 'Pickup time' });
+    expect(tile).toHaveTextContent('based on 3 PRs');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Custom date range' }));
+    const from = screen.getByLabelText('From');
+    const to = screen.getByLabelText('To');
+    // Opens on the period that was on screen: the last 30 days.
+    expect(from).toHaveValue(iso(day(30)));
+    expect(to).toHaveValue(iso(day(0)));
+    expect(screen.getByRole('button', { name: 'Last 30 days' })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
+
+    fireEvent.change(from, { target: { value: iso(day(12)) } });
+    fireEvent.change(to, { target: { value: iso(day(5)) } });
+    expect(tile).toHaveTextContent('based on 1 PRs');
+    expect(tile).not.toHaveTextContent('last 30 days');
+    expect(window.location.search).toBe(`?from=${iso(day(12))}&to=${iso(day(5))}`);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Last 7 days' }));
+    expect(screen.queryByLabelText('From')).toBeNull();
+    expect(tile).toHaveTextContent('last 7 days');
+    expect(window.location.search).toBe('?period=7');
   });
 
   it('filters tiles by repository and label, and keeps the filters in the URL', async () => {
