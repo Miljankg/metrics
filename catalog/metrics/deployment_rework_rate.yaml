@@ -1,0 +1,28 @@
+id: deployment_rework_rate
+name: Deployment rework rate
+description: >-
+  DORA deployment rework rate: share of deployments that were unplanned, made to fix a problem in
+  production. From GitHub: a deployment that ships a revert PR (title starting with "revert"),
+  unless the reverted PR is known and had not been released yet.
+itemNoun: deployments
+inputs: [deployment, pull_request]
+# One row per deployment: 1 if it shipped a revert of released (or unknown) work, else 0.
+fact: |
+  select d.key as item_key, d.deployed_at as ts,
+         case when exists (
+           select 1 from pull_request r
+           left join pull_request o on o.key = r.reverts_pull_request_key
+           where r.deployment_key = d.key and r.is_revert
+             and (o.key is null or o.deployed_at < d.deployed_at)
+         ) then 1 else 0 end as value,
+         d.repo, []::VARCHAR[] as labels, d.actor_id
+  from deployment d
+aggregate: mean
+unit: ratio
+direction: lower_is_better
+grains: [day, week]
+dimensions: [repo]
+references:
+  - framework: DORA
+    name: Deployment rework rate
+    url: https://dora.dev/guides/dora-metrics/

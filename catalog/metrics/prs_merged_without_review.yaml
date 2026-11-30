@@ -1,0 +1,21 @@
+id: prs_merged_without_review
+name: PRs merged without review
+description: >-
+  LinearB PRs merged without review: merged pull requests with no review or comment from anyone
+  other than the author (bots don't count as reviewers). Bot-authored PRs are left out.
+itemNoun: PRs
+inputs: [pull_request, review, pr_comment]
+# One row per merged PR without review activity; ts = merge time.
+fact: |
+  select key as item_key, merged_at as ts, 1 as value, repo, labels, author_id as actor_id
+  from pull_request
+  where not author_is_bot and merged_at is not null and first_review_activity_at is null
+aggregate: count
+unit: count
+direction: lower_is_better
+grains: [day, week]
+dimensions: [repo, label]
+references:
+  - framework: LinearB
+    name: PRs merged without review
+    url: https://linearb.helpdocs.io/article/1s38stsugw-glossary-metrics

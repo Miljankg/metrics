@@ -1,0 +1,38 @@
+id: review_depth
+name: Review depth
+description: >-
+  LinearB review depth: average comments per reviewed pull request, counting inline review comments
+  and conversation comments by people other than the author (bots left out). Only merged PRs that
+  had review activity. Conversation comments are read up to the first 50 per PR.
+itemNoun: PRs
+inputs: [pull_request, review, pr_comment]
+# One row per merged, reviewed PR; value = its comment count; ts = merge time.
+fact: |
+  with review_comments as (
+    select r.pull_request_key, sum(r.comments_count) as n
+    from review r join pull_request p on p.key = r.pull_request_key
+    where not r.reviewer_is_bot and r.reviewer_id <> p.author_id
+    group by r.pull_request_key
+  ),
+  conversation as (
+    select c.pull_request_key, count(*) as n
+    from pr_comment c join pull_request p on p.key = c.pull_request_key
+    where not c.author_is_bot and c.author_id <> p.author_id
+    group by c.pull_request_key
+  )
+  select p.key as item_key, p.merged_at as ts,
+         coalesce(rc.n, 0) + coalesce(cv.n, 0) as value,
+         p.repo, p.labels, p.author_id as actor_id
+  from pull_request p
+  left join review_comments rc on rc.pull_request_key = p.key
+  left join conversation cv on cv.pull_request_key = p.key
+  where not p.author_is_bot and p.merged_at is not null and p.first_review_activity_at is not null
+aggregate: mean
+unit: count
+direction: neutral
+grains: [day, week, item]
+dimensions: [repo, label]
+references:
+  - framework: LinearB
+    name: Review depth
+    url: https://linearb.helpdocs.io/article/v9s73q7d93-review-depth-metric

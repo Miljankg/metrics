@@ -1,0 +1,24 @@
+id: review_time
+name: Review time
+description: >-
+  LinearB review time: from the first review or comment by someone other than the author to the
+  merge. A PR merged without review activity counts as 0. Bot-authored PRs are left out.
+itemNoun: PRs
+inputs: [pull_request, review, pr_comment]
+# One row per merged PR; ts = merge time.
+fact: |
+  select key as item_key,
+         merged_at as ts,
+         greatest(0, epoch(merged_at - coalesce(first_review_activity_at, merged_at)) / 3600.0) as value,
+         repo, labels, author_id as actor_id
+  from pull_request
+  where not author_is_bot and merged_at is not null
+aggregate: median
+unit: hours
+direction: lower_is_better
+grains: [day, week, item]
+dimensions: [repo, label]
+references:
+  - framework: LinearB
+    name: Review time
+    url: https://linearb.helpdocs.io/article/f3dzgrpt4a-review-time-metric
