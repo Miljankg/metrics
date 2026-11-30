@@ -90,3 +90,27 @@ describe('MetricTile comparison', () => {
     expect(tile).not.toHaveTextContent(/No comparison/);
   });
 });
+
+describe('MetricTile references', () => {
+  it('names and links the framework definitions of the metric', () => {
+    render(
+      <MetricTile
+        metric={{
+          ...metric,
+          references: [
+            { framework: 'LinearB', name: 'Cycle time', url: 'https://linearb.example/cycle' },
+            { framework: 'DORA', name: 'Change lead time', url: 'https://dora.example/metrics' },
+          ],
+        }}
+        facts={[]}
+        period={lastNDays(now, 30)}
+        periodLabel="last 30 days"
+      />,
+    );
+    expect(screen.getByRole('link', { name: 'LinearB: Cycle time' })).toHaveAttribute(
+      'href',
+      'https://linearb.example/cycle',
+    );
+    expect(screen.getByRole('link', { name: 'DORA: Change lead time' })).toBeInTheDocument();
+  });
+});

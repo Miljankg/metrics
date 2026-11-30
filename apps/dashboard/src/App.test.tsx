@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { App } from './App.tsx';
+import { App, groupByFramework } from './App.tsx';
 
 vi.mock('./HistoryChart.tsx', () => ({
   default: ({ label }: { label: string }) => <div role="img" aria-label={label} />,
@@ -150,5 +150,30 @@ describe('App', () => {
     expect(await screen.findByRole('article', { name: 'Pickup time' })).toHaveTextContent(
       'Not filtered by label',
     );
+  });
+});
+
+describe('groupByFramework', () => {
+  const base = manifest.metrics[0] as unknown as Parameters<typeof groupByFramework>[0][number];
+  const ref = (framework: 'LinearB' | 'DORA') => [
+    { framework, name: 'x', url: 'https://x.example' },
+  ];
+
+  it('keeps one unnamed group when no metric has references', () => {
+    expect(groupByFramework([base]).map((g) => g.name)).toEqual(['Metrics']);
+  });
+
+  it('groups by the first reference, in manifest order', () => {
+    const groups = groupByFramework([
+      { ...base, id: 'a', references: ref('LinearB') },
+      { ...base, id: 'b', references: ref('DORA') },
+      { ...base, id: 'c', references: ref('LinearB') },
+      { ...base, id: 'd' },
+    ]);
+    expect(groups.map((g) => [g.name, g.metrics.map((m) => m.id)])).toEqual([
+      ['LinearB', ['a', 'c']],
+      ['DORA', ['b']],
+      ['Other', ['d']],
+    ]);
   });
 });
