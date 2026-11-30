@@ -1,7 +1,7 @@
 import { aggregate } from './aggregate.ts';
 import type { Aggregate } from './definition.ts';
 import type { Fact } from './manifest.ts';
-import { inPeriod, type Period } from './period.ts';
+import { inPeriod, type Period, periodDays } from './period.ts';
 
 // History buckets in the runtime's local time zone (ADR-0008). Built from date parts, never by
 // adding milliseconds, so days stay calendar days across DST changes.
@@ -52,7 +52,12 @@ export function series(
     start = nextBucket(start, grain)
   ) {
     const values = byBucket.get(start.getTime()) ?? [];
-    points.push({ start, value: aggregate(kind, values), count: values.length });
+    // Rates divide by the part of the bucket inside the period (first and last are clipped).
+    const span = periodDays({
+      start: new Date(Math.max(start.getTime(), period.start.getTime())),
+      end: new Date(Math.min(nextBucket(start, grain).getTime(), period.end.getTime())),
+    });
+    points.push({ start, value: aggregate(kind, values, span), count: values.length });
   }
   return points;
 }

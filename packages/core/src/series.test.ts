@@ -81,4 +81,18 @@ describe('series', () => {
       [1, 1],
     ]);
   });
+
+  it('gives rates per bucket, dividing clipped buckets by the days inside the period', () => {
+    const facts = [
+      fact('2026-10-21T08:00:00Z', 1),
+      fact('2026-10-21T09:00:00Z', 1),
+      fact('2026-10-27T08:00:00Z', 1),
+    ];
+    const daily = series(facts, 'per_day', period, 'day');
+    expect(daily[0]?.value).toBe(2); // two on Wed 21 Oct
+    expect(daily[1]?.value).toBe(0);
+    // Week of 19 Oct is clipped to Wed 21 – Sun 25 (5 local days) inside the period: 2 / 5 * 7.
+    const weekly = series(facts, 'per_week', period, 'week');
+    expect(weekly[0]?.value).toBeCloseTo(2.8, 5);
+  });
 });

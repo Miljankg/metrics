@@ -5,8 +5,11 @@ import { z } from 'zod';
 // milestone by milestone; strict objects make typos fail loudly.
 
 export const ENTITY_TYPES = ['pull_request', 'review', 'pr_comment', 'deployment'] as const;
-/** `mean` of 0/1 values with unit `ratio` is a rate (e.g. change fail rate). */
-export const AGGREGATES = ['count', 'median', 'mean'] as const;
+/**
+ * `mean` of 0/1 values with unit `ratio` is a share (e.g. change fail rate); `per_day` / `per_week`
+ * count items per day or week of the period (e.g. merge frequency).
+ */
+export const AGGREGATES = ['count', 'median', 'mean', 'per_day', 'per_week'] as const;
 export const UNITS = ['count', 'hours', 'lines', 'ratio'] as const;
 export const FRAMEWORKS = ['LinearB', 'DORA'] as const;
 export const DIRECTIONS = ['higher_is_better', 'lower_is_better', 'neutral'] as const;
