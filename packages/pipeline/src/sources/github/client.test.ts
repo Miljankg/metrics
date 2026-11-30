@@ -19,7 +19,7 @@ describe('GithubClient', () => {
     expect(JSON.parse(init.body as string).variables).toEqual({
       owner: 'vitejs',
       name: 'vite',
-      first: 50,
+      first: 25,
       after: 'CUR',
     });
   });
@@ -43,5 +43,41 @@ describe('GithubClient', () => {
     await expect(call(200, { data: { ...page, repository: null } })).rejects.toThrow(
       /acme\/nope not found/,
     );
+  });
+
+  it('retries gateway errors with backoff, then gives up naming the repository', async () => {
+    const sleep = vi.fn(async () => {});
+    const flaky = vi
+      .fn()
+      .mockResolvedValueOnce(new Response('<html>504</html>', { status: 504 }))
+      .mockResolvedValueOnce(new Response('bad gateway', { status: 502 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ data: page }), { status: 200 }));
+    const result = await new GithubClient({ token: 't', fetch: flaky, sleep }).pullRequestsPage(
+      'acme/web',
+      null,
+    );
+    expect(result.rateLimit.remaining).toBe(4990);
+    expect(sleep).toHaveBeenCalledTimes(2);
+
+    const down = vi.fn(async () => new Response('<html>'.padEnd(5000, 'x'), { status: 504 }));
+    const error = await new GithubClient({ token: 't', fetch: down, sleep })
+      .pullRequestsPage('acme/web', null)
+      .then(
+        () => new Error('expected a failure'),
+        (e: unknown) => e as Error,
+      );
+    expect(down).toHaveBeenCalledTimes(4);
+    expect(error.message).toMatch(/^GitHub API 504 for acme\/web: /);
+    expect(error.message.length).toBeLessThan(260);
+  });
+
+  it('does not retry client errors', async () => {
+    const sleep = vi.fn(async () => {});
+    const fetch = fakeFetch(401, { message: 'Bad credentials' });
+    await expect(
+      new GithubClient({ token: 't', fetch, sleep }).pullRequestsPage('acme/web', null),
+    ).rejects.toThrow(/401/);
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(sleep).not.toHaveBeenCalled();
   });
 });
