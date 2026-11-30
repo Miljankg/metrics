@@ -18,3 +18,4 @@ a changed decision gets a new ADR that supersedes the old one. Template: [`templ
 | [0011](0011-site-layout-and-docs-portal.md)               | One Pages site: portal home, docs portal, dashboard                        | Accepted                                   |
 | [0012](0012-installation-config-separate-from-product.md) | Keep installation config separate from the product                         | Accepted                                   |
 | [0013](0013-browser-aggregation-in-typescript.md)         | Aggregate in TypeScript in the browser; view state in the URL              | Accepted (supersedes 0006 browser part)    |
+| [0014](0014-deployments-and-failures-from-github.md)      | Derive deployments from releases and failures from reverts                 | Accepted                                   |
