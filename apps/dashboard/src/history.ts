@@ -9,6 +9,8 @@ const AGGREGATE_LABEL: Record<ManifestMetric['aggregate'], string> = {
   count: 'Total',
   median: 'Median',
   mean: 'Average',
+  per_day: 'Per day',
+  per_week: 'Per week',
 };
 
 /** How the headline number is described: "Median", "Total", "Average", or "Rate" for ratios. */

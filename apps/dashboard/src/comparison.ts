@@ -6,6 +6,7 @@ import {
   inPeriod,
   type ManifestMetric,
   type Period,
+  periodDays,
   previousPeriod,
   type Verdict,
 } from '@metrics/core';
@@ -28,7 +29,7 @@ export function describeComparison(
   period: Period,
   coverageStart?: string,
 ): ComparisonView | null {
-  const current = aggregate(metric.aggregate, valuesIn(facts, period));
+  const current = aggregate(metric.aggregate, valuesIn(facts, period), periodDays(period));
   if (current === null) return null;
   const previous = previousPeriod(period);
   const against = `vs previous ${period.days} days`;
@@ -43,7 +44,11 @@ export function describeComparison(
   if (previousValues.length === 0) {
     return { kind: 'note', text: `No ${metric.itemNoun} in the previous ${period.days} days` };
   }
-  const change = compare(current, aggregate(metric.aggregate, previousValues), metric.direction);
+  const change = compare(
+    current,
+    aggregate(metric.aggregate, previousValues, periodDays(previous)),
+    metric.direction,
+  );
   if (!change) return null;
   if (change.verdict === 'unchanged') {
     return {
