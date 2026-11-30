@@ -1,3 +1,9 @@
+/** Arithmetic mean; `null` for an empty input. */
+export function mean(values: readonly number[]): number | null {
+  if (values.length === 0) return null;
+  return values.reduce((sum, v) => sum + v, 0) / values.length;
+}
+
 /** Median of the given values; `null` for an empty input. Input order does not matter. */
 export function median(values: readonly number[]): number | null {
   if (values.length === 0) return null;

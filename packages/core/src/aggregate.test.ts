@@ -11,4 +11,9 @@ describe('aggregate', () => {
     expect(aggregate('median', [5, 1, 3, 100])).toBe(4);
     expect(aggregate('median', [])).toBeNull();
   });
+
+  it('averages values, which makes a rate of 0/1 values', () => {
+    expect(aggregate('mean', [1, 0, 0, 1])).toBe(0.5);
+    expect(aggregate('mean', [])).toBeNull();
+  });
 });

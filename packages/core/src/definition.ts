@@ -4,9 +4,11 @@ import { z } from 'zod';
 // this schema, the pipeline can compute the metric and the dashboard can show it. Enumerations grow
 // milestone by milestone; strict objects make typos fail loudly.
 
-export const ENTITY_TYPES = ['pull_request', 'review'] as const;
-export const AGGREGATES = ['count', 'median'] as const;
-export const UNITS = ['count', 'hours'] as const;
+export const ENTITY_TYPES = ['pull_request', 'review', 'pr_comment', 'deployment'] as const;
+/** `mean` of 0/1 values with unit `ratio` is a rate (e.g. change fail rate). */
+export const AGGREGATES = ['count', 'median', 'mean'] as const;
+export const UNITS = ['count', 'hours', 'lines', 'ratio'] as const;
+export const FRAMEWORKS = ['LinearB', 'DORA'] as const;
 export const DIRECTIONS = ['higher_is_better', 'lower_is_better', 'neutral'] as const;
 export type Direction = (typeof DIRECTIONS)[number];
 export const GRAINS = ['day', 'week', 'item'] as const;
@@ -21,6 +23,16 @@ export const tierSchema = z.strictObject({
   label: z.string().min(1),
   threshold: z.number().optional(),
 });
+
+/** Where a metric comes from, so the dashboard can name and link its definition. */
+export const referenceSchema = z.strictObject({
+  framework: z.enum(FRAMEWORKS),
+  /** The metric's name in that framework, e.g. "Cycle time". */
+  name: z.string().min(1),
+  url: z.url(),
+});
+
+export type Reference = z.infer<typeof referenceSchema>;
 
 export const metricDefinitionSchema = z.strictObject({
   id: z.string().regex(/^[a-z][a-z0-9_]*$/, 'must be snake_case, starting with a letter'),
@@ -37,6 +49,8 @@ export const metricDefinitionSchema = z.strictObject({
   grains: z.array(z.enum(GRAINS)).min(1),
   dimensions: z.array(z.enum(DIMENSIONS)),
   tiers: z.array(tierSchema).optional(),
+  /** The frameworks that define this metric (shown and linked on the tile). */
+  references: z.array(referenceSchema).min(1).optional(),
 });
 
 export type MetricDefinition = z.infer<typeof metricDefinitionSchema>;

@@ -9,11 +9,14 @@ export {
   type Direction,
   ENTITY_TYPES,
   type EntityType,
+  FRAMEWORKS,
   GRAINS,
   type ManifestMetric,
   type MetricDefinition,
   manifestMetricSchema,
   metricDefinitionSchema,
+  type Reference,
+  referenceSchema,
   toManifestMetric,
   UNITS,
   type Unit,
@@ -29,4 +32,4 @@ export { type FormattedValue, formatValue } from './format.ts';
 export { type Fact, factSchema, type Manifest, manifestSchema } from './manifest.ts';
 export { inPeriod, lastNDays, type Period, previousPeriod } from './period.ts';
 export { bucketStart, type SeriesPoint, series, type TimeGrain } from './series.ts';
-export { median } from './stats.ts';
+export { mean, median } from './stats.ts';
