@@ -9,7 +9,13 @@ export interface GithubClientOptions {
   token: string;
   fetch?: typeof fetch;
   endpoint?: string;
+  /** Waits between retries; injectable for tests. */
+  sleep?: (ms: number) => Promise<void>;
 }
+
+/** GitHub answers heavy GraphQL pages with gateway errors now and then; those are retried. */
+const RETRY_STATUS = new Set([502, 503, 504]);
+const RETRY_DELAYS_MS = [2_000, 5_000, 15_000];
 
 type WithRepository<T extends { repository: unknown }> = T & {
   repository: NonNullable<T['repository']>;
@@ -20,14 +26,17 @@ export class GithubClient {
   private readonly token: string;
   private readonly fetchImpl: typeof fetch;
   private readonly endpoint: string;
+  private readonly sleep: (ms: number) => Promise<void>;
 
   constructor(options: GithubClientOptions) {
     this.token = options.token;
     this.fetchImpl = options.fetch ?? fetch;
     this.endpoint = options.endpoint ?? 'https://api.github.com/graphql';
+    this.sleep = options.sleep ?? ((ms) => new Promise((done) => setTimeout(done, ms)));
   }
 
-  pullRequestsPage(repo: string, after: string | null, first = 50) {
+  /** 25 per page: with comments and reviews nested, 50 large PRs can exceed GitHub's 10 s limit. */
+  pullRequestsPage(repo: string, after: string | null, first = 25) {
     return this.page<PullRequestsPage>(PULL_REQUESTS_QUERY, repo, after, first);
   }
 
@@ -42,17 +51,26 @@ export class GithubClient {
     first: number,
   ): Promise<WithRepository<T>> {
     const [owner, name] = repo.split('/');
-    const response = await this.fetchImpl(this.endpoint, {
-      method: 'POST',
-      headers: {
-        authorization: `bearer ${this.token}`,
-        'content-type': 'application/json',
-        'user-agent': 'metrics-collector',
-      },
-      body: JSON.stringify({ query, variables: { owner, name, first, after } }),
-    });
+    const request = () =>
+      this.fetchImpl(this.endpoint, {
+        method: 'POST',
+        headers: {
+          authorization: `bearer ${this.token}`,
+          'content-type': 'application/json',
+          'user-agent': 'metrics-collector',
+        },
+        body: JSON.stringify({ query, variables: { owner, name, first, after } }),
+      });
+    let response = await request();
+    for (const delay of RETRY_DELAYS_MS) {
+      if (!RETRY_STATUS.has(response.status)) break;
+      await this.sleep(delay);
+      response = await request();
+    }
     if (!response.ok) {
-      throw new Error(`GitHub API ${response.status} for ${repo}: ${await response.text()}`);
+      // Gateway errors come with a full HTML page; keep the message short.
+      const text = (await response.text()).slice(0, 200);
+      throw new Error(`GitHub API ${response.status} for ${repo}: ${text}`);
     }
     const body = (await response.json()) as { data?: T; errors?: { message: string }[] };
     if (body.errors?.length) {
