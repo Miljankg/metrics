@@ -1,15 +1,16 @@
 id: review_depth
 name: Review depth
 description: >-
-  LinearB review depth: average comments per reviewed pull request, counting inline review comments
-  and conversation comments by people other than the author (bots left out). Only merged PRs that
-  had review activity. Conversation comments are read up to the first 50 per PR.
+  LinearB review depth: average comments per reviewed pull request, counting inline review comments,
+  review summaries (a review submitted with text) and conversation comments by people other than
+  the author (bots left out). Only merged PRs that had review activity. Conversation comments are
+  read up to the first 50 per PR.
 itemNoun: PRs
 inputs: [pull_request, review, pr_comment]
 # One row per merged, reviewed PR; value = its comment count; ts = merge time.
 fact: |
   with review_comments as (
-    select r.pull_request_key, sum(r.comments_count) as n
+    select r.pull_request_key, sum(r.comments_count + case when r.has_body then 1 else 0 end) as n
     from review r join pull_request p on p.key = r.pull_request_key
     where not r.reviewer_is_bot and r.reviewer_id <> p.author_id
     group by r.pull_request_key

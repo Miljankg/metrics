@@ -1,8 +1,8 @@
 id: merge_frequency
 name: Merge frequency
 description: >-
-  LinearB merge frequency: pull requests merged in the period. LinearB reports it per day or per
-  developer per week; compare periods of equal length. Bot-authored PRs are left out.
+  LinearB merge frequency: pull requests merged per day, averaged over the period (merged PRs ÷
+  days), as on LinearB's merge-frequency page. Bot-authored PRs are left out.
 itemNoun: PRs
 inputs: [pull_request]
 # One row per merged PR; ts = merge time.
@@ -10,7 +10,7 @@ fact: |
   select key as item_key, merged_at as ts, 1 as value, repo, labels, author_id as actor_id
   from pull_request
   where not author_is_bot and merged_at is not null
-aggregate: count
+aggregate: per_day
 unit: count
 direction: higher_is_better
 grains: [day, week]

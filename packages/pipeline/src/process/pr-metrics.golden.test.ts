@@ -1,4 +1,4 @@
-import { aggregate } from '@metrics/core';
+import { aggregate, type Manifest } from '@metrics/core';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { PR_METRICS_REPO, prMetricsRawRecords } from '../sources/github/__fixtures__/pr-metrics.ts';
 import { processWorkspace } from './__fixtures__/workspace.ts';
@@ -28,7 +28,11 @@ const iso = (day: string, time: string) => `2026-11-${day}T${time}:00.000Z`;
 
 type Row = [key: string, ts: string, value: number];
 
+/** The reporting period used for the rate metrics: 30 days. */
+const SPAN_DAYS = 30;
+
 let facts: (id: string) => Promise<{ item_key: string; ts: string; value: number }[]>;
+let manifest: Manifest;
 
 beforeAll(async () => {
   const ws = await processWorkspace(
@@ -50,32 +54,32 @@ beforeAll(async () => {
     ],
   );
   await ws.raw.append(prMetricsRawRecords());
-  await ws.run();
+  manifest = await ws.run();
   facts = ws.facts;
 });
 
-/** Checks one metric: the exact rows (sorted by ts, then key) and the aggregate. */
-async function expectMetric(
-  id: string,
-  kind: Parameters<typeof aggregate>[0],
-  rows: Row[],
-  expectedAggregate: number,
-) {
+/**
+ * Checks one metric: the exact rows (sorted by ts, then key) and the aggregate, using the
+ * aggregate kind the metric's definition declares (read from the manifest) over a 30-day span.
+ */
+async function expectMetric(id: string, rows: Row[], expectedAggregate: number) {
+  const kind = manifest.metrics.find((m) => m.id === id)?.aggregate;
+  if (!kind) throw new Error(`no manifest entry for ${id}`);
   const actual = await facts(id);
   expect(actual.map((f): Row => [f.item_key, f.ts, f.value])).toEqual(rows);
   expect(
     aggregate(
       kind,
       actual.map((f) => f.value),
+      SPAN_DAYS,
     ),
-  ).toBe(expectedAggregate);
+  ).toBeCloseTo(expectedAggregate, 10);
 }
 
 describe('PR metrics golden tests', () => {
   it('coding_time: first commit to opened/ready; bots and drafts out', () =>
     expectMetric(
       'coding_time',
-      'median',
       [
         // #1: 10:00 - 09:00 = 1 h, ts = opened
         [pr(1), iso('02', '10:00'), 1],
@@ -96,55 +100,46 @@ describe('PR metrics golden tests', () => {
       1,
     ));
 
-  it('pickup_time: opened/ready to first non-author, non-bot activity, else merge', () =>
+  it('pickup_time: opened/ready to first non-author, non-bot activity; reviewed PRs only', () =>
     expectMetric(
       'pickup_time',
-      'median',
       [
         // #1: first activity = min(bob review 12:00, carol comment 13:00) = 12:00; 12:00 - 10:00 = 2 h
         [pr(1), iso('02', '12:00'), 2],
         // #2: review 03 11:00 - ready 03 09:00 = 2 h (not from opened 02 16:00)
         [pr(2), iso('03', '11:00'), 2],
-        // #3: no activity (own comment): merged 14:00 - opened 10:00 = 4 h
-        [pr(3), iso('03', '14:00'), 4],
         // #5: 09:30 - 09:00 = 0.5 h
         [pr(5), iso('04', '09:30'), 0.5],
         // #6: min(carol review 10:00, bob comment 11:00) = 10:00; 10:00 - 09:00 = 1 h
         [pr(6), iso('05', '10:00'), 1],
-        // #7: no activity: merged 07 10:00 - opened 09:30 = 0.5 h
-        [pr(7), iso('07', '10:00'), 0.5],
+        // #3 (own comment only) and #7 (no activity) were merged without review: no facts.
         // #8 open without activity, #9 draft, #4 bot: no facts.
       ],
-      // sorted [0.5, 0.5, 1, 2, 2, 4]: (1 + 2) / 2 = 1.5
+      // sorted [0.5, 1, 2, 2]: (1 + 2) / 2 = 1.5
       1.5,
     ));
 
-  it('review_time: first review activity to merge, 0 without review', () =>
+  it('review_time: first review activity to merge, merged reviewed PRs only', () =>
     expectMetric(
       'review_time',
-      'median',
       [
         // #1: merged 15:00 - 12:00 = 3 h
         [pr(1), iso('02', '15:00'), 3],
         // #2: 12:00 - 11:00 = 1 h
         [pr(2), iso('03', '12:00'), 1],
-        // #3: no review: 0
-        [pr(3), iso('03', '14:00'), 0],
         // #5: 11:00 - 09:30 = 1.5 h
         [pr(5), iso('04', '11:00'), 1.5],
         // #6: 12:00 - 10:00 = 2 h
         [pr(6), iso('05', '12:00'), 2],
-        // #7: no review: 0
-        [pr(7), iso('07', '10:00'), 0],
+        // #3 and #7 had no review activity: no facts (no more zeros).
       ],
-      // sorted [0, 0, 1, 1.5, 2, 3]: (1 + 1.5) / 2 = 1.25
-      1.25,
+      // sorted [1, 1.5, 2, 3]: (1.5 + 2) / 2 = 1.75
+      1.75,
     ));
 
   it('deploy_time: merge to the first production deployment after it', () =>
     expectMetric(
       'deploy_time',
-      'median',
       [
         // #1: D1 02 18:00 - merged 15:00 = 3 h
         [pr(1), iso('02', '18:00'), 3],
@@ -165,17 +160,16 @@ describe('PR metrics golden tests', () => {
   it('cycle_time: first commit to deployment', () =>
     expectMetric(
       'cycle_time',
-      'median',
       [
         // #1: 02 09:00 -> 02 18:00 = 9 h (= coding 1 + pickup 2 + review 3 + deploy 3)
         [pr(1), iso('02', '18:00'), 9],
         // #2: 02 14:00 -> 03 18:00 = 28 h (= 19 + 2 + 1 + 6)
         [pr(2), iso('03', '18:00'), 28],
-        // #3: 03 08:00 -> 03 18:00 = 10 h (= 2 + 4 + 0 + 4)
+        // #3: 03 08:00 -> 03 18:00 = 10 h (= 2 + 4 + 4: coding, opened to merge, deploy)
         [pr(3), iso('03', '18:00'), 10],
         // #6: 05 08:00 -> 06 12:00 = 28 h (= 1 + 1 + 2 + 24)
         [pr(6), iso('06', '12:00'), 28],
-        // #7: 07 09:00 -> 08 12:00 = 27 h (= 0.5 + 0.5 + 0 + 26)
+        // #7: 07 09:00 -> 08 12:00 = 27 h (= 0.5 + 0.5 + 26: coding, opened to merge, deploy)
         [pr(7), iso('08', '12:00'), 27],
       ],
       // sorted [9, 10, 27, 28, 28]: 3rd of 5 = 27
@@ -185,7 +179,6 @@ describe('PR metrics golden tests', () => {
   it('pr_size: additions plus deletions of merged PRs', () =>
     expectMetric(
       'pr_size',
-      'median',
       [
         // #1: 50 + 10
         [pr(1), iso('02', '15:00'), 60],
@@ -204,10 +197,9 @@ describe('PR metrics golden tests', () => {
       100,
     ));
 
-  it('merge_frequency: one fact per merged, non-bot PR', () =>
+  it('merge_frequency: one fact per merged, non-bot PR, as merges per day', () =>
     expectMetric(
       'merge_frequency',
-      'count',
       [
         [pr(1), iso('02', '15:00'), 1],
         [pr(2), iso('03', '12:00'), 1],
@@ -216,47 +208,50 @@ describe('PR metrics golden tests', () => {
         [pr(6), iso('05', '12:00'), 1],
         [pr(7), iso('07', '10:00'), 1],
       ],
-      // #1, #2, #3, #5, #6, #7 merged (#4 bot, #8 open, #9 draft): 6
-      6,
+      // #1, #2, #3, #5, #6, #7 merged (#4 bot, #8 open, #9 draft): 6 merges / 30 days = 0.2 per day
+      0.2,
     ));
 
-  it('prs_merged_without_review: merged PRs with no outside review activity', () =>
+  it('prs_merged_without_review: share of merged PRs with no outside review activity', () =>
     expectMetric(
       'prs_merged_without_review',
-      'count',
       [
+        // one row per merged non-bot PR: 1 = no review activity, 0 = reviewed
+        [pr(1), iso('02', '15:00'), 0],
+        [pr(2), iso('03', '12:00'), 0],
         // #3: only its author commented
         [pr(3), iso('03', '14:00'), 1],
+        [pr(5), iso('04', '11:00'), 0],
+        [pr(6), iso('05', '12:00'), 0],
         // #7: nobody looked at the revert
         [pr(7), iso('07', '10:00'), 1],
       ],
-      // 2 PRs
-      2,
+      // mean (0 + 0 + 1 + 0 + 0 + 1) / 6 = 1/3
+      1 / 3,
     ));
 
-  it('review_depth: inline plus conversation comments by others, per reviewed merged PR', () =>
+  it('review_depth: inline comments, review summaries and conversation comments by others', () =>
     expectMetric(
       'review_depth',
-      'mean',
       [
-        // #1: bob review 3 inline + carol 1 conversation (author and bot comments left out) = 4
-        [pr(1), iso('02', '15:00'), 4],
-        // #2: carol review with 0 inline comments, no conversation = 0
+        // #1: bob review 3 inline + 1 summary text + carol 1 conversation (author and bot comments
+        // left out) = 5
+        [pr(1), iso('02', '15:00'), 5],
+        // #2: carol review with 0 inline comments and no summary, no conversation = 0
         [pr(2), iso('03', '12:00'), 0],
         // #5: bob review 1 inline = 1
         [pr(5), iso('04', '11:00'), 1],
-        // #6: carol review 2 inline + bob 1 conversation = 3
+        // #6: carol review 2 inline + whitespace-only summary (0) + bob 1 conversation = 3
         [pr(6), iso('05', '12:00'), 3],
         // #3 and #7 had no review activity: no facts.
       ],
-      // (4 + 0 + 1 + 3) / 4 = 2
-      2,
+      // (5 + 0 + 1 + 3) / 4 = 2.25
+      2.25,
     ));
 
-  it('deployment_frequency: one fact per production deployment', () =>
+  it('deployment_frequency: one fact per production deployment, per week', () =>
     expectMetric(
       'deployment_frequency',
-      'count',
       [
         // D1 v1.1.0
         [dep('02', '18:00'), iso('02', '18:00'), 1],
@@ -269,14 +264,14 @@ describe('PR metrics golden tests', () => {
         // D5 v1.5.0 (the v1.2.2 backport is ignored)
         [dep('08', '12:00'), iso('08', '12:00'), 1],
       ],
-      // 8 releases - 1 prerelease - 1 backport - 1 merged into D2 = 5 deployments
-      5,
+      // 8 releases - 1 prerelease - 1 backport - 1 merged into D2 = 5 deployments;
+      // 5 / 30 days * 7 = 35 / 30 = 7/6 per week
+      7 / 6,
     ));
 
   it('change_fail_rate: deployments shipping a PR reverted within 7 days', () =>
     expectMetric(
       'change_fail_rate',
-      'mean',
       [
         // D1 ships #1: not reverted
         [dep('02', '18:00'), iso('02', '18:00'), 0],
@@ -296,7 +291,6 @@ describe('PR metrics golden tests', () => {
   it('failed_deployment_recovery_time: failed deployment to the deployment shipping the revert', () =>
     expectMetric(
       'failed_deployment_recovery_time',
-      'median',
       [
         // D4 (06 12:00) failed; #7 revert deployed in D5 08 12:00: 48 h, ts = recovery deployment
         [dep('06', '12:00'), iso('08', '12:00'), 48],
@@ -309,7 +303,6 @@ describe('PR metrics golden tests', () => {
   it('deployment_rework_rate: deployments that ship a revert', () =>
     expectMetric(
       'deployment_rework_rate',
-      'mean',
       [
         [dep('02', '18:00'), iso('02', '18:00'), 0],
         [dep('03', '18:00'), iso('03', '18:00'), 0],
