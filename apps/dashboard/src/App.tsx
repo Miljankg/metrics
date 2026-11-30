@@ -152,48 +152,71 @@ function Metrics({ data, view, setView, period, periodLabel, factsOf, filters }:
   const grain =
     selected && view.grain && selected.grains.includes(view.grain) ? view.grain : selectedGrain;
 
+  const tile = (metric: ManifestMetric) => {
+    const open = metric.id === selected?.id;
+    const hasHistory = defaultGrain(metric, period.days) !== null;
+    const ignored = ignoredFilters(filters, metric.dimensions);
+    return (
+      <MetricTile
+        key={metric.id}
+        metric={metric}
+        facts={factsOf(metric)}
+        period={period}
+        periodLabel={periodLabel}
+        coverageStart={data.manifest.coverageStart}
+        note={
+          ignored.length > 0
+            ? `Not filtered by ${ignored.map((d) => DIMENSION_LABEL[d]).join(' or ')}`
+            : undefined
+        }
+        historyId={hasHistory ? HISTORY_ID : undefined}
+        historyOpen={open}
+        onToggleHistory={() => setView({ metric: open ? null : metric.id, grain: null })}
+      />
+    );
+  };
+
   return (
     <>
-      <section
-        aria-label="Metrics"
-        className="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-3"
-      >
-        {data.manifest.metrics.map((metric) => {
-          const open = metric.id === selected?.id;
-          const hasHistory = defaultGrain(metric, period.days) !== null;
-          const ignored = ignoredFilters(filters, metric.dimensions);
-          return (
-            <MetricTile
-              key={metric.id}
-              metric={metric}
-              facts={factsOf(metric)}
+      {groupByFramework(data.manifest.metrics).map((group) => (
+        <section key={group.name} aria-label={group.name} className="flex flex-col gap-2">
+          {group.name !== 'Metrics' && (
+            <h2 className="m-0 text-[13px] font-semibold text-ink-2">{group.name}</h2>
+          )}
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-3">
+            {group.metrics.map(tile)}
+          </div>
+          {/* The open history sits right below its own group, not at the end of the page. */}
+          {selected && grain && group.metrics.includes(selected) && (
+            <MetricHistory
+              id={HISTORY_ID}
+              metric={selected}
+              facts={factsOf(selected)}
               period={period}
               periodLabel={periodLabel}
-              coverageStart={data.manifest.coverageStart}
-              note={
-                ignored.length > 0
-                  ? `Not filtered by ${ignored.map((d) => DIMENSION_LABEL[d]).join(' or ')}`
-                  : undefined
-              }
-              historyId={hasHistory ? HISTORY_ID : undefined}
-              historyOpen={open}
-              onToggleHistory={() => setView({ metric: open ? null : metric.id, grain: null })}
+              grain={grain}
+              onGrainChange={(g) => setView({ grain: g })}
+              onClose={() => setView({ metric: null, grain: null })}
             />
-          );
-        })}
-      </section>
-      {selected && grain && (
-        <MetricHistory
-          id={HISTORY_ID}
-          metric={selected}
-          facts={factsOf(selected)}
-          period={period}
-          periodLabel={periodLabel}
-          grain={grain}
-          onGrainChange={(g) => setView({ grain: g })}
-          onClose={() => setView({ metric: null, grain: null })}
-        />
-      )}
+          )}
+        </section>
+      ))}
     </>
   );
+}
+
+/**
+ * Tiles grouped by the framework of their first reference (LinearB, DORA, …), in manifest order.
+ * Without any references there is a single unnamed group, as before.
+ */
+export function groupByFramework(
+  metrics: readonly ManifestMetric[],
+): { name: string; metrics: ManifestMetric[] }[] {
+  if (!metrics.some((m) => m.references)) return [{ name: 'Metrics', metrics: [...metrics] }];
+  const groups = new Map<string, ManifestMetric[]>();
+  for (const metric of metrics) {
+    const name = metric.references?.[0]?.framework ?? 'Other';
+    groups.set(name, [...(groups.get(name) ?? []), metric]);
+  }
+  return [...groups].map(([name, list]) => ({ name, metrics: list }));
 }

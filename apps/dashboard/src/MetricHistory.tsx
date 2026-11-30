@@ -1,6 +1,6 @@
 import { type Fact, type ManifestMetric, type Period, series, type TimeGrain } from '@metrics/core';
-import { lazy, Suspense, useId, useMemo } from 'react';
-import { AGGREGATE_LABEL, bucketLabel, formatPoint, timeGrains } from './history.ts';
+import { lazy, Suspense, useEffect, useId, useMemo, useRef } from 'react';
+import { aggregateLabel, bucketLabel, formatPoint, timeGrains } from './history.ts';
 
 const HistoryChart = lazy(() => import('./HistoryChart.tsx'));
 
@@ -33,10 +33,17 @@ export function MetricHistory({
     () => series(facts, metric.aggregate, period, grain),
     [facts, metric.aggregate, period, grain],
   );
-  const summary = `${AGGREGATE_LABEL[metric.aggregate]} per ${grain} · ${periodLabel}`;
+  // Bring the panel into view when it opens for a metric (tiles may be far above or below it).
+  const panel = useRef<HTMLElement>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: scroll again whenever another metric opens
+  useEffect(() => {
+    panel.current?.scrollIntoView?.({ behavior: 'smooth', block: 'nearest' });
+  }, [metric.id]);
+  const summary = `${aggregateLabel(metric)} per ${grain} · ${periodLabel}`;
 
   return (
     <section
+      ref={panel}
       id={id}
       aria-labelledby={titleId}
       className="flex flex-col gap-3 rounded-xl border border-black/10 bg-card px-4 pt-3.5 pb-3 dark:border-white/10"
@@ -94,7 +101,7 @@ export function MetricHistory({
                 {GRAIN_LABEL[grain]}
               </th>
               <th scope="col" className="py-1 text-right font-medium">
-                {AGGREGATE_LABEL[metric.aggregate]}
+                {aggregateLabel(metric)}
               </th>
               <th scope="col" className="py-1 text-right font-medium">
                 {metric.itemNoun}

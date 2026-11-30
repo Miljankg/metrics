@@ -8,7 +8,7 @@ import {
 } from '@metrics/core';
 import { useId } from 'react';
 import { describeComparison, partialNote, valuesIn } from './comparison.ts';
-import { AGGREGATE_LABEL } from './history.ts';
+import { aggregateLabel } from './history.ts';
 
 const VERDICT_COLOR: Record<Verdict, string> = {
   better: 'text-good',
@@ -60,9 +60,9 @@ export function MetricTile({
         historyOpen ? 'border-accent' : 'border-black/10 dark:border-white/10'
       }`}
     >
-      <h2 id={titleId} className="m-0 text-[13px] font-medium text-ink-2">
+      <h3 id={titleId} className="m-0 text-[13px] font-medium text-ink-2">
         {metric.name}
-      </h2>
+      </h3>
       <p className="m-0 flex items-baseline gap-1">
         <span className="text-[28px] leading-tight font-semibold tracking-tight">
           {shown.value}
@@ -70,7 +70,7 @@ export function MetricTile({
         {shown.unit && <span className="text-[13px] font-medium text-ink-2">{shown.unit}</span>}
       </p>
       <p className="m-0 text-[12.5px] text-muted">
-        {AGGREGATE_LABEL[metric.aggregate]} · {periodLabel} ·{' '}
+        {aggregateLabel(metric)} · {periodLabel} ·{' '}
         {values.length === 0
           ? `No ${metric.itemNoun} in period`
           : `based on ${values.length.toLocaleString()} ${metric.itemNoun}`}
@@ -91,7 +91,25 @@ export function MetricTile({
       )}
       {partial && <p className="m-0 text-[12.5px] text-muted">{partial}</p>}
       {note && <p className="m-0 text-[12.5px] text-muted">{note}</p>}
-      <p className="m-0 text-[12.5px] text-muted">{metric.description}</p>
+      <details className="text-[12.5px] text-muted">
+        <summary className="cursor-pointer text-ink-2">Definition</summary>
+        <p className="m-0 mt-1">{metric.description}</p>
+      </details>
+      {metric.references && (
+        <p className="m-0 flex flex-wrap gap-x-2 text-[12px] text-muted">
+          {metric.references.map((ref) => (
+            <a
+              key={ref.url + ref.name}
+              href={ref.url}
+              target="_blank"
+              rel="noreferrer"
+              className="underline decoration-black/20 underline-offset-2 hover:text-ink-2 dark:decoration-white/25"
+            >
+              {ref.framework}: {ref.name}
+            </a>
+          ))}
+        </p>
+      )}
       {historyId && onToggleHistory && (
         <button
           type="button"

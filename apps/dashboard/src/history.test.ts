@@ -1,6 +1,6 @@
 import type { ManifestMetric, SeriesPoint } from '@metrics/core';
 import { describe, expect, it } from 'vitest';
-import { axisScale, bucketLabel, defaultGrain, historyOption } from './history.ts';
+import { aggregateLabel, axisScale, bucketLabel, defaultGrain, historyOption } from './history.ts';
 
 const metric: ManifestMetric = {
   id: 'pickup_time',
@@ -51,5 +51,14 @@ describe('history helpers', () => {
     expect(axisScale([at(150)], { ...metric, unit: 'count' })).toEqual({ divisor: 1, suffix: '' });
     const option = historyOption([at(48), at(144)], metric, 'day', colors);
     expect(option.series[0]?.data).toEqual([2, 6]);
+  });
+
+  it('describes rates and averages, and scales a ratio axis to percent', () => {
+    expect(aggregateLabel({ aggregate: 'mean', unit: 'ratio' })).toBe('Rate');
+    expect(aggregateLabel({ aggregate: 'mean', unit: 'count' })).toBe('Average');
+    const point: SeriesPoint = { start: new Date(2026, 9, 21), value: 0.25, count: 4 };
+    const ratio = { ...metric, aggregate: 'mean' as const, unit: 'ratio' as const };
+    expect(axisScale([point], ratio)).toEqual({ divisor: 0.01, suffix: '%' });
+    expect(historyOption([point], ratio, 'day', colors).series[0]?.data).toEqual([25]);
   });
 });

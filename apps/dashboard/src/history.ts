@@ -5,10 +5,16 @@ import { formatValue, type ManifestMetric, type SeriesPoint, type TimeGrain } fr
 
 const dayFormat = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' });
 
-export const AGGREGATE_LABEL: Record<ManifestMetric['aggregate'], string> = {
+const AGGREGATE_LABEL: Record<ManifestMetric['aggregate'], string> = {
   count: 'Total',
   median: 'Median',
+  mean: 'Average',
 };
+
+/** How the headline number is described: "Median", "Total", "Average", or "Rate" for ratios. */
+export function aggregateLabel(metric: Pick<ManifestMetric, 'aggregate' | 'unit'>): string {
+  return metric.unit === 'ratio' ? 'Rate' : AGGREGATE_LABEL[metric.aggregate];
+}
 
 export function bucketLabel(start: Date, grain: TimeGrain): string {
   const day = dayFormat.format(start);
@@ -41,6 +47,8 @@ export function axisScale(
   metric: ManifestMetric,
 ): { divisor: number; suffix: string } {
   if (metric.unit === 'count') return { divisor: 1, suffix: '' };
+  if (metric.unit === 'lines') return { divisor: 1, suffix: 'lines' };
+  if (metric.unit === 'ratio') return { divisor: 0.01, suffix: '%' };
   const max = Math.max(0, ...points.map((p) => p.value ?? 0));
   if (max < 1) return { divisor: 1 / 60, suffix: 'min' };
   if (max < 48) return { divisor: 1, suffix: 'h' };
@@ -98,7 +106,7 @@ export function historyOption(
         const point = points[items[0]?.dataIndex ?? -1];
         if (!point) return '';
         const noun = `${point.count.toLocaleString()} ${metric.itemNoun}`;
-        return `${bucketLabel(point.start, grain)}<br/><b>${formatPoint(point, metric)}</b> ${AGGREGATE_LABEL[metric.aggregate].toLowerCase()} · ${noun}`;
+        return `${bucketLabel(point.start, grain)}<br/><b>${formatPoint(point, metric)}</b> ${aggregateLabel(metric).toLowerCase()} · ${noun}`;
       },
     },
     series: [
