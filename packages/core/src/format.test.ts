@@ -16,4 +16,15 @@ describe('formatValue', () => {
   it('formats counts with grouping', () => {
     expect(formatValue(1284, 'count')).toEqual({ value: '1,284', unit: '' });
   });
+
+  it('keeps one decimal for averages of counts', () => {
+    expect(formatValue(2.25, 'count')).toEqual({ value: '2.3', unit: '' });
+  });
+
+  it('formats lines and ratios', () => {
+    expect(formatValue(1284.4, 'lines')).toEqual({ value: '1,284', unit: 'lines' });
+    expect(formatValue(0.125, 'ratio')).toEqual({ value: '13', unit: '%' });
+    expect(formatValue(0.004, 'ratio')).toEqual({ value: '<1', unit: '%' });
+    expect(formatValue(0, 'ratio')).toEqual({ value: '0', unit: '%' });
+  });
 });
