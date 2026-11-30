@@ -58,6 +58,7 @@ describe('mapPullRequest', () => {
         state: 'COMMENTED',
         submitted_at: '2026-11-01T10:05:00Z',
         comments_count: 0,
+        has_body: false,
       },
       expect.objectContaining({ reviewer_login: 'bob', reviewer_is_bot: false, state: 'APPROVED' }),
     ]);
@@ -120,6 +121,7 @@ describe('mapPullRequest', () => {
               id: 'PRR_x',
               state: 'COMMENTED',
               submittedAt: '2026-11-01T12:00:00Z',
+              body: 'Looks good, one nit.',
               comments: { totalCount: 3 },
               author: { __typename: 'User', login: 'bob', id: 'U_bob' },
             },
@@ -137,7 +139,7 @@ describe('mapPullRequest', () => {
       deletions: 12,
       changed_files: 3,
     });
-    expect(reviews[0]?.comments_count).toBe(3);
+    expect(reviews[0]).toMatchObject({ comments_count: 3, has_body: true });
     expect(comments).toEqual([
       {
         key: 'github:IC_1',

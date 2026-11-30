@@ -45,6 +45,7 @@ const TABLES = {
     state: 'VARCHAR',
     submitted_at: 'TIMESTAMPTZ',
     comments_count: 'INTEGER',
+    has_body: 'BOOLEAN',
   },
   pr_comment: {
     key: 'VARCHAR',

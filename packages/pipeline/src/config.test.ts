@@ -97,4 +97,25 @@ describe('loadConfig', () => {
     expect(config.github.repos.length).toBeGreaterThan(0);
     expect(config.metrics.map((m) => m.id)).toContain('pickup_time');
   });
+
+  it('validates release-tag patterns: tracked repo, valid expression', async () => {
+    const withTags = (tags: string) =>
+      installation.replace(
+        'initialSinceDays: 30',
+        `initialSinceDays: 30
+    releaseTags: ${tags}`,
+      );
+    const ok = await loadConfig(
+      await setup(withTags(`{ acme/web: '^v[0-9]' }`), { 'a.yaml': definition('a') }),
+    );
+    expect(ok.github.releaseTags).toEqual({ 'acme/web': '^v[0-9]' });
+    const other = await errorOf(
+      await setup(withTags(`{ acme/api: '^v' }`), { 'a.yaml': definition('a') }),
+    );
+    expect(String(other)).toMatch(/releaseTags\.acme\/api: not one of the tracked repos/);
+    const broken = await errorOf(
+      await setup(withTags(`{ acme/web: '(' }`), { 'a.yaml': definition('a') }),
+    );
+    expect(String(broken)).toMatch(/releaseTags\.acme\/web: not a valid regular expression/);
+  });
 });

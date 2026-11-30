@@ -25,8 +25,8 @@ interface PrSpec {
   base?: string;
   isDraft?: boolean;
   ready?: string[];
-  /** [reviewer, submittedAt, inline comment count] */
-  reviews?: [GithubActor, string, number][];
+  /** [reviewer, submittedAt, inline comment count, summary text (default none)] */
+  reviews?: [GithubActor, string, number, string?][];
   /** [author, createdAt] conversation comments */
   comments?: [GithubActor, string][];
 }
@@ -65,10 +65,11 @@ function pr(spec: PrSpec): PullRequestNode {
       })),
     },
     reviews: {
-      nodes: reviews.map(([author, submittedAt, count], i) => ({
+      nodes: reviews.map(([author, submittedAt, count, body], i) => ({
         id: `PRR_${spec.number}_${i}`,
         state: 'COMMENTED',
         submittedAt,
+        ...(body === undefined ? {} : { body }),
         comments: { totalCount: count },
         author,
       })),
@@ -83,8 +84,8 @@ const carol = user('carol');
 const dave = user('dave');
 
 export const PR_METRICS_PRS: PullRequestNode[] = [
-  // #1 normal: review by bob with 3 inline comments; conversation comments by the author and a
-  // bot are ignored, carol's counts.
+  // #1 normal: review by bob with 3 inline comments and a summary text; conversation comments by
+  // the author and a bot are ignored, carol's counts.
   pr({
     number: 1,
     title: 'Add search box',
@@ -94,7 +95,7 @@ export const PR_METRICS_PRS: PullRequestNode[] = [
     mergedAt: at('02', '15:00'),
     additions: 50,
     deletions: 10,
-    reviews: [[bob, at('02', '12:00'), 3]],
+    reviews: [[bob, at('02', '12:00'), 3, 'Looks good overall, one nit']],
     comments: [
       [alice, at('02', '11:00')],
       [bot('renovate'), at('02', '11:30')],
@@ -151,7 +152,8 @@ export const PR_METRICS_PRS: PullRequestNode[] = [
     deletions: 10,
     reviews: [[bob, at('04', '09:30'), 1]],
   }),
-  // #6 the change that later gets reverted: inline comments 2 plus one conversation comment.
+  // #6 the change that later gets reverted: inline comments 2 (the review's summary is only
+  // whitespace, so it does not count) plus one conversation comment.
   pr({
     number: 6,
     title: 'Add checkout flow',
@@ -161,7 +163,7 @@ export const PR_METRICS_PRS: PullRequestNode[] = [
     mergedAt: at('05', '12:00'),
     additions: 120,
     deletions: 30,
-    reviews: [[carol, at('05', '10:00'), 2]],
+    reviews: [[carol, at('05', '10:00'), 2, '   ']],
     comments: [[bob, at('05', '11:00')]],
   }),
   // #7 GitHub's revert of #6, merged without review.

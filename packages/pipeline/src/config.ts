@@ -21,6 +21,11 @@ export const installationSchema = z.strictObject({
         .min(1)
         .refine(unique, 'must not contain duplicates'),
       initialSinceDays: z.int().positive(),
+      /**
+       * Per repository, a pattern for the release tags that are deployments of the product
+       * (ADR-0014), e.g. `^v\d` so that a monorepo's side-package releases don't count.
+       */
+      releaseTags: z.record(z.string(), z.string()).optional(),
     }),
   }),
   metrics: z.array(z.string()).min(1).refine(unique, 'must not contain duplicates').optional(),
@@ -79,6 +84,17 @@ async function loadCatalog(catalogDir: string): Promise<MetricDefinition[]> {
 
 export async function loadConfig({ configFile, catalogDir }: ConfigPaths): Promise<Config> {
   const installation = await readValidated(configFile, installationSchema);
+  for (const [repo, pattern] of Object.entries(installation.sources.github.releaseTags ?? {})) {
+    const field = `${configFile}: sources.github.releaseTags.${repo}`;
+    if (!installation.sources.github.repos.includes(repo)) {
+      throw new ConfigError(`${field}: not one of the tracked repos`);
+    }
+    try {
+      new RegExp(pattern);
+    } catch {
+      throw new ConfigError(`${field}: not a valid regular expression`);
+    }
+  }
   const catalog = await loadCatalog(catalogDir);
   if (!installation.metrics) return { github: installation.sources.github, metrics: catalog };
 

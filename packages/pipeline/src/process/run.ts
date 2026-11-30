@@ -37,7 +37,7 @@ export async function runProcess(options: ProcessOptions): Promise<Manifest> {
     pull_request: [],
     review: [],
     pr_comment: [],
-    deployment: deriveDeployments(releases),
+    deployment: deriveDeployments(releases, config.github.releaseTags),
   };
   for (const record of records) {
     const { pullRequest, reviews, comments } = mapPullRequest(record);

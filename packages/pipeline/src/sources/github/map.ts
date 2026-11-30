@@ -44,6 +44,8 @@ export interface ReviewRow {
   submitted_at: string;
   /** Inline comments submitted with this review. */
   comments_count: number;
+  /** The review carries summary text (a general comment); false when unknown (old records). */
+  has_body: boolean;
 }
 
 /** A comment on the PR conversation (not an inline review comment). First 50 per PR. */
@@ -118,6 +120,7 @@ export function mapPullRequest(record: RawRecord<PullRequestNode>): {
         state: r.state,
         submitted_at: r.submittedAt as string,
         comments_count: r.comments?.totalCount ?? 0,
+        has_body: (r.body ?? '').trim() !== '',
       };
     });
 

@@ -66,6 +66,7 @@ const review = (n: number, reviewer: string, at: string): ReviewRow => ({
   state: 'APPROVED',
   submitted_at: at,
   comments_count: 0,
+  has_body: false,
 });
 
 async function derived() {
