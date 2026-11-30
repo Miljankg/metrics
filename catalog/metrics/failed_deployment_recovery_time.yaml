@@ -1,0 +1,29 @@
+id: failed_deployment_recovery_time
+name: Failed deployment recovery time
+description: >-
+  DORA failed deployment recovery time: from a failed deployment to the deployment that ships the
+  fix. A deployment fails when a pull request it shipped is reverted within 7 days after it (as in
+  change fail rate); it is recovered by the first later deployment that ships such a revert.
+itemNoun: deployments
+inputs: [deployment, pull_request]
+# One row per failed deployment whose revert has been deployed; ts = recovery deployment time.
+fact: |
+  select d.key as item_key, min(r.deployed_at) as ts,
+         greatest(0, epoch(min(r.deployed_at) - d.deployed_at) / 3600.0) as value,
+         d.repo, []::VARCHAR[] as labels, d.actor_id
+  from deployment d
+  join pull_request p on p.deployment_key = d.key
+  join pull_request r on r.reverts_pull_request_key = p.key
+  where r.merged_at > d.deployed_at
+    and r.merged_at <= d.deployed_at + interval 7 day
+    and r.deployed_at is not null
+  group by d.key, d.deployed_at, d.repo, d.actor_id
+aggregate: median
+unit: hours
+direction: lower_is_better
+grains: [day, week, item]
+dimensions: [repo]
+references:
+  - framework: DORA
+    name: Failed deployment recovery time
+    url: https://dora.dev/guides/dora-metrics/

@@ -1,0 +1,25 @@
+id: pr_size
+name: PR size
+description: >-
+  LinearB PR size: lines changed (added plus deleted) in a merged pull request. GitHub reports the
+  final diff, not the size when the PR was opened; a modified line counts as one deletion and one
+  addition. Bot-authored PRs are left out.
+itemNoun: PRs
+inputs: [pull_request]
+# One row per merged PR with a known diff size; ts = merge time.
+fact: |
+  select key as item_key,
+         merged_at as ts,
+         additions + deletions as value,
+         repo, labels, author_id as actor_id
+  from pull_request
+  where not author_is_bot and merged_at is not null and additions is not null
+aggregate: median
+unit: lines
+direction: lower_is_better
+grains: [day, week, item]
+dimensions: [repo, label]
+references:
+  - framework: LinearB
+    name: PR size
+    url: https://linearb.helpdocs.io/article/1s38stsugw-glossary-metrics

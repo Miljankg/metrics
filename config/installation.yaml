@@ -10,4 +10,19 @@ sources:
     initialSinceDays: 180
 # Metrics to show, in this order, by id from catalog/metrics/. Omit to show every catalog metric.
 metrics:
+  # LinearB cycle time and its phases
+  - cycle_time
+  - coding_time
   - pickup_time
+  - review_time
+  - deploy_time
+  # LinearB pull request health
+  - pr_size
+  - merge_frequency
+  - review_depth
+  - prs_merged_without_review
+  # DORA software delivery performance
+  - deployment_frequency
+  - change_fail_rate
+  - failed_deployment_recovery_time
+  - deployment_rework_rate

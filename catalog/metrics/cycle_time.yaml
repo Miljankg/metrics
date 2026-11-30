@@ -1,0 +1,28 @@
+id: cycle_time
+name: Cycle time / change lead time
+description: >-
+  LinearB cycle time, which is also DORA's change lead time measured per pull request: from the
+  first commit to the production deployment that ships it (coding + pickup + review + deploy).
+  Only merged, deployed PRs into the default branch; bot-authored PRs are left out.
+itemNoun: PRs
+inputs: [pull_request, deployment]
+# One row per deployed PR with a known first commit; ts = deployment time.
+fact: |
+  select key as item_key,
+         deployed_at as ts,
+         greatest(0, epoch(deployed_at - first_commit_at) / 3600.0) as value,
+         repo, labels, author_id as actor_id
+  from pull_request
+  where not author_is_bot and deployed_at is not null and first_commit_at is not null
+aggregate: median
+unit: hours
+direction: lower_is_better
+grains: [day, week, item]
+dimensions: [repo, label]
+references:
+  - framework: LinearB
+    name: Cycle time
+    url: https://linearb.helpdocs.io/article/v9pckvmkbj-cycle-time
+  - framework: DORA
+    name: Change lead time
+    url: https://dora.dev/guides/dora-metrics/

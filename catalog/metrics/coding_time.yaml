@@ -1,0 +1,24 @@
+id: coding_time
+name: Coding time
+description: >-
+  LinearB coding time: from the first commit on the branch to opening the pull request (or marking
+  a draft ready for review). Uses the first commit's author date. Bot-authored PRs are left out.
+itemNoun: PRs
+inputs: [pull_request]
+# One row per non-draft PR with a known first commit; ts = when coding ended.
+fact: |
+  select key as item_key,
+         coalesce(ready_for_review_at, created_at) as ts,
+         greatest(0, epoch(coalesce(ready_for_review_at, created_at) - first_commit_at) / 3600.0) as value,
+         repo, labels, author_id as actor_id
+  from pull_request
+  where not author_is_bot and not is_draft and first_commit_at is not null
+aggregate: median
+unit: hours
+direction: lower_is_better
+grains: [day, week, item]
+dimensions: [repo, label]
+references:
+  - framework: LinearB
+    name: Coding time
+    url: https://linearb.helpdocs.io/article/8r4q5ipyzn-coding-time-metric

@@ -1,0 +1,30 @@
+id: change_fail_rate
+name: Change fail rate
+description: >-
+  DORA change fail rate: share of deployments that needed immediate intervention. GitHub has no
+  incident record, so a deployment counts as failed when a pull request it shipped was reverted
+  (a merged "Revert" PR) within 7 days after the deployment. A change reverted before it was
+  released never failed in production and doesn't count.
+itemNoun: deployments
+inputs: [deployment, pull_request]
+# One row per deployment: 1 if any PR it shipped was reverted within 7 days after it, else 0.
+fact: |
+  select d.key as item_key, d.deployed_at as ts,
+         case when exists (
+           select 1 from pull_request p
+           join pull_request r on r.reverts_pull_request_key = p.key
+           where p.deployment_key = d.key
+             and r.merged_at > d.deployed_at
+             and r.merged_at <= d.deployed_at + interval 7 day
+         ) then 1 else 0 end as value,
+         d.repo, []::VARCHAR[] as labels, d.actor_id
+  from deployment d
+aggregate: mean
+unit: ratio
+direction: lower_is_better
+grains: [day, week]
+dimensions: [repo]
+references:
+  - framework: DORA
+    name: Change fail rate
+    url: https://dora.dev/guides/dora-metrics/
