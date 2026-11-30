@@ -23,7 +23,6 @@ Vertical slices: every milestone is visible end to end. Each becomes one Spec Ki
 ## Backlog (not scheduled)
 
 - DORA from the GitHub Deployments API and an incident source (labelled issues), chosen per installation (ADR-0014).
-- Per-repository release-tag filter, so a monorepo package release only deploys its own changes.
 - LinearB rework rate, refactor rate and PR maturity (need line-level history).
 
 - Fact files split per repository and month, loaded per filter (a cheaper step before M13 if downloads grow first).

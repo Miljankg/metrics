@@ -47,3 +47,16 @@ pnpm dev
   - The other 3 are unlinked and mark rework deployments.
   - Two bugs were found and fixed on the way: a revert merged before the release had counted as a
     failure with 0 h recovery, and the `#number` regex lost its backslash in the TypeScript template.
+
+## Results after revision R6 — 2026-11-30 (last 30 days, both repositories)
+
+| Metric                                | Value    | Metric                    | Value                    |
+| ------------------------------------- | -------- | ------------------------- | ------------------------ |
+| Cycle time / change lead time         | 8.6 d    | Merge frequency           | 6.3 per day              |
+| Coding time                           | 7 min    | Review depth              | 1.4 (was 1.0)            |
+| Pickup time (reviewed PRs)            | 38 h     | PRs merged without review | 22% (vite 32%, astro 5%) |
+| Review time (reviewed PRs)            | 40 min   | Deployment frequency      | 3.2 per week             |
+| Deploy time (vite core releases only) | 2.3 d    | Change fail rate / rework | 0% / 0%                  |
+| PR size                               | 66 lines |                           |                          |
+
+The review-depth REST checks now match (`withastro/astro#18432` = 2, `#18554` = 1).

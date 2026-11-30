@@ -90,3 +90,40 @@ PRs. LinearB lets admins exclude service accounts; we exclude GitHub `Bot` accou
   the history is kept, and latest-version dedupe makes the new records win.
 - PR pages now cost 3 points instead of 2, and `Release.author` is a `User`, so it can't take the
   `Actor` fragments.
+
+## R6. Revision after review (2026-11-30)
+
+Reviewing the first real numbers found one counting gap and three presentation problems. The table in
+R1 describes the first version; these rows replace it.
+
+- **Review depth counted too little.** Inline and conversation comments matched REST exactly, but
+  review summaries were missing. A review submitted with text is a comment in LinearB's sense
+  ("general comments, suggestions, change requests"); for example `withastro/astro#18432` has two.
+  - The query now fetches `reviews.body` (raw schema version 3, one more re-collection).
+  - A non-empty body counts as one comment.
+  - The mean went from 1.0 to 1.4. Two thirds of reviewed PRs really have no inline or conversation
+    comments (approve and merge), which is why it stays low.
+- **Frequencies are rates.** A count over "the last 30 days" changes meaning with the period.
+  - Merge frequency is merged PRs per day, as on LinearB's merge-frequency page.
+  - Deployment frequency is per week, because releases are a few a week.
+  - Aggregates `per_day` / `per_week` divide by the period's local calendar days. In charts they
+    divide by the bucket's days inside the period.
+- **PRs merged without review is a share** of merged PRs (22%), not a count, so it compares across
+  periods and repositories.
+- **Pickup and review time cover reviewed PRs only.** This follows LinearB's review-time page ("not
+  calculated" without review activity) rather than the glossary's 0.
+  - Counting unreviewed PRs as review time 0 (42 of 194) and as pickup until merge mixed two things
+    into one number.
+  - The unreviewed share is now its own tile.
+  - Median pickup rose from 29 h to 38 h: the unreviewed PRs were mostly quick self-merges.
+  - Median review time rose from 6 min to 40 min.
+- **The monorepo deploy problem is fixed by configuration.** The installation config takes
+  `sources.github.releaseTags`, a tag pattern per repository. For vite it is `^v[0-9]`, so
+  `create-vite` and plugin releases no longer "ship" vite core changes.
+  - vite's median deploy time went from 144 h to 206 h. These are its four core releases in 30 days.
+  - astro keeps every package release, because its changesets bursts are the product.
+- **Checked and unchanged:**
+  - Coding time (7 min median) is genuine. Contributors commit and open the PR within minutes, and a
+    REST spot check matched.
+  - Zero merges on weekends is real (GitHub search confirms 0 merges on 31 Oct and 1 Nov for both
+    repositories).
