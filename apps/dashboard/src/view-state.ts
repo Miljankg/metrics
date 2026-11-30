@@ -1,4 +1,4 @@
-import type { TimeGrain } from '@metrics/core';
+import { dateRange, lastNDays, type Period, parseLocalDate, type TimeGrain } from '@metrics/core';
 import { useCallback, useEffect, useState } from 'react';
 
 // What the viewer is looking at, kept in the URL query so a link reproduces the view (ADR-0013).
@@ -8,12 +8,19 @@ export interface ViewState {
   metric: string | null;
   /** Chart grain; `null` = the default for the period. */
   grain: TimeGrain | null;
-  /** Period length in days, one of PERIOD_OPTIONS. */
+  /** Period length in days, one of PERIOD_OPTIONS; used when there is no custom `range`. */
   period: number;
+  /** A custom range of local dates (`YYYY-MM-DD`, both included); replaces `period`. */
+  range: DateRange | null;
   /** Selected repositories (empty = all). */
   repos: string[];
   /** Selected labels (empty = all); NO_LABEL selects unlabelled items. */
   labels: string[];
+}
+
+export interface DateRange {
+  from: string;
+  to: string;
 }
 
 export const PERIOD_OPTIONS = [7, 30, 90, 180] as const;
@@ -27,6 +34,7 @@ export function parseView(search: string): ViewState {
   const grain = params.get('grain');
   const period = Number(params.get('period'));
   return {
+    range: parseRange(params.get('from'), params.get('to')),
     metric: params.get('metric') || null,
     grain: GRAIN_VALUES.find((g) => g === grain) ?? null,
     period: PERIOD_OPTIONS.find((p) => p === period) ?? DEFAULT_PERIOD,
@@ -37,13 +45,47 @@ export function parseView(search: string): ViewState {
 
 export function serializeView(view: ViewState): string {
   const params = new URLSearchParams();
-  if (view.period !== DEFAULT_PERIOD) params.set('period', String(view.period));
+  if (view.range) {
+    params.set('from', view.range.from);
+    params.set('to', view.range.to);
+  } else if (view.period !== DEFAULT_PERIOD) {
+    params.set('period', String(view.period));
+  }
   if (view.metric) params.set('metric', view.metric);
   if (view.grain) params.set('grain', view.grain);
   for (const repo of view.repos) params.append('repo', repo);
   for (const label of view.labels) params.append('label', label);
   const query = params.toString();
   return query ? `?${query}` : '';
+}
+
+/** Both dates must be real calendar dates; reversed dates are put in order. */
+function parseRange(from: string | null, to: string | null): DateRange | null {
+  if (!from || !to || !parseLocalDate(from) || !parseLocalDate(to)) return null;
+  return orderedRange(from, to);
+}
+
+/** Two `YYYY-MM-DD` dates as a range, earlier first (they sort as text). */
+export const orderedRange = (a: string, b: string): DateRange =>
+  a <= b ? { from: a, to: b } : { from: b, to: a };
+
+const rangeFormat = new Intl.DateTimeFormat(undefined, {
+  month: 'short',
+  day: 'numeric',
+  year: 'numeric',
+});
+
+/** The period the view selects at `now`, and how tiles and charts name it. */
+export function resolvePeriod(
+  view: Pick<ViewState, 'period' | 'range'>,
+  now: Date,
+): { period: Period; label: string } {
+  const from = view.range && parseLocalDate(view.range.from);
+  const to = view.range && parseLocalDate(view.range.to);
+  if (!from || !to)
+    return { period: lastNDays(now, view.period), label: `last ${view.period} days` };
+  const period = dateRange(from, to, now);
+  return { period, label: rangeFormat.formatRange(period.start, period.end) };
 }
 
 /** View state bound to `location.search`; updates replace the history entry. */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseView, serializeView } from './view-state.ts';
+import { parseView, resolvePeriod, serializeView } from './view-state.ts';
 
 describe('view state in the URL', () => {
   it('round-trips the open metric and grain', () => {
@@ -7,6 +7,7 @@ describe('view state in the URL', () => {
       metric: 'pickup_time',
       grain: 'week' as const,
       period: 90,
+      range: null,
       repos: [],
       labels: [],
     };
@@ -19,12 +20,13 @@ describe('view state in the URL', () => {
       metric: null,
       grain: null,
       period: 30,
+      range: null,
       repos: [],
       labels: [],
     });
-    expect(serializeView({ metric: null, grain: null, period: 30, repos: [], labels: [] })).toBe(
-      '',
-    );
+    expect(
+      serializeView({ metric: null, grain: null, period: 30, range: null, repos: [], labels: [] }),
+    ).toBe('');
   });
 
   it('keeps several repositories and labels, including names that need escaping', () => {
@@ -33,5 +35,42 @@ describe('view state in the URL', () => {
     expect(view.repos).toEqual(['acme/web', 'acme/api']);
     expect(view.labels).toEqual(['good first issue', '(no label)']);
     expect(parseView(serializeView(view))).toEqual(view);
+  });
+
+  it('keeps a custom date range instead of the period, in order', () => {
+    const view = parseView('?from=2026-10-31&to=2026-10-01&period=7');
+    expect(view.range).toEqual({ from: '2026-10-01', to: '2026-10-31' });
+    expect(serializeView(view)).toBe('?from=2026-10-01&to=2026-10-31');
+  });
+
+  it('ignores a range with a missing or impossible date', () => {
+    expect(parseView('?from=2026-10-01').range).toBeNull();
+    expect(parseView('?from=2026-02-30&to=2026-03-02').range).toBeNull();
+  });
+});
+
+describe('resolvePeriod', () => {
+  const now = new Date(2026, 10, 30, 12);
+
+  it('names a preset by its length', () => {
+    const { period, label } = resolvePeriod({ period: 7, range: null }, now);
+    expect(label).toBe('last 7 days');
+    expect(period.days).toBe(7);
+  });
+
+  it('names a custom range by its dates', () => {
+    const { period, label } = resolvePeriod(
+      { period: 30, range: { from: '2026-10-01', to: '2026-10-31' } },
+      now,
+    );
+    expect(period.days).toBe(31);
+    expect(label).toBe(
+      new Intl.DateTimeFormat(undefined, {
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric',
+      }).formatRange(period.start, period.end),
+    );
+    expect(label).toMatch(/Oct/);
   });
 });

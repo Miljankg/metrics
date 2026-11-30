@@ -3,7 +3,7 @@ import {
   type Filters,
   filterFacts,
   ignoredFilters,
-  lastNDays,
+  localDate,
   type ManifestMetric,
   type Period,
 } from '@metrics/core';
@@ -15,7 +15,7 @@ import { MetricHistory } from './MetricHistory.tsx';
 import { MetricTile } from './MetricTile.tsx';
 import { MultiSelect } from './MultiSelect.tsx';
 import { PeriodSelect } from './PeriodSelect.tsx';
-import { useViewState, type ViewState } from './view-state.ts';
+import { resolvePeriod, useViewState, type ViewState } from './view-state.ts';
 
 const HISTORY_ID = 'metric-history';
 
@@ -81,8 +81,11 @@ const DIMENSION_LABEL = { repo: 'repository', label: 'label' } as const;
 /** Filter row, tiles, and the history panel of the selected metric — all scoped by the same view. */
 function Dashboard({ data }: { data: SiteData }) {
   const [view, setView] = useViewState();
-  const period = useMemo(() => lastNDays(new Date(), view.period), [view.period]);
-  const periodLabel = `last ${view.period} days`;
+  const { period, label: periodLabel } = useMemo(
+    () => resolvePeriod({ period: view.period, range: view.range }, new Date()),
+    [view.period, view.range],
+  );
+  const { coverageStart } = data.manifest;
   const filters: Filters = { repos: view.repos, labels: view.labels };
   const filtered = filters.repos.length > 0 || filters.labels.length > 0;
 
@@ -98,7 +101,12 @@ function Dashboard({ data }: { data: SiteData }) {
         <legend className="sr-only">Filters</legend>
         <PeriodSelect
           days={view.period}
-          onChange={(days) => setView({ period: days, grain: null })}
+          range={view.range}
+          initialRange={{ from: localDate(period.start), to: localDate(period.end) }}
+          min={coverageStart ? localDate(new Date(coverageStart)) : undefined}
+          max={localDate(new Date())}
+          onPreset={(days) => setView({ period: days, range: null, grain: null })}
+          onRange={(range) => setView({ range, grain: null })}
         />
         <MultiSelect
           label="Repository"

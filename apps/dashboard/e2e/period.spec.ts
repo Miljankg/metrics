@@ -53,3 +53,30 @@ test('scopes tiles to the chosen period and compares with the previous one', asy
   await page.getByRole('button', { name: 'Last 90 days' }).click();
   await expect(tile).toContainText('No comparison: data starts');
 });
+
+// 007: a custom date range scopes the tile, compares with the same number of days before it, and is
+// kept in the URL.
+const localDay = (ago: number) => {
+  const d = new Date(Date.now() - ago * DAY);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+
+test('scopes tiles to a custom date range', async ({ page }) => {
+  await page.route('**/data/manifest.json', (route) => route.fulfill({ json: manifest }));
+  await page.route('**/data/facts/pickup_time.json', (route) => route.fulfill({ json: facts }));
+  // Days 12 to 5 ago (8 days) hold the 20 h item; the 8 days before hold nothing.
+  await page.goto(`./?from=${localDay(12)}&to=${localDay(5)}`);
+
+  const tile = page.getByRole('article', { name: 'Pickup time' });
+  await expect(page.getByRole('button', { name: 'Custom date range' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await expect(tile).toContainText(/20\s*h/);
+  await expect(tile).toContainText('No PRs in the previous 8 days');
+
+  // Widening the range to today brings in the 10 h item as well.
+  await page.getByLabel('To', { exact: true }).fill(localDay(0));
+  await expect(page).toHaveURL(new RegExp(`to=${localDay(0)}`));
+  await expect(tile).toContainText('based on 2 PRs');
+});
