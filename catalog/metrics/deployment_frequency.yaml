@@ -1,7 +1,8 @@
 id: deployment_frequency
 name: Deployment frequency
 description: >-
-  DORA deployment frequency: production deployments in the period. From GitHub releases: a
+  DORA deployment frequency: production deployments per week, averaged over the period. From
+  GitHub releases: a
   published, non-prerelease release on the main line (backports excluded); releases of one
   repository published within 15 minutes count as one deployment.
 itemNoun: deployments
@@ -10,7 +11,7 @@ fact: |
   select key as item_key, deployed_at as ts, 1 as value, repo,
          []::VARCHAR[] as labels, actor_id
   from deployment
-aggregate: count
+aggregate: per_week
 unit: count
 direction: higher_is_better
 grains: [day, week]

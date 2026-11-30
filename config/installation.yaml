@@ -8,6 +8,10 @@ sources:
       - withastro/astro
     # The first collection of a repository goes back this many days.
     initialSinceDays: 180
+    # Which release tags are deployments of the product (default: every release). vite's monorepo
+    # also releases create-vite and plugins, which don't ship vite itself.
+    releaseTags:
+      vitejs/vite: "^v[0-9]"
 # Metrics to show, in this order, by id from catalog/metrics/. Omit to show every catalog metric.
 metrics:
   # LinearB cycle time and its phases
