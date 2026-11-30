@@ -16,4 +16,11 @@ describe('aggregate', () => {
     expect(aggregate('mean', [1, 0, 0, 1])).toBe(0.5);
     expect(aggregate('mean', [])).toBeNull();
   });
+
+  it('turns counts into rates per day or per week of the span', () => {
+    expect(aggregate('per_day', [1, 1, 1, 1, 1, 1], 3)).toBe(2);
+    expect(aggregate('per_week', [1, 1, 1], 14)).toBe(1.5);
+    expect(aggregate('per_day', [], 7)).toBe(0);
+    expect(aggregate('per_day', [1], undefined)).toBeNull();
+  });
 });
