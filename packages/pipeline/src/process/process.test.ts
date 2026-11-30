@@ -31,10 +31,7 @@ describe('metric definitions are config, not code (US3)', () => {
   it('reports a broken fact query with the metric id and writes nothing', async () => {
     const ws = await workspace();
     const file = join(ws.metricsDir, 'pickup_time.yaml');
-    await writeFile(
-      file,
-      (await readFile(file, 'utf8')).replace('from pull_request p join', 'from nope p join'),
-    );
+    await writeFile(file, (await readFile(file, 'utf8')).replace('from pull_request', 'from nope'));
     await expect(ws.run()).rejects.toThrow(/Metric "pickup_time": fact query failed/);
     await expect(readFile(join(ws.root, 'out/manifest.json'), 'utf8')).rejects.toThrow();
   });

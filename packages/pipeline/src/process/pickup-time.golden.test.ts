@@ -25,7 +25,7 @@ describe('pickup_time golden test', () => {
         'median',
         facts.map((f) => f.value),
       ),
-    ).toBe(2);
+    ).toBe(3); // sorted [0, 1.5, 2, 3, 6, 456, 456]: 4th of 7
 
     const first = facts.find((f) => f.item_key === `github:${FIXTURE_REPO}#1`);
     expect(first).toEqual({

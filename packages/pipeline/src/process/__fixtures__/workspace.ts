@@ -8,14 +8,19 @@ import { FIXTURE_REPO } from '../../sources/github/__fixtures__/pull-requests.ts
 import { runProcess } from '../run.ts';
 
 /**
- * A temp installation for process tests: the project's real `pickup_time` definition copied into a
+ * A temp installation for process tests: the project's real catalog definitions (default `pickup_time`) copied into a
  * temp catalog, an installation file tracking the given repos, and an empty raw store.
  */
-export async function processWorkspace(repos: readonly string[] = [FIXTURE_REPO]) {
+export async function processWorkspace(
+  repos: readonly string[] = [FIXTURE_REPO],
+  catalogIds: readonly string[] = ['pickup_time'],
+) {
   const root = await mkdtemp(join(tmpdir(), 'metrics-process-'));
   const catalogDir = join(root, 'catalog');
   await mkdir(catalogDir);
-  await copyFile(join(CATALOG_DIR, 'pickup_time.yaml'), join(catalogDir, 'pickup_time.yaml'));
+  for (const id of catalogIds) {
+    await copyFile(join(CATALOG_DIR, `${id}.yaml`), join(catalogDir, `${id}.yaml`));
+  }
   const configFile = join(root, 'installation.yaml');
   await writeFile(
     configFile,
