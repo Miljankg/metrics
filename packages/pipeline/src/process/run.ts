@@ -3,7 +3,8 @@ import { type ConfigPaths, loadConfig } from '../config.ts';
 import { RawStore } from '../raw-store.ts';
 import { stateKey, type Watermark } from '../sources/github/collect.ts';
 import { mapPullRequest } from '../sources/github/map.ts';
-import type { PullRequestNode } from '../sources/github/query.ts';
+import type { PullRequestNode, ReleaseNode } from '../sources/github/query.ts';
+import { deriveDeployments } from '../sources/github/releases.ts';
 import { computeFacts } from './facts.ts';
 import { createModel, type ModelRows } from './model.ts';
 import { writeSiteData } from './write-site-data.ts';
@@ -29,11 +30,20 @@ export async function runProcess(options: ProcessOptions): Promise<Manifest> {
     throw new Error(`No raw data in ${options.dataDir}; run \`metrics collect\` first.`);
   }
 
-  const rows: ModelRows = { pull_request: [], review: [] };
+  const releases = (await store.readLatest<ReleaseNode>('github', 'releases')).filter((r) =>
+    repos.has(r.id.slice(0, r.id.length - r.payload.tagName.length - 1)),
+  );
+  const rows: ModelRows = {
+    pull_request: [],
+    review: [],
+    pr_comment: [],
+    deployment: deriveDeployments(releases),
+  };
   for (const record of records) {
-    const { pullRequest, reviews } = mapPullRequest(record);
+    const { pullRequest, reviews, comments } = mapPullRequest(record);
     rows.pull_request.push(pullRequest);
     rows.review.push(...reviews);
+    rows.pr_comment.push(...comments);
   }
   const connection = await createModel(rows);
 
@@ -61,7 +71,7 @@ export async function runProcess(options: ProcessOptions): Promise<Manifest> {
   });
   await writeSiteData(options.outDir, manifest, factsById);
   options.log?.(
-    `model: ${rows.pull_request.length} pull requests, ${rows.review.length} reviews → ${options.outDir}`,
+    `model: ${rows.pull_request.length} pull requests, ${rows.review.length} reviews, ${rows.pr_comment.length} comments, ${rows.deployment.length} deployments → ${options.outDir}`,
   );
   return manifest;
 }

@@ -2,13 +2,15 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { type DuckDBConnection, DuckDBInstance } from '@duckdb/node-api';
-import type { PullRequestRow, ReviewRow } from '../sources/github/map.ts';
+import type { PrCommentRow, PullRequestRow, ReviewRow } from '../sources/github/map.ts';
+import type { DeploymentRow } from '../sources/github/releases.ts';
 
 // The generic model as in-memory DuckDB tables, rebuilt from raw on every run (constitution IV).
 // Column types are explicit so a mapper bug fails here instead of producing odd facts later.
+// Contract: specs/006-pr-metrics/data-model.md
 
 const TABLES = {
-  pull_request: {
+  pull_request_base: {
     key: 'VARCHAR',
     source: 'VARCHAR',
     source_id: 'VARCHAR',
@@ -25,6 +27,14 @@ const TABLES = {
     merged_at: 'TIMESTAMPTZ',
     closed_at: 'TIMESTAMPTZ',
     updated_at: 'TIMESTAMPTZ',
+    title: 'VARCHAR',
+    base_ref: 'VARCHAR',
+    base_is_default: 'BOOLEAN',
+    first_commit_at: 'TIMESTAMPTZ',
+    commit_count: 'INTEGER',
+    additions: 'INTEGER',
+    deletions: 'INTEGER',
+    changed_files: 'INTEGER',
   },
   review: {
     key: 'VARCHAR',
@@ -34,13 +44,94 @@ const TABLES = {
     reviewer_is_bot: 'BOOLEAN',
     state: 'VARCHAR',
     submitted_at: 'TIMESTAMPTZ',
+    comments_count: 'INTEGER',
+  },
+  pr_comment: {
+    key: 'VARCHAR',
+    pull_request_key: 'VARCHAR',
+    author_id: 'VARCHAR',
+    author_login: 'VARCHAR',
+    author_is_bot: 'BOOLEAN',
+    created_at: 'TIMESTAMPTZ',
+  },
+  deployment: {
+    key: 'VARCHAR',
+    source: 'VARCHAR',
+    repo: 'VARCHAR',
+    environment: 'VARCHAR',
+    deployed_at: 'TIMESTAMPTZ',
+    tags: 'VARCHAR[]',
+    actor_id: 'VARCHAR',
   },
 } as const;
+
+/**
+ * `pull_request` = the mapped columns plus three derived from the other entities, so every
+ * definition uses the same rules:
+ * - first_review_activity_at: first review (any state) or conversation comment by someone who is
+ *   neither the PR author nor a bot (LinearB: review starts).
+ * - deployment_key / deployed_at: first production deployment of the repo at or after the merge,
+ *   for PRs merged into the default branch (LinearB: released; DORA: deployed in production).
+ * - is_revert: a merged PR whose title starts with "revert" (GitHub's revert button, conventional
+ *   `revert:` or hand-written "Revert …").
+ * - reverts_pull_request_key: the PR a revert undoes, when it can be told: the latest earlier merged
+ *   PR of the repo whose title matches `Revert "<title>"`, else the PR `#number` in the title.
+ */
+const DERIVE_PULL_REQUEST = `
+create table pull_request as
+with activity as (
+  select a.pull_request_key, min(a.at) as first_review_activity_at
+  from (
+    select pull_request_key, submitted_at as at, reviewer_id as who, reviewer_is_bot as bot from review
+    union all
+    select pull_request_key, created_at, author_id, author_is_bot from pr_comment
+  ) a
+  join pull_request_base p on p.key = a.pull_request_key
+  where not a.bot and a.who <> p.author_id
+  group by a.pull_request_key
+),
+shipped as (
+  select p.key, d.key as deployment_key, d.deployed_at
+  from (select * from pull_request_base where merged_at is not null and base_is_default) p
+  asof join deployment d on p.repo = d.repo and p.merged_at <= d.deployed_at
+),
+reverts as (
+  select key, reverts_pull_request_key from (
+    select r.key, o.key as reverts_pull_request_key,
+           row_number() over (
+             partition by r.key
+             order by (r.title = 'Revert "' || o.title || '"') desc, o.merged_at desc
+           ) as n
+    from pull_request_base r
+    join pull_request_base o
+      on o.repo = r.repo and o.key <> r.key and o.merged_at < r.merged_at
+     and (r.title = 'Revert "' || o.title || '"'
+          or o.number = try_cast(regexp_extract(r.title, '#([0-9]+)', 1) as integer))
+    where r.merged_at is not null and lower(r.title) like 'revert%'
+  ) where n = 1
+)
+select p.*, a.first_review_activity_at, s.deployment_key, s.deployed_at,
+       p.merged_at is not null and coalesce(lower(p.title) like 'revert%', false) as is_revert,
+       rv.reverts_pull_request_key
+from pull_request_base p
+left join activity a on a.pull_request_key = p.key
+left join shipped s on s.key = p.key
+left join reverts rv on rv.key = p.key;
+drop table pull_request_base;`;
 
 export interface ModelRows {
   pull_request: PullRequestRow[];
   review: ReviewRow[];
+  pr_comment: PrCommentRow[];
+  deployment: DeploymentRow[];
 }
+
+const SOURCE_OF: Record<keyof typeof TABLES, keyof ModelRows> = {
+  pull_request_base: 'pull_request',
+  review: 'review',
+  pr_comment: 'pr_comment',
+  deployment: 'deployment',
+};
 
 export async function createModel(rows: ModelRows): Promise<DuckDBConnection> {
   const instance = await DuckDBInstance.create(':memory:');
@@ -50,7 +141,9 @@ export async function createModel(rows: ModelRows): Promise<DuckDBConnection> {
   try {
     for (const [table, columns] of Object.entries(TABLES)) {
       const file = join(dir, `${table}.ndjson`);
-      const data = rows[table as keyof ModelRows].map((row) => JSON.stringify(row)).join('\n');
+      const data = rows[SOURCE_OF[table as keyof typeof TABLES]]
+        .map((row) => JSON.stringify(row))
+        .join('\n');
       await writeFile(file, data);
       const columnSpec = Object.entries(columns)
         .map(([name, type]) => `'${name}': '${type}'`)
@@ -60,6 +153,7 @@ export async function createModel(rows: ModelRows): Promise<DuckDBConnection> {
         `CREATE TABLE ${table} AS SELECT * FROM read_json('${path}', format = 'newline_delimited', columns = {${columnSpec}})`,
       );
     }
+    await connection.run(DERIVE_PULL_REQUEST);
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
