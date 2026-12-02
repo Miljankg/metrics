@@ -68,7 +68,7 @@ async function readValidated<T>(file: string, schema: ZodType<T>): Promise<T> {
 }
 
 /** Every definition in the catalog, sorted by file name. */
-async function loadCatalog(catalogDir: string): Promise<MetricDefinition[]> {
+export async function loadCatalog(catalogDir: string): Promise<MetricDefinition[]> {
   const files = (await readdir(catalogDir)).filter((f) => f.endsWith('.yaml')).sort();
   const metrics: MetricDefinition[] = [];
   for (const name of files) {

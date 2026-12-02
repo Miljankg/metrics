@@ -1,15 +1,18 @@
 #!/usr/bin/env node
-// `metrics collect` → raw records; `metrics process` → site data. Contract: specs/001-first-number/contracts/cli.md
 
+// `metrics collect` → raw records; `metrics process` → site data; `metrics docs` → metric reference. Contract: specs/001-first-number/contracts/cli.md
+
+import { writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
-import { CATALOG_DIR, INSTALLATION_FILE, loadConfig, REPO_ROOT } from './config.ts';
+import { CATALOG_DIR, INSTALLATION_FILE, loadCatalog, loadConfig, REPO_ROOT } from './config.ts';
+import { METRIC_REFERENCE_FILE, renderMetricReference } from './docs/metric-reference.ts';
 import { runProcess } from './process/run.ts';
 import { RawStore } from './raw-store.ts';
 import { GithubClient } from './sources/github/client.ts';
 import { collectGithub } from './sources/github/collect.ts';
 
-export const COMMANDS = ['collect', 'process'] as const;
+export const COMMANDS = ['collect', 'process', 'docs'] as const;
 export type Command = (typeof COMMANDS)[number];
 
 export function parseCommand(argv: readonly string[]): Command | null {
@@ -37,6 +40,13 @@ async function main(argv: string[]): Promise<void> {
   const paths = { configFile, catalogDir: CATALOG_DIR };
   const dataDir = values['data-dir'] ? userPath(values['data-dir']) : resolve(REPO_ROOT, '.data');
   const log = (line: string) => console.log(line);
+
+  if (command === 'docs') {
+    const file = resolve(REPO_ROOT, METRIC_REFERENCE_FILE);
+    await writeFile(file, renderMetricReference(await loadCatalog(CATALOG_DIR)));
+    log(`wrote ${METRIC_REFERENCE_FILE}`);
+    return;
+  }
 
   if (command === 'collect') {
     const token = process.env.GITHUB_TOKEN;
