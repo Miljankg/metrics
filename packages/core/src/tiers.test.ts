@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { tierIndex } from './tiers.ts';
+import { formatAmount, scaleRanges, tierIndex } from './tiers.ts';
 
 const tiers = {
   levels: [{ label: 'A', threshold: 1 }, { label: 'B', threshold: 4 }, { label: 'C' }],
@@ -30,5 +30,54 @@ describe('tierIndex', () => {
     expect(tierIndex(tiers, 'lower_is_better', Number.NaN)).toBeNull();
     expect(tierIndex(tiers, 'lower_is_better', Number.POSITIVE_INFINITY)).toBeNull();
     expect(tierIndex(tiers, 'neutral', 1)).toBeNull();
+  });
+});
+
+describe('scaleRanges', () => {
+  it('words each level of a lower-is-better scale', () => {
+    const ranges = scaleRanges({
+      tiers: {
+        reference: { framework: 'LinearB', name: 'x', url: 'https://example.com' },
+        levels: [
+          { label: 'Elite', threshold: 0.9 },
+          { label: 'Good', threshold: 5 },
+          { label: 'Slow' },
+        ],
+      },
+      direction: 'lower_is_better',
+      unit: 'hours',
+      aggregate: 'median',
+    });
+    expect(ranges).toEqual([
+      { label: 'Elite', range: 'under 54 min' },
+      { label: 'Good', range: 'under 5 h' },
+      { label: 'Slow', range: '5 h or more' },
+    ]);
+  });
+
+  it('words a higher-is-better rate and returns null without a scale', () => {
+    const metric = {
+      direction: 'higher_is_better' as const,
+      unit: 'count' as const,
+      aggregate: 'per_week' as const,
+    };
+    expect(
+      scaleRanges({
+        ...metric,
+        tiers: {
+          reference: { framework: 'DORA', name: 'x', url: 'https://example.com' },
+          levels: [{ label: 'High', threshold: 1 }, { label: 'Low' }],
+        },
+      }),
+    ).toEqual([
+      { label: 'High', range: '1 per week or more' },
+      { label: 'Low', range: 'under 1 per week' },
+    ]);
+    expect(scaleRanges(metric)).toBeNull();
+  });
+
+  it('formats amounts as thresholds are written', () => {
+    expect(formatAmount(0.17, { unit: 'ratio', aggregate: 'mean' })).toBe('17%');
+    expect(formatAmount(100, { unit: 'lines', aggregate: 'median' })).toBe('100 lines');
   });
 });

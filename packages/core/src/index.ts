@@ -46,4 +46,4 @@ export {
 } from './period.ts';
 export { bucketStart, type SeriesPoint, series, type TimeGrain } from './series.ts';
 export { mean, median, percentile } from './stats.ts';
-export { tierIndex } from './tiers.ts';
+export { formatAmount, type ScaleRange, scaleRanges, tierIndex } from './tiers.ts';
