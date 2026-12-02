@@ -24,6 +24,11 @@ export default function Home() {
       external: true,
     },
     {
+      title: 'User guide',
+      description: 'Read the dashboard, run the installation, and add or change metrics.',
+      href: '/docs/guide/',
+    },
+    {
       title: 'Architecture',
       description: 'How data flows from GitHub to the dashboard, and the metric model.',
       href: '/docs/architecture/',
