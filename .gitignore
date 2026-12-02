@@ -14,3 +14,5 @@ test-results/
 # local pipeline output (real data lives on the metrics-data branch)
 .data/
 apps/dashboard/public/data/
+# docs-refresh agent report (becomes the pull request body)
+.docs-refresh/
