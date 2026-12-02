@@ -5,10 +5,11 @@ import { formatValue, type ManifestMetric, type SeriesPoint, type TimeGrain } fr
 
 const dayFormat = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' });
 
-const AGGREGATE_LABEL: Record<ManifestMetric['aggregate'], string> = {
+export const AGGREGATE_LABEL: Record<ManifestMetric['aggregate'], string> = {
   count: 'Total',
   median: 'Median',
   mean: 'Average',
+  p75: 'P75',
   per_day: 'Per day',
   per_week: 'Per week',
 };
