@@ -22,3 +22,15 @@ references:
   - framework: LinearB
     name: Coding time
     url: https://linearb.helpdocs.io/article/8r4q5ipyzn-coding-time-metric
+# LinearB 2026 bands at P75: < 54 min, 54 min-4 h, 5-23 h, > 23 h.
+tiers:
+  aggregate: p75
+  reference:
+    framework: LinearB
+    name: 2026 Software Engineering Benchmarks
+    url: https://linearb.io/library/engineering-benchmarks-and-research
+  levels:
+    - { label: Elite, threshold: 0.9 }
+    - { label: Good, threshold: 5 }
+    - { label: Fair, threshold: 23 }
+    - { label: Needs improvement }

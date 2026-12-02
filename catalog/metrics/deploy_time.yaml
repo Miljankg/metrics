@@ -24,3 +24,15 @@ references:
   - framework: LinearB
     name: Deploy time
     url: https://linearb.helpdocs.io/article/1s38stsugw-glossary-metrics
+# LinearB 2026 bands at P75: < 16 h, 16-106 h, 107-277 h, > 277 h.
+tiers:
+  aggregate: p75
+  reference:
+    framework: LinearB
+    name: 2026 Software Engineering Benchmarks
+    url: https://linearb.io/library/engineering-benchmarks-and-research
+  levels:
+    - { label: Elite, threshold: 16 }
+    - { label: Good, threshold: 107 }
+    - { label: Fair, threshold: 277 }
+    - { label: Needs improvement }

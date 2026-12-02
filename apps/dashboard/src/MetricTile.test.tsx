@@ -113,4 +113,34 @@ describe('MetricTile references', () => {
     );
     expect(screen.getByRole('link', { name: 'DORA: Change lead time' })).toBeInTheDocument();
   });
+
+  it('shows the benchmark tier the period falls in and the whole scale in the definition', () => {
+    const tiered: ManifestMetric = {
+      ...metric,
+      tiers: {
+        aggregate: 'p75',
+        reference: { framework: 'LinearB', name: '2026 Benchmarks', url: 'https://example.com/lb' },
+        levels: [
+          { label: 'Elite', threshold: 1 },
+          { label: 'Good', threshold: 5 },
+          { label: 'Fair', threshold: 16 },
+          { label: 'Needs improvement' },
+        ],
+      },
+    };
+    const facts = [2, 4, 30].map((v, i) => fact(`2026-11-2${i}T10:00:00Z`, v));
+    render(
+      <MetricTile metric={tiered} facts={facts} period={lastNDays(now, 30)} periodLabel="30 d" />,
+    );
+    const tile = screen.getByRole('article', { name: 'Pickup time' });
+    // Median 4 h would be Good; the scale is rated on P75 (17 h): Needs improvement.
+    expect(tile).toHaveTextContent('Needs improvement, level 4 of 4LinearB · P75 17 h');
+    expect(tile).toHaveTextContent(
+      'Tiers (LinearB 2026 Benchmarks, rated on P75): Elite under 1 h · Good under 5 h',
+    );
+    expect(screen.getByRole('link', { name: 'Source' })).toHaveAttribute(
+      'href',
+      'https://example.com/lb',
+    );
+  });
 });

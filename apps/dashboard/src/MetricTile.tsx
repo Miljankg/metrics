@@ -10,6 +10,13 @@ import {
 import { useId } from 'react';
 import { describeComparison, partialNote, valuesIn } from './comparison.ts';
 import { aggregateLabel } from './history.ts';
+import { describeScale, describeTier, scaleSource, type TierTone } from './tier.ts';
+
+const TONE_FILL: Record<TierTone, string> = {
+  good: 'bg-status-good',
+  warn: 'bg-status-warn',
+  critical: 'bg-status-critical',
+};
 
 const VERDICT_COLOR: Record<Verdict, string> = {
   better: 'text-good',
@@ -62,6 +69,8 @@ export function MetricTile({
   const comparison = partial ? null : describeComparison(metric, facts, period, coverageStart);
   const result = aggregate(metric.aggregate, values, periodDays(period));
   const shown = formatValue(result, metric.unit);
+  const tier = describeTier(metric, values, periodDays(period));
+  const scale = describeScale(metric);
 
   return (
     <article
@@ -80,6 +89,29 @@ export function MetricTile({
         </span>
         {shown.unit && <span className="text-[13px] font-medium text-ink-2">{shown.unit}</span>}
       </p>
+      {tier && (
+        <p className="m-0 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px]">
+          <span aria-hidden="true" className="flex gap-0.5">
+            {Array.from({ length: tier.count }, (_, i) => (
+              <span
+                // biome-ignore lint/suspicious/noArrayIndexKey: fixed positions on a scale
+                key={i}
+                className={`h-1.5 w-3.5 rounded-full ${
+                  i === tier.index ? TONE_FILL[tier.tone] : 'bg-black/10 dark:bg-white/15'
+                }`}
+              />
+            ))}
+          </span>
+          <span className="font-medium text-ink">{tier.label}</span>
+          <span className="sr-only">
+            , level {tier.index + 1} of {tier.count}
+          </span>
+          <span className="whitespace-nowrap text-muted">
+            {tier.framework}
+            {tier.basis && ` · ${tier.basis}`}
+          </span>
+        </p>
+      )}
       <p className="m-0 text-[12.5px] text-muted">
         {aggregateLabel(metric)} · {periodLabel} ·{' '}
         {values.length === 0
@@ -105,6 +137,19 @@ export function MetricTile({
       <details className="text-[12.5px] text-muted">
         <summary className="cursor-pointer text-ink-2">Definition</summary>
         <p className="m-0 mt-1">{metric.description}</p>
+        {scale && metric.tiers && (
+          <p className="m-0 mt-1">
+            Tiers ({scaleSource(metric)}): {scale}.{' '}
+            <a
+              href={metric.tiers.reference.url}
+              target="_blank"
+              rel="noreferrer"
+              className="underline decoration-black/20 underline-offset-2 hover:text-ink-2 dark:decoration-white/25"
+            >
+              Source
+            </a>
+          </p>
+        )}
       </details>
       {metric.references && (
         <p className="m-0 flex flex-wrap gap-x-2 text-[12px] text-muted">

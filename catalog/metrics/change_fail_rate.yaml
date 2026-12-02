@@ -28,3 +28,15 @@ references:
   - framework: DORA
     name: Change fail rate
     url: https://dora.dev/guides/dora-metrics/
+# LinearB 2026 bands (one band for every percentile): < 1%, 1-4%, 5-17%, > 17%.
+# DORA's 2024 levels are clusters, not an ordered scale (high 20% > medium 10%).
+tiers:
+  reference:
+    framework: LinearB
+    name: 2026 Software Engineering Benchmarks
+    url: https://linearb.io/library/engineering-benchmarks-and-research
+  levels:
+    - { label: Elite, threshold: 0.01 }
+    - { label: Good, threshold: 0.05 }
+    - { label: Fair, threshold: 0.17 }
+    - { label: Needs improvement }

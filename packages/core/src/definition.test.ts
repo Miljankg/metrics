@@ -35,9 +35,67 @@ describe('metricDefinitionSchema', () => {
     expect(metricDefinitionSchema.safeParse({ ...valid, id: 'Pickup-Time' }).success).toBe(false);
   });
 
-  it('accepts optional ordered tiers', () => {
-    const tiers = [{ label: 'Elite', threshold: 1 }, { label: 'Needs focus' }];
-    expect(metricDefinitionSchema.parse({ ...valid, tiers }).tiers).toEqual(tiers);
+  describe('tiers', () => {
+    const reference = {
+      framework: 'LinearB',
+      name: 'Cycle time',
+      url: 'https://linearb.io/benchmarks',
+    };
+    const lower = {
+      reference,
+      aggregate: 'p75',
+      levels: [
+        { label: 'Elite', threshold: 1 },
+        { label: 'Good', threshold: 4 },
+        { label: 'Fair' },
+      ],
+    };
+    const parse = (tiers: unknown, direction = 'lower_is_better') =>
+      metricDefinitionSchema.safeParse({ ...valid, direction, tiers });
+    const message = (r: ReturnType<typeof parse>) =>
+      r.success ? '' : r.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('\n');
+
+    it('accepts a valid tiers block', () => {
+      expect(parse(lower).success).toBe(true);
+      const higher = {
+        reference,
+        levels: [{ label: 'A', threshold: 5 }, { label: 'B', threshold: 2 }, { label: 'C' }],
+      };
+      expect(parse(higher, 'higher_is_better').success).toBe(true);
+    });
+
+    it('rejects tiers on a neutral metric', () => {
+      const r = parse(lower, 'neutral');
+      expect(r.success).toBe(false);
+      expect(message(r)).toContain('tiers:');
+    });
+
+    it('rejects a missing threshold before the last level', () => {
+      const r = parse({ ...lower, levels: [{ label: 'A' }, { label: 'B' }, { label: 'C' }] });
+      expect(message(r)).toContain('tiers.levels.0.threshold');
+    });
+
+    it('rejects a threshold on the last level', () => {
+      const r = parse({
+        ...lower,
+        levels: [
+          { label: 'A', threshold: 1 },
+          { label: 'B', threshold: 2 },
+        ],
+      });
+      expect(message(r)).toContain('tiers.levels.1.threshold');
+    });
+
+    it('rejects thresholds that are not strictly increasing for lower_is_better', () => {
+      const levels = [{ label: 'A', threshold: 4 }, { label: 'B', threshold: 4 }, { label: 'C' }];
+      expect(message(parse({ ...lower, levels }))).toContain('increasing');
+    });
+
+    it('rejects thresholds that are not strictly decreasing for higher_is_better', () => {
+      const levels = [{ label: 'A', threshold: 1 }, { label: 'B', threshold: 4 }, { label: 'C' }];
+      const r = parse({ ...lower, levels }, 'higher_is_better');
+      expect(message(r)).toContain('decreasing');
+    });
   });
 });
 

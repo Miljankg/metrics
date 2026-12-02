@@ -25,3 +25,15 @@ references:
   - framework: LinearB
     name: Pickup time
     url: https://linearb.helpdocs.io/article/v2ikos8lvw-pickup-time-metric
+# LinearB 2026 bands at P75: < 1 h, 1-4 h, 5-16 h, > 16 h.
+tiers:
+  aggregate: p75
+  reference:
+    framework: LinearB
+    name: 2026 Software Engineering Benchmarks
+    url: https://linearb.io/library/engineering-benchmarks-and-research
+  levels:
+    - { label: Elite, threshold: 1 }
+    - { label: Good, threshold: 5 }
+    - { label: Fair, threshold: 16 }
+    - { label: Needs improvement }

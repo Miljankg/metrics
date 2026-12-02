@@ -12,6 +12,10 @@
   --color-accent: #2a78d6;
   --color-good: #006300;
   --color-bad: #c22f2f;
+  /* Status steps for tiers (dataviz status palette): the same in both modes, always with a label. */
+  --color-status-good: #0ca30c;
+  --color-status-warn: #fab219;
+  --color-status-critical: #d03b3b;
 }
 
 @media (prefers-color-scheme: dark) {

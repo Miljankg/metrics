@@ -1,5 +1,5 @@
 import type { Aggregate } from './definition.ts';
-import { mean, median } from './stats.ts';
+import { mean, median, percentile } from './stats.ts';
 
 /**
  * Reduces the values of the facts in a span of time to the metric's headline number.
@@ -17,6 +17,8 @@ export function aggregate(
       return median(values);
     case 'mean':
       return mean(values);
+    case 'p75':
+      return percentile(values, 0.75);
     case 'per_day':
     case 'per_week': {
       if (!spanDays || spanDays <= 0) return null;

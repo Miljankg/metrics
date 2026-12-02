@@ -26,3 +26,15 @@ references:
   - framework: DORA
     name: Change lead time
     url: https://dora.dev/guides/dora-metrics/
+# LinearB 2026 bands at P75: < 25 h, 25-72 h, 73-161 h, > 161 h.
+tiers:
+  aggregate: p75
+  reference:
+    framework: LinearB
+    name: 2026 Software Engineering Benchmarks
+    url: https://linearb.io/library/engineering-benchmarks-and-research
+  levels:
+    - { label: Elite, threshold: 25 }
+    - { label: Good, threshold: 73 }
+    - { label: Fair, threshold: 161 }
+    - { label: Needs improvement }

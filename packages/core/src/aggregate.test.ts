@@ -7,6 +7,11 @@ describe('aggregate', () => {
     expect(aggregate('count', [])).toBe(0);
   });
 
+  it('takes the 75th percentile', () => {
+    expect(aggregate('p75', [1, 2, 3, 4])).toBe(3.25);
+    expect(aggregate('p75', [])).toBeNull();
+  });
+
   it('takes the median, and has no median for no items', () => {
     expect(aggregate('median', [5, 1, 3, 100])).toBe(4);
     expect(aggregate('median', [])).toBeNull();

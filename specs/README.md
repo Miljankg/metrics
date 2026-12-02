@@ -12,3 +12,4 @@ spec (what and why), and later the plan (how) and tasks. Specs are reviewed befo
 | [005-filters](005-filters/spec.md)                     | M5 — repository and label filters, kept in the URL             | Done                                          |
 | [006-pr-metrics](006-pr-metrics/spec.md)               | M6 — LinearB and DORA PR metrics from GitHub PRs and releases  | Done                                          |
 | [007-date-range](007-date-range/spec.md)               | M4 follow-up — custom date range next to the period presets    | Done                                          |
+| [008-tiers](008-tiers/spec.md)                         | M8 — LinearB and DORA benchmark tiers on tiles, P75 aggregate  | Done                                          |

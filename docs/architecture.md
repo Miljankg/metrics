@@ -86,7 +86,14 @@ unit: hours # count | percent | hours | minutes | lines | per_day
 direction: lower_is_better # higher_is_better | lower_is_better | neutral
 grains: [day, week, item]
 dimensions: [repo, label]
-tiers: [] # optional ordered scale, best first: [{label, threshold}] — from M7
+tiers: # optional benchmark scale (ADR-0015)
+  aggregate: p75 # statistic it rates; default: the metric's aggregate
+  reference: { framework: LinearB, name: 2026 Software Engineering Benchmarks, url: … }
+  levels: # best first; every level but the last has a threshold
+    - { label: Elite, threshold: 1 }
+    - { label: Good, threshold: 5 }
+    - { label: Fair, threshold: 16 }
+    - { label: Needs improvement }
 ```
 The schema (in `packages/core`) is the documentation: if it validates, the dashboard can show it.
 
@@ -172,13 +179,13 @@ the product (0012), deployments and failures from GitHub releases and reverts (0
 
 ## 9. Glossary
 
-| Term              | Meaning                                                                          |
-| ----------------- | -------------------------------------------------------------------------------- |
-| Source adapter    | Collector + mapper for one external system                                       |
-| Raw record        | One fetched API object, stored as-is with `source`, `stream`, `id`, `fetched_at` |
-| Generic model     | Source-agnostic entities the metric definitions read                             |
-| Metric definition | Config entity declaring how a metric is computed and shown                       |
-| Metric fact       | One row per item for one metric, before period aggregation                       |
-| Watermark         | Per-stream cursor marking what has been collected                                |
-| Grain             | Chart x-axis unit: day, week, or item                                            |
-| Tier              | One step of an optional ordered scale (e.g. Elite/Good/Fair/Needs focus)         |
+| Term              | Meaning                                                                                   |
+| ----------------- | ----------------------------------------------------------------------------------------- |
+| Source adapter    | Collector + mapper for one external system                                                |
+| Raw record        | One fetched API object, stored as-is with `source`, `stream`, `id`, `fetched_at`          |
+| Generic model     | Source-agnostic entities the metric definitions read                                      |
+| Metric definition | Config entity declaring how a metric is computed and shown                                |
+| Metric fact       | One row per item for one metric, before period aggregation                                |
+| Watermark         | Per-stream cursor marking what has been collected                                         |
+| Grain             | Chart x-axis unit: day, week, or item                                                     |
+| Tier              | One level of a published benchmark scale (e.g. LinearB Elite/Good/Fair/Needs improvement) |
