@@ -51,6 +51,15 @@ export class GithubClient {
     first: number,
   ): Promise<WithRepository<T>> {
     const [owner, name] = repo.split('/');
+    const data = await this.graphql<T>(query, { owner, name, first, after }, repo);
+    if (!data.repository) {
+      throw new Error(`Repository ${repo} not found or not readable with this token`);
+    }
+    return data as WithRepository<T>;
+  }
+
+  /** One GraphQL request; `subject` (a repository, an organization) names it in errors. */
+  async graphql<T>(query: string, variables: Record<string, unknown>, subject: string): Promise<T> {
     const request = () =>
       this.fetchImpl(this.endpoint, {
         method: 'POST',
@@ -59,7 +68,7 @@ export class GithubClient {
           'content-type': 'application/json',
           'user-agent': 'metrics-collector',
         },
-        body: JSON.stringify({ query, variables: { owner, name, first, after } }),
+        body: JSON.stringify({ query, variables }),
       });
     let response = await request();
     for (const delay of RETRY_DELAYS_MS) {
@@ -70,17 +79,15 @@ export class GithubClient {
     if (!response.ok) {
       // Gateway errors come with a full HTML page; keep the message short.
       const text = (await response.text()).slice(0, 200);
-      throw new Error(`GitHub API ${response.status} for ${repo}: ${text}`);
+      throw new Error(`GitHub API ${response.status} for ${subject}: ${text}`);
     }
     const body = (await response.json()) as { data?: T; errors?: { message: string }[] };
     if (body.errors?.length) {
       throw new Error(
-        `GitHub GraphQL error for ${repo}: ${body.errors.map((e) => e.message).join('; ')}`,
+        `GitHub GraphQL error for ${subject}: ${body.errors.map((e) => e.message).join('; ')}`,
       );
     }
-    if (!body.data?.repository) {
-      throw new Error(`Repository ${repo} not found or not readable with this token`);
-    }
-    return body.data as WithRepository<T>;
+    if (!body.data) throw new Error(`GitHub GraphQL returned no data for ${subject}`);
+    return body.data;
   }
 }

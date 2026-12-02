@@ -1,7 +1,7 @@
 # Installation config reference
 
-`config/installation.yaml` says what this installation tracks: which repositories, how far back, and
-which metrics to show. It is the only file that names a repository. Everything else (the catalog,
+`config/installation.yaml` says what this installation tracks: which repositories, how far back,
+which metrics to show, and where teams come from. It is the only file that names a repository. Everything else (the catalog,
 code, workflows) is the product and stays the same for every installation.
 
 ## Example
@@ -19,6 +19,9 @@ metrics:
   - cycle_time
   - pickup_time
   - deployment_frequency
+teams:
+  from: file
+  file: teams.yaml
 ```
 
 ## Fields
@@ -29,6 +32,25 @@ metrics:
 | `sources.github.initialSinceDays` | positive integer        | yes      | Days of history the first collection of a repository fetches; `metrics collect --since` overrides it                                  |
 | `sources.github.releaseTags`      | map: repository → regex | no       | Only releases whose tag matches count as deployments; each key must be a tracked repository and each value a valid regular expression |
 | `metrics`                         | list of metric IDs      | no       | Which [metrics](metrics.md) to show, in this order within their group; no duplicates. Omit to show all                                |
+| `teams.from`                      | `github` or `file`      | no       | Where team membership comes from; omit for no **Team** filter                                                                         |
+| `teams.org`                       | organization login      | `github` | The organization whose teams to read                                                                                                  |
+| `teams.only`                      | list of team names      | no       | `github` only: these teams (name or slug); every visible team when omitted                                                            |
+| `teams.file`                      | path                    | `file`   | The team file, relative to the installation file                                                                                      |
+
+## Team file
+
+With `teams.from: file`, the team file maps each team name to its members' GitHub logins. Logins match
+pull request authors case-insensitively; a login may appear in several teams.
+
+```yaml
+Frontend:
+  - alice
+  - bob
+Platform:
+  - carol
+```
+
+The schema is `teamFileSchema` in `packages/pipeline/src/config.ts`.
 
 ## Validation
 
@@ -45,6 +67,7 @@ The schema is `installationSchema` in `packages/pipeline/src/config.ts`.
 | Setting                            | Where                                                                   |
 | ---------------------------------- | ----------------------------------------------------------------------- |
 | A token for private repositories   | Repository secret `METRICS_GITHUB_TOKEN`                                |
+| A token for organization teams     | Repository secret `METRICS_TEAMS_TOKEN`                                 |
 | Collection schedule                | `.github/workflows/collect.yml` (05:17 and 17:17 UTC)                   |
 | Metric definitions and tier scales | `catalog/metrics/<id>.yaml` ([Metric definition](metric-definition.md)) |
 
@@ -52,4 +75,5 @@ The schema is `installationSchema` in `packages/pipeline/src/config.ts`.
 
 - [Track repositories](../how-to/track-repositories.md)
 - [Choose metrics](../how-to/choose-metrics.md)
+- [Set up teams](../how-to/set-up-teams.md)
 - [ADR-0012](../../adr/0012-installation-config-separate-from-product.md): why the config is separate.

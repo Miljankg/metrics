@@ -1,0 +1,55 @@
+# Teams for the team filter (`teams: { from: file }` in installation.yaml): team name → GitHub logins.
+# Logins match pull request authors case-insensitively. Each collection records this membership when
+# it changes, so moving someone to another team keeps their earlier pull requests with the old team.
+#
+# This installation tracks public projects it is not a member of, so GitHub won't show it their
+# organization teams; these are the teams the projects publish:
+# - Vite: https://github.com/vitejs/vite/blob/main/docs/_data/team.js (core)
+# - Astro: https://github.com/withastro/.github/blob/main/MEMBERS.md (steward and core; maintainers)
+
+Vite core:
+  - yyx990803
+  - sapphi-red
+  - patak-cat
+  - antfu
+  - bluwy
+  - ArnaudBarre
+  - sheremet-va
+  - hi-ogawa
+  - btea
+
+Astro core:
+  - matthewp
+  - alexanderniebuhr
+  - ArmandPhilippot
+  - delucis
+  - ematipico
+  - Princesseuh
+  - florian-lefebvre
+  - FredKSchott
+  - HiDeoo
+  - Fryuni
+  - ascorbic
+  - TheOtterlord
+  - sarah11918
+  - yanthomasdev
+
+Astro maintainers:
+  - adamchal
+  - Adammatthiesen
+  - jsparkdev
+  - jp-knj
+  - kevinzunigacuellar
+  - louisescher
+  - MarcusOtter
+  - mandar1jn
+  - martrapp
+  - mingjunlu
+  - Moustaphadev
+  - ocavue
+  - oliverspeir
+  - dreyfus92
+  - rururux
+  - morinokami
+  - thomasbnt
+  - liruifengv

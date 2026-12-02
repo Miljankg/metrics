@@ -125,3 +125,44 @@ test('"No label" matches only pull requests without labels', async ({ page }) =>
   await expect(page.getByRole('article', { name: 'Pickup time' })).toContainText('based on 1 PRs');
   await expect(page.getByRole('button', { name: /^PR label:/ })).toHaveText('PR label: No label');
 });
+
+// M10: the team filter narrows pull request tiles to the authors' teams and survives a reload.
+test('filters tiles by team and keeps the team in the URL', async ({ page }) => {
+  const teams = [['Web'], ['Web', 'Platform'], [], ['Platform']];
+  const withTeams = (value: (i: (typeof items)[number]) => number) =>
+    items.map((i, n) => ({ ...fact(i, value(i)), teams: teams[n] }));
+  const teamManifest = {
+    ...manifest,
+    teams: ['Platform', 'Web'],
+    metrics: [
+      { ...manifest.metrics[0], dimensions: ['repo', 'pr_label', 'team'] },
+      manifest.metrics[1],
+    ],
+  };
+  await page.route('**/data/manifest.json', (route) => route.fulfill({ json: teamManifest }));
+  await page.route('**/data/facts/pickup_time.json', (route) =>
+    route.fulfill({ json: withTeams((i) => i.hours) }),
+  );
+  await page.route('**/data/facts/prs_merged.json', (route) =>
+    route.fulfill({ json: items.map((i) => fact(i, 1)) }),
+  );
+  await page.goto('./');
+
+  const pickup = page.getByRole('article', { name: 'Pickup time' });
+  const merged = page.getByRole('article', { name: 'Merged PRs' });
+  await expect(pickup).toContainText('based on 4 PRs');
+
+  await page.getByRole('button', { name: 'Team: All' }).click();
+  await page
+    .getByRole('dialog', { name: 'Team' })
+    .getByRole('checkbox', { name: 'Platform' })
+    .check();
+  await page.keyboard.press('Escape');
+  await expect(pickup).toContainText('based on 2 PRs');
+  await expect(merged).toContainText('Not filtered by team');
+  await expect(page).toHaveURL(/team=Platform/);
+
+  await page.reload();
+  await expect(page.getByRole('button', { name: /^Team:/ })).toHaveText('Team: Platform');
+  await expect(page.getByRole('article', { name: 'Pickup time' })).toContainText('based on 2 PRs');
+});

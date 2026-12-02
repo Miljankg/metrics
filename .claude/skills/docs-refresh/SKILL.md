@@ -47,7 +47,7 @@ Do this for every page, not only those touched by recent commits: drift accumula
 | ----------------------------------------------------- | --------------------------------------------------------------------------- |
 | `reference/metrics.md` (generated), README's metric table, concepts | `catalog/metrics/*.yaml`                                     |
 | `reference/metric-definition.md`, `how-to/add-a-metric.md`, `how-to/change-a-tier-scale.md` | `packages/core/src/definition.ts`, `packages/core/src/aggregate.ts`, `packages/core/src/tiers.ts`, `packages/pipeline/src/process/model.ts` |
-| `reference/installation-config.md`, `how-to/track-repositories.md`, `how-to/choose-metrics.md` | `packages/pipeline/src/config.ts`, `config/installation.yaml` |
+| `reference/installation-config.md`, `how-to/track-repositories.md`, `how-to/choose-metrics.md`, `how-to/set-up-teams.md` | `packages/pipeline/src/config.ts`, `packages/pipeline/src/teams/`, `config/installation.yaml`, `config/teams.yaml` |
 | `reference/cli.md`, `how-to/refresh-data.md`          | `packages/pipeline/src/cli.ts`, root `package.json` scripts                 |
 | `reference/dashboard.md`, `get-started.md`, dashboard how-tos | `apps/dashboard/src/**` (UI text, controls, messages, URL parameters in `view-state.ts`) |
 | `concepts/how-data-flows.md`, `how-to/refresh-data.md` | `.github/workflows/*.yml`, `docs/architecture.md`                          |

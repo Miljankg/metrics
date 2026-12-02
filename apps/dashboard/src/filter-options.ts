@@ -1,18 +1,41 @@
 import {
+  DIMENSIONS,
+  type Dimension,
+  dimensionKeys,
   type Fact,
   type Filters,
   filterFacts,
   inPeriod,
-  NO_PR_LABEL,
+  NONE_VALUE,
   type Period,
 } from '@metrics/core';
 import type { MultiSelectOption } from './MultiSelect.tsx';
 
-// Options for the repository and PR label filters. Counts are distinct items in the period, and each
-// dimension's counts respect the other dimension's selection (faceted), so they add up to what the
-// tiles show.
+// Options for the filter menus, one list per dimension. Counts are distinct items in the period, and
+// each dimension's counts respect the other dimensions' selections (faceted), so they add up to what
+// the tiles show. Only metrics that have a dimension count towards its options: a deployment has no
+// PR label, so it is not counted as "No label".
 
-const BOTH = ['repo', 'pr_label'] as const;
+/** One metric's facts and the dimensions it can be filtered by. */
+export interface MetricFacts {
+  dimensions: readonly Dimension[];
+  facts: readonly Fact[];
+}
+
+/** How the "none" value reads in each menu. */
+export const NONE_LABEL: Readonly<Record<Dimension, string | null>> = {
+  repo: null,
+  pr_label: 'No label',
+  team: 'No team',
+};
+
+/**
+ * Values that are listed even with no items: the configured repositories (listed only these, in
+ * config order) and the configured teams.
+ */
+export type KnownValues = Partial<Record<Dimension, readonly string[]>> & {
+  repo: readonly string[];
+};
 
 function countItems(facts: readonly Fact[], keyOf: (f: Fact) => readonly string[]) {
   const items = new Map<string, Set<string>>();
@@ -27,30 +50,39 @@ function countItems(facts: readonly Fact[], keyOf: (f: Fact) => readonly string[
 }
 
 export function filterOptions(
-  allFacts: readonly Fact[],
-  repos: readonly string[],
+  metrics: readonly MetricFacts[],
+  known: KnownValues,
   filters: Filters,
   period: Period,
-): { repos: MultiSelectOption[]; prLabels: MultiSelectOption[] } {
-  const inRange = allFacts.filter((f) => inPeriod(f.ts, period));
+): Record<Dimension, MultiSelectOption[]> {
+  const inRange = metrics.map((m) => ({
+    dimensions: m.dimensions,
+    facts: m.facts.filter((f) => inPeriod(f.ts, period)),
+  }));
 
-  const repoCounts = countItems(filterFacts(inRange, { ...filters, repos: [] }, BOTH), (f) => [
-    f.repo,
-  ]);
-  const labelCounts = countItems(filterFacts(inRange, { ...filters, prLabels: [] }, BOTH), (f) =>
-    f.labels.length === 0 ? [NO_PR_LABEL] : f.labels,
-  );
+  const optionsOf = (dimension: Dimension): MultiSelectOption[] => {
+    const others = { ...filters, [dimension]: [] };
+    const facts = inRange
+      .filter((m) => m.dimensions.includes(dimension))
+      .flatMap((m) => filterFacts(m.facts, others, m.dimensions));
+    const counts = countItems(facts, (f) => dimensionKeys(f, dimension));
+    const option = (value: string) => ({ value, label: value, count: counts.get(value) ?? 0 });
 
-  const labels = [...labelCounts]
-    .filter(([label]) => label !== NO_PR_LABEL)
-    .sort(([a, x], [b, y]) => y - x || a.localeCompare(b))
-    .map(([label, count]) => ({ value: label, label, count }));
-
-  return {
-    repos: repos.map((repo) => ({ value: repo, label: repo, count: repoCounts.get(repo) ?? 0 })),
-    prLabels: [
-      { value: NO_PR_LABEL, label: 'No label', count: labelCounts.get(NO_PR_LABEL) ?? 0 },
-      ...labels,
-    ],
+    if (dimension === 'repo') return known.repo.map(option);
+    const none = NONE_VALUE[dimension];
+    const values = new Set([...(known[dimension] ?? []), ...counts.keys()]);
+    if (none !== null) values.delete(none);
+    const sorted = [...values]
+      .map(option)
+      .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
+    const noneLabel = NONE_LABEL[dimension];
+    return none !== null && noneLabel !== null
+      ? [{ value: none, label: noneLabel, count: counts.get(none) ?? 0 }, ...sorted]
+      : sorted;
   };
+
+  return Object.fromEntries(DIMENSIONS.map((d) => [d, optionsOf(d)])) as Record<
+    Dimension,
+    MultiSelectOption[]
+  >;
 }

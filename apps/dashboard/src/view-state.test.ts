@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseView, resolvePeriod, serializeView } from './view-state.ts';
+import { NO_SELECTION, parseView, resolvePeriod, serializeView } from './view-state.ts';
 
 describe('view state in the URL', () => {
   it('round-trips the open metric and grain', () => {
@@ -8,8 +8,7 @@ describe('view state in the URL', () => {
       grain: 'week' as const,
       period: 90,
       range: null,
-      repos: [],
-      prLabels: [],
+      filters: NO_SELECTION,
     };
     expect(serializeView(view)).toBe('?period=90&metric=pickup_time&grain=week');
     expect(parseView('?period=90&metric=pickup_time&grain=week')).toEqual(view);
@@ -21,8 +20,7 @@ describe('view state in the URL', () => {
       grain: null,
       period: 30,
       range: null,
-      repos: [],
-      prLabels: [],
+      filters: NO_SELECTION,
     });
     expect(
       serializeView({
@@ -30,24 +28,26 @@ describe('view state in the URL', () => {
         grain: null,
         period: 30,
         range: null,
-        repos: [],
-        prLabels: [],
+        filters: NO_SELECTION,
       }),
     ).toBe('');
   });
 
-  it('keeps several repositories and PR labels, including names that need escaping', () => {
+  it('keeps several values per filter, including names that need escaping', () => {
     const search =
-      '?repo=acme%2Fweb&repo=acme%2Fapi&pr_label=good+first+issue&pr_label=%28no+label%29';
+      '?repo=acme%2Fweb&repo=acme%2Fapi&pr_label=good+first+issue&pr_label=%28no+label%29&team=Web+platform';
     const view = parseView(search);
-    expect(view.repos).toEqual(['acme/web', 'acme/api']);
-    expect(view.prLabels).toEqual(['good first issue', '(no label)']);
+    expect(view.filters).toEqual({
+      repo: ['acme/web', 'acme/api'],
+      pr_label: ['good first issue', '(no label)'],
+      team: ['Web platform'],
+    });
     expect(serializeView(view)).toBe(search);
   });
 
   it('reads PR labels from links made before the parameter was renamed', () => {
     const view = parseView('?label=bug&label=%28no+label%29');
-    expect(view.prLabels).toEqual(['bug', '(no label)']);
+    expect(view.filters.pr_label).toEqual(['bug', '(no label)']);
     expect(serializeView(view)).toBe('?pr_label=bug&pr_label=%28no+label%29');
   });
 

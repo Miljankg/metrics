@@ -18,7 +18,9 @@ at judging people. This page collects the practices that keep them useful.
 ## Don't
 
 - **Don't rank people or teams by these numbers.** The metrics describe a system of work; people
-  optimise what is measured, and the numbers stop meaning anything (Goodhart's law).
+  optimise what is measured, and the numbers stop meaning anything (Goodhart's law). The **Team**
+  filter is there so a team can look at its own flow, not to compare teams; there is no filter by
+  person.
 - **Don't set targets on one metric alone.** Fast merges with no review look great on cycle time; read
   [PRs merged without review](../reference/metrics.md#prs-merged-without-review) next to it.
 - **Don't over-read small samples.** Check "based on N PRs" on the tile; a median of five items moves a
@@ -34,7 +36,6 @@ at judging people. This page collects the practices that keep them useful.
 | Releases stand in for deployments      | See [Deployments and failures](deployments-and-failures.md) |
 | Failures are reverts only              | Change fail rate is a lower bound                           |
 | History starts at the first collection | 180 days here; older periods show "Partial"                 |
-| No teams yet                           | Filter by repository and PR label instead                   |
 
 ## Related
 

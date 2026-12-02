@@ -40,7 +40,7 @@ aggregate: median
 unit: hours
 direction: lower_is_better
 grains: [day, week]
-dimensions: [repo, pr_label]
+dimensions: [repo, pr_label, team]
 ```
 
 The `fact` query returns **one row per item** with exactly these columns:

@@ -11,7 +11,7 @@
 
 Show engineering metrics about **PR reviews (human and bot), delivery (DORA), cycle time
 (LinearB-style) and CI pipelines**, as numbers for a chosen period with history charts, filterable by
-repository, pull request label and (later) team.
+repository, pull request label and team.
 
 | Constraint                                           | Consequence                                          |
 | ---------------------------------------------------- | ---------------------------------------------------- |
@@ -52,7 +52,8 @@ browser for whatever period and filters the viewer picks.
 ### Generic model
 
 Source-agnostic entities with stable keys. Each row carries `source`, `source_id`, UTC timestamps and
-an `actor_id` (GitHub user id; team mapping is optional and comes later). Initial entity types:
+an `actor_id` (GitHub user id; its teams come from the optional team source, see Teams below).
+Initial entity types:
 
 | Entity                                      | From                                 | Needed by                   |
 | ------------------------------------------- | ------------------------------------ | --------------------------- |
@@ -85,7 +86,7 @@ aggregate: median # count | sum | mean | median | p75 | p90 | ratio | per_day
 unit: hours # count | percent | hours | minutes | lines | per_day
 direction: lower_is_better # higher_is_better | lower_is_better | neutral
 grains: [day, week, item]
-dimensions: [repo, pr_label]
+dimensions: [repo, pr_label, team]
 tiers: # optional benchmark scale (ADR-0015)
   aggregate: p75 # statistic it rates; default: the metric's aggregate
   reference: { framework: LinearB, name: 2026 Software Engineering Benchmarks, url: … }
@@ -117,7 +118,19 @@ One uniform table shape for every metric: `metric_id, item_key, ts (UTC), value 
 
 Multi-select on every dimension (`repo IN (…)`, `pr_label` via `EXISTS` on the fact's label list so a PR
 with two selected labels counts once). Selecting several labels means _any of_. A breakdown by label can
-sum to more than the total; the UI says so.
+sum to more than the total; the UI says so. Filters are a record over the dimensions (`repo`,
+`pr_label`, `team`), each with one value accessor and an optional "none" value, so a new dimension needs
+no new filter code.
+
+### Teams
+
+Team membership comes from a **team source** chosen in the installation config (`teams.from`): the
+GitHub organization's teams (`github`) or a file of team → logins (`file`). Every source returns the
+same `{ team, members }` list (`packages/pipeline/src/teams/`), so adding one (Jira, an identity
+provider) touches nothing else. Each collection appends the whole membership as one raw record when it
+changed; the model turns the records into `team_member` periods, the first open-ended into the past.
+Process adds `teams` to each fact of a metric with the `team` dimension: the teams of `actor_id`'s
+login at the fact's `ts`, so moving someone keeps their history with the old team (ADR-0017).
 
 ### Time
 
@@ -171,7 +184,8 @@ definitions over a generic model (0004), storage layout (0005), DuckDB in the pi
 scheduled pull collection (0007), UTC storage / local display (0008), frontend and tooling stack (0009),
 conventional commits (0010), site layout and docs portal (0011), installation config separate from
 the product (0012), deployments and failures from GitHub releases and reverts (0014), benchmark tiers in definitions
-(0015), a weekly agent refresh of the user guide (0016).
+(0015), a weekly agent refresh of the user guide (0016), pluggable team sources with recorded
+membership history (0017).
 
 ## 8. Risks and open questions
 
@@ -180,7 +194,7 @@ the product (0012), deployments and failures from GitHub releases and reverts (0
 | `metrics-data` branch grows forever                    | Compact raw into monthly files when it passes ~100 MB (backlog)                           |
 | GitHub GraphQL rate limits on backfill                 | Incremental by default; M12: concurrency cap, rate-limit pause/resume, resumable backfill |
 | What counts as a "deployment" and a "failure" for DORA | Decide in M8 spec; configurable per source                                                |
-| Team membership is not in GitHub data we collect       | Optional `config/teams.yaml` mapping in M10                                               |
+| Organization teams are visible to members only         | `github` team source needs a member's token; public installations use the `file` source   |
 | DuckDB-WASM bundle size (~6–8 MB compressed)           | Not used until M13: load in the background after a precomputed first view                 |
 
 ## 9. Glossary

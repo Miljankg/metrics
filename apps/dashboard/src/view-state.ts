@@ -1,4 +1,12 @@
-import { dateRange, lastNDays, type Period, parseLocalDate, type TimeGrain } from '@metrics/core';
+import {
+  DIMENSIONS,
+  type Dimension,
+  dateRange,
+  lastNDays,
+  type Period,
+  parseLocalDate,
+  type TimeGrain,
+} from '@metrics/core';
 import { useCallback, useEffect, useState } from 'react';
 
 // What the viewer is looking at, kept in the URL query so a link reproduces the view (ADR-0013).
@@ -12,11 +20,19 @@ export interface ViewState {
   period: number;
   /** A custom range of local dates (`YYYY-MM-DD`, both included); replaces `period`. */
   range: DateRange | null;
-  /** Selected repositories (empty = all). */
-  repos: string[];
-  /** Selected pull request labels (empty = all); NO_PR_LABEL selects unlabelled pull requests. */
-  prLabels: string[];
+  /**
+   * Selected values per dimension (empty = all), each kept in the URL under the dimension's id:
+   * `repo`, `pr_label` (NO_PR_LABEL selects unlabelled pull requests), `team` (NO_TEAM: no team).
+   */
+  filters: FilterSelection;
 }
+
+export type FilterSelection = Record<Dimension, string[]>;
+
+export const NO_SELECTION: FilterSelection = { repo: [], pr_label: [], team: [] };
+
+/** Earlier URL parameter names, still read so old shared links open the same view. */
+const LEGACY_PARAMS: Partial<Record<Dimension, string>> = { pr_label: 'label' };
 
 export interface DateRange {
   from: string;
@@ -38,9 +54,12 @@ export function parseView(search: string): ViewState {
     metric: params.get('metric') || null,
     grain: GRAIN_VALUES.find((g) => g === grain) ?? null,
     period: PERIOD_OPTIONS.find((p) => p === period) ?? DEFAULT_PERIOD,
-    repos: unique(params.getAll('repo')),
-    // `label` is the name before PR labels were named as such; old shared links still work.
-    prLabels: unique([...params.getAll('pr_label'), ...params.getAll('label')]),
+    filters: Object.fromEntries(
+      DIMENSIONS.map((d) => {
+        const legacy = LEGACY_PARAMS[d];
+        return [d, unique([...params.getAll(d), ...(legacy ? params.getAll(legacy) : [])])];
+      }),
+    ) as FilterSelection,
   };
 }
 
@@ -54,8 +73,9 @@ export function serializeView(view: ViewState): string {
   }
   if (view.metric) params.set('metric', view.metric);
   if (view.grain) params.set('grain', view.grain);
-  for (const repo of view.repos) params.append('repo', repo);
-  for (const label of view.prLabels) params.append('pr_label', label);
+  for (const dimension of DIMENSIONS) {
+    for (const value of view.filters[dimension]) params.append(dimension, value);
+  }
   const query = params.toString();
   return query ? `?${query}` : '';
 }

@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { type DuckDBConnection, DuckDBInstance } from '@duckdb/node-api';
 import type { PrCommentRow, PullRequestRow, ReviewRow } from '../sources/github/map.ts';
 import type { DeploymentRow } from '../sources/github/releases.ts';
+import type { TeamMemberRow } from '../teams/collect.ts';
 
 // The generic model as in-memory DuckDB tables, rebuilt from raw on every run (constitution IV).
 // Column types are explicit so a mapper bug fails here instead of producing odd facts later.
@@ -63,6 +64,13 @@ const TABLES = {
     deployed_at: 'TIMESTAMPTZ',
     tags: 'VARCHAR[]',
     actor_id: 'VARCHAR',
+  },
+  /** Team membership periods from the recorded snapshots (M10); empty without teams. */
+  team_member: {
+    team: 'VARCHAR',
+    login: 'VARCHAR',
+    valid_from: 'TIMESTAMPTZ',
+    valid_to: 'TIMESTAMPTZ',
   },
 } as const;
 
@@ -125,6 +133,7 @@ export interface ModelRows {
   review: ReviewRow[];
   pr_comment: PrCommentRow[];
   deployment: DeploymentRow[];
+  team_member?: TeamMemberRow[];
 }
 
 const SOURCE_OF: Record<keyof typeof TABLES, keyof ModelRows> = {
@@ -132,7 +141,17 @@ const SOURCE_OF: Record<keyof typeof TABLES, keyof ModelRows> = {
   review: 'review',
   pr_comment: 'pr_comment',
   deployment: 'deployment',
+  team_member: 'team_member',
 };
+
+/** Every GitHub user ID with its lower-case login, from PR authors, reviewers and commenters. */
+const DERIVE_PERSON = `
+create view person as
+select distinct author_id as actor_id, lower(author_login) as login from pull_request
+union
+select distinct reviewer_id, lower(reviewer_login) from review
+union
+select distinct author_id, lower(author_login) from pr_comment;`;
 
 export async function createModel(rows: ModelRows): Promise<DuckDBConnection> {
   const instance = await DuckDBInstance.create(':memory:');
@@ -142,7 +161,7 @@ export async function createModel(rows: ModelRows): Promise<DuckDBConnection> {
   try {
     for (const [table, columns] of Object.entries(TABLES)) {
       const file = join(dir, `${table}.ndjson`);
-      const data = rows[SOURCE_OF[table as keyof typeof TABLES]]
+      const data = (rows[SOURCE_OF[table as keyof typeof TABLES]] ?? [])
         .map((row) => JSON.stringify(row))
         .join('\n');
       await writeFile(file, data);
@@ -155,6 +174,7 @@ export async function createModel(rows: ModelRows): Promise<DuckDBConnection> {
       );
     }
     await connection.run(DERIVE_PULL_REQUEST);
+    await connection.run(DERIVE_PERSON);
   } finally {
     await rm(dir, { recursive: true, force: true });
   }

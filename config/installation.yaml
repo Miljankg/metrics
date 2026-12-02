@@ -30,3 +30,9 @@ metrics:
   - change_fail_rate
   - failed_deployment_recovery_time
   - deployment_rework_rate
+# Where teams for the team filter come from: `from: github` (the organization's teams; needs an
+# organization member's token in the METRICS_TEAMS_TOKEN secret) or `from: file` (a list you keep).
+# Omit to have no team filter. See docs/guide/how-to/set-up-teams.md
+teams:
+  from: file
+  file: teams.yaml

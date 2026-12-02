@@ -14,6 +14,7 @@ per-item metric facts, and serves a static React dashboard on GitHub Pages. Read
 | Milestones / what's next           | `docs/roadmap.md`                                           |
 | Current feature: spec, plan, tasks | `specs/NNN-name/` (active one in `.specify/feature.json`)   |
 | What this installation tracks      | `config/installation.yaml` (the only file naming repos)     |
+| Teams for the team filter          | `config/teams.yaml` (`teams.from: file`) or GitHub teams    |
 | Built-in metric definitions        | `catalog/metrics/`                                          |
 
 ## Repository map

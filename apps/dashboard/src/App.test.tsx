@@ -205,6 +205,48 @@ describe('App', () => {
     expect(window.location.search).toBe('');
   });
 
+  it('shows a team menu once teams are recorded, and filters by the author’s team', async () => {
+    const recent = new Date(Date.now() - 2 * 86_400_000).toISOString();
+    const item = (n: number, teams: string[]) => ({
+      item_key: `github:vitejs/vite#${n}`,
+      ts: recent,
+      value: n,
+      repo: 'vitejs/vite',
+      labels: [],
+      actor_id: `u${n}`,
+      teams,
+    });
+    const facts = [item(1, ['Core']), item(2, ['Core', 'Docs']), item(3, [])];
+    const withTeams = { ...manifest.metrics[0], dimensions: ['repo', 'pr_label', 'team'] };
+
+    serve({
+      'data/manifest.json': { ...manifest, metrics: [withTeams] },
+      'data/facts/pickup_time.json': facts,
+    });
+    const { unmount } = render(<App />);
+    await screen.findByRole('article', { name: 'Pickup time' });
+    expect(screen.queryByRole('button', { name: /^Team:/ })).toBeNull();
+    unmount();
+
+    serve({
+      'data/manifest.json': { ...manifest, metrics: [withTeams], teams: ['Core', 'Docs'] },
+      'data/facts/pickup_time.json': facts,
+    });
+    render(<App />);
+    const tile = await screen.findByRole('article', { name: 'Pickup time' });
+    await userEvent.click(screen.getByRole('button', { name: 'Team: All' }));
+    await userEvent.click(screen.getByRole('checkbox', { name: /^Core/ }));
+    await userEvent.keyboard('{Escape}');
+    expect(tile).toHaveTextContent('based on 2 PRs');
+    expect(window.location.search).toBe('?team=Core');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Team: Core' }));
+    await userEvent.click(screen.getByRole('checkbox', { name: /^Core/ }));
+    await userEvent.click(screen.getByRole('checkbox', { name: /^No team/ }));
+    await userEvent.keyboard('{Escape}');
+    expect(tile).toHaveTextContent('based on 1 PRs');
+  });
+
   it('says when a metric cannot be filtered by a selected dimension', async () => {
     window.history.replaceState(null, '', '/?pr_label=bug');
     serve({ 'data/manifest.json': manifest, 'data/facts/pickup_time.json': [] });

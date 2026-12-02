@@ -2,7 +2,7 @@ import { mkdir, mkdtemp, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { CATALOG_DIR, ConfigError, INSTALLATION_FILE, loadConfig } from './config.ts';
+import { CATALOG_DIR, ConfigError, INSTALLATION_FILE, loadConfig, loadTeamFile } from './config.ts';
 
 const definition = (id: string) => `id: ${id}
 name: ${id}
@@ -69,7 +69,7 @@ describe('loadConfig', () => {
   it.each([
     ['a duplicate repo', installation.replace('[acme/web]', '[acme/web, acme/web]'), /repos/],
     ['a duplicate metric', `${installation}metrics: [a, a]\n`, /metrics/],
-    ['an unknown key', `${installation}teams: []\n`, /teams/],
+    ['an unknown key', `${installation}owners: []\n`, /owners/],
     ['a malformed repo', installation.replace('acme/web', 'acme'), /repos\.0: must be owner\/name/],
   ])('rejects %s', async (_, yaml, field) => {
     const error = await errorOf(await setup(yaml, { 'a.yaml': definition('a') }));
@@ -117,5 +117,60 @@ describe('loadConfig', () => {
       await setup(withTags(`{ acme/web: '(' }`), { 'a.yaml': definition('a') }),
     );
     expect(String(broken)).toMatch(/releaseTags\.acme\/web: not a valid regular expression/);
+  });
+
+  it('reads the team source: a file next to the installation file, or a GitHub organization', async () => {
+    const paths = await setup(
+      `${installation}teams:
+  from: file
+  file: teams.yaml
+`,
+      {
+        'a.yaml': definition('a'),
+      },
+    );
+    const fromFile = await loadConfig(paths);
+    expect(fromFile.teams).toEqual({
+      from: 'file',
+      file: join(paths.configFile, '..', 'teams.yaml'),
+    });
+    const fromGithub = await loadConfig(
+      await setup(
+        `${installation}teams: { from: github, org: acme, only: [web] }
+`,
+        {
+          'a.yaml': definition('a'),
+        },
+      ),
+    );
+    expect(fromGithub.teams).toEqual({ from: 'github', org: 'acme', only: ['web'] });
+    expect((await loadConfig(await setup(installation, { 'a.yaml': definition('a') }))).teams).toBe(
+      undefined,
+    );
+  });
+
+  it('rejects an unknown team source', async () => {
+    const error = await errorOf(
+      await setup(
+        `${installation}teams: { from: ldap }
+`,
+        { 'a.yaml': definition('a') },
+      ),
+    );
+    expect(error).toBeInstanceOf(ConfigError);
+    expect(String(error)).toMatch(/teams\.from/);
+  });
+});
+
+describe('loadTeamFile', () => {
+  it('reads team names and logins, and names a bad login', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'metrics-teams-'));
+    const file = join(dir, 'teams.yaml');
+    await writeFile(file, 'Web: [alice, bob]\nBots: ["renovate[bot]"]\n');
+    expect(await loadTeamFile(file)).toEqual({ Web: ['alice', 'bob'], Bots: ['renovate[bot]'] });
+    await writeFile(file, 'Web: [alice smith]\n');
+    expect(String(await loadTeamFile(file).catch((e: unknown) => e))).toMatch(
+      /Web\.0: must be a GitHub login/,
+    );
   });
 });

@@ -37,6 +37,9 @@ jobs:
           # The workflow token reads any public repository; set METRICS_GITHUB_TOKEN (GitHub App or
           # fine-grained token) to track private ones.
           GITHUB_TOKEN: ${{ secrets.METRICS_GITHUB_TOKEN || github.token }}
+          # Only for `teams: { from: github }`: an organization member's token with read:org (or a
+          # GitHub App with organization Members: read). Falls back to GITHUB_TOKEN.
+          GITHUB_TEAMS_TOKEN: ${{ secrets.METRICS_TEAMS_TOKEN }}
       - name: Commit data
         # Also after a failed collection: keep what was stored (watermarks only move for completed repos).
         if: ${{ !cancelled() }}

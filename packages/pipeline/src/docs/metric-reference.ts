@@ -32,6 +32,7 @@ const GRAIN: Record<MetricDefinition['grains'][number], string> = {
 const DIMENSION: Record<MetricDefinition['dimensions'][number], string> = {
   repo: 'repository',
   pr_label: 'PR label',
+  team: 'team',
 };
 const FRAMEWORK_ORDER = ['LinearB', 'DORA'];
 

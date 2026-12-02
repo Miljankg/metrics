@@ -22,6 +22,7 @@ export const GUIDE: GuideSection[] = [
       'guide/how-to/share-a-view',
       'guide/how-to/track-repositories',
       'guide/how-to/choose-metrics',
+      'guide/how-to/set-up-teams',
       'guide/how-to/refresh-data',
       'guide/how-to/add-a-metric',
       'guide/how-to/change-a-tier-scale',
