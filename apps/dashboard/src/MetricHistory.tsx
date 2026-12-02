@@ -11,7 +11,7 @@ import {
   useState,
 } from 'react';
 import { aggregateLabel, bucketLabel, formatPoint, timeGrains } from './history.ts';
-import { type TabGeometry, tabOutline } from './tab-outline.ts';
+import { type SnappedTab, snapTab, tabOutline } from './tab-outline.ts';
 
 const HistoryChart = lazy(() => import('./HistoryChart.tsx'));
 
@@ -70,21 +70,13 @@ export function MetricHistory({
       }`}
     >
       {tab && (
-        // Behind the tile and the panel (whose own borders are transparent): fills the gap between
-        // them and strokes the joined outline. Lives in the grid's isolated stacking context.
-        <svg
-          aria-hidden="true"
-          className="pointer-events-none absolute -z-10 overflow-visible fill-card stroke-accent"
-          style={{
-            left: -1,
-            top: tab.tileTop - 1,
-            width: tab.width,
-            height: tab.height - tab.tileTop,
-          }}
-          viewBox={`0 ${tab.tileTop} ${tab.width} ${tab.height - tab.tileTop}`}
-        >
-          <path d={tabOutline(tab)} strokeWidth={1} />
-        </svg>
+        // The joined outline, in the grid's isolated stacking context: the fill sits behind the tile
+        // and the panel (whose own borders are transparent) and closes the gap between them; the
+        // stroke sits above them, so a card's background never covers part of it.
+        <>
+          <TabLayer tab={tab} className="-z-10 fill-card stroke-none" />
+          <TabLayer tab={tab} className="z-10 fill-none stroke-accent" />
+        </>
       )}
       <header className="flex flex-wrap items-center justify-between gap-2">
         <div>
@@ -164,29 +156,43 @@ export function MetricHistory({
 }
 
 /** The tile's and panel's places, in the panel's frame; re-measured when either changes size. */
+/** One layer of the tab outline, placed on the device-pixel grid (see snapTab). */
+function TabLayer({ tab, className }: { tab: SnappedTab; className: string }) {
+  const { geometry: g, shiftX, shiftY, stroke } = tab;
+  return (
+    <svg
+      aria-hidden="true"
+      className={`pointer-events-none absolute overflow-visible ${className}`}
+      style={{
+        left: shiftX - 1,
+        top: g.tileTop + shiftY - 1,
+        width: g.width,
+        height: g.height - g.tileTop,
+      }}
+      viewBox={`0 ${g.tileTop} ${g.width} ${g.height - g.tileTop}`}
+    >
+      <path d={tabOutline(g, stroke)} strokeWidth={stroke} />
+    </svg>
+  );
+}
+
 function useTabGeometry(
   panel: RefObject<HTMLElement | null>,
   anchorId?: string,
-): TabGeometry | null {
-  const [geometry, setGeometry] = useState<TabGeometry | null>(null);
+): SnappedTab | null {
+  const [geometry, setGeometry] = useState<SnappedTab | null>(null);
   useLayoutEffect(() => {
     const element = panel.current;
     const anchor = anchorId ? document.getElementById(anchorId) : null;
     if (!element || !anchor) return;
     const measure = () => {
-      const p = element.getBoundingClientRect();
-      const a = anchor.getBoundingClientRect();
-      const next: TabGeometry = {
-        width: p.width,
-        height: p.height,
-        tileLeft: a.left - p.left,
-        tileRight: a.right - p.left,
-        tileTop: a.top - p.top,
-      };
+      const next = snapTab(
+        element.getBoundingClientRect(),
+        anchor.getBoundingClientRect(),
+        window.devicePixelRatio || 1,
+      );
       setGeometry((current) =>
-        current && (Object.keys(next) as (keyof TabGeometry)[]).every((k) => current[k] === next[k])
-          ? current
-          : next,
+        current && JSON.stringify(current) === JSON.stringify(next) ? current : next,
       );
     };
     measure();
