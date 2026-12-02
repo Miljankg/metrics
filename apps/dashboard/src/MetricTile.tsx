@@ -22,11 +22,10 @@ const VERDICT_COLOR: Record<Verdict, string> = {
 export const tileId = (metricId: string) => `tile-${metricId}`;
 
 /**
- * An open tile has no bottom edge and runs on through the grid gap (0.75rem) and the panel's top
- * border (1px), so tile and history panel read as one shape, like a folder tab.
+ * An open tile's border is drawn by the history panel's outline (see tab-outline.ts), which joins
+ * tile and panel into one shape; the tile keeps the space of its border so nothing moves.
  */
-const OPEN_TILE =
-  "rounded-b-none border-accent border-b-0 after:absolute after:-inset-x-px after:top-full after:z-10 after:h-[calc(0.75rem+1px)] after:border-x after:border-accent after:bg-card after:content-['']";
+const OPEN_TILE = 'border-transparent bg-clip-padding';
 
 interface MetricTileProps {
   metric: ManifestMetric;

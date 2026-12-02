@@ -11,6 +11,7 @@ import {
   useState,
 } from 'react';
 import { aggregateLabel, bucketLabel, formatPoint, timeGrains } from './history.ts';
+import { type TabGeometry, tabOutline } from './tab-outline.ts';
 
 const HistoryChart = lazy(() => import('./HistoryChart.tsx'));
 
@@ -52,7 +53,7 @@ export function MetricHistory({
   useEffect(() => {
     panel.current?.scrollIntoView?.({ behavior: 'smooth', block: 'nearest' });
   }, [metric.id]);
-  const flush = useFlushEdges(panel, anchorId);
+  const tab = useTabGeometry(panel, anchorId);
   // A rate is already "per day"/"per week"; say how it is bucketed instead of "per day per week".
   const isRate = metric.aggregate === 'per_day' || metric.aggregate === 'per_week';
   const summary = isRate
@@ -64,10 +65,27 @@ export function MetricHistory({
       ref={panel}
       id={id}
       aria-labelledby={titleId}
-      className={`col-span-full flex flex-col gap-3 rounded-xl border border-accent bg-card px-4 pt-3.5 pb-3 ${
-        flush.left ? 'rounded-tl-none' : ''
-      } ${flush.right ? 'rounded-tr-none' : ''}`}
+      className={`relative col-span-full flex flex-col gap-3 rounded-xl border bg-card px-4 pt-3.5 pb-3 ${
+        tab ? 'border-transparent bg-clip-padding' : 'border-accent'
+      }`}
     >
+      {tab && (
+        // Behind the tile and the panel (whose own borders are transparent): fills the gap between
+        // them and strokes the joined outline. Lives in the grid's isolated stacking context.
+        <svg
+          aria-hidden="true"
+          className="pointer-events-none absolute -z-10 overflow-visible fill-card stroke-accent"
+          style={{
+            left: -1,
+            top: tab.tileTop - 1,
+            width: tab.width,
+            height: tab.height - tab.tileTop,
+          }}
+          viewBox={`0 ${tab.tileTop} ${tab.width} ${tab.height - tab.tileTop}`}
+        >
+          <path d={tabOutline(tab)} strokeWidth={1} />
+        </svg>
+      )}
       <header className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 id={titleId} className="m-0 text-[15px] font-semibold">
@@ -145,12 +163,12 @@ export function MetricHistory({
   );
 }
 
-/**
- * Which top corners of the panel the anchor tile sits on. Those corners are square, so the tile's
- * edge runs straight into the panel's instead of meeting a rounded corner.
- */
-function useFlushEdges(panel: RefObject<HTMLElement | null>, anchorId?: string) {
-  const [flush, setFlush] = useState({ left: false, right: false });
+/** The tile's and panel's places, in the panel's frame; re-measured when either changes size. */
+function useTabGeometry(
+  panel: RefObject<HTMLElement | null>,
+  anchorId?: string,
+): TabGeometry | null {
+  const [geometry, setGeometry] = useState<TabGeometry | null>(null);
   useLayoutEffect(() => {
     const element = panel.current;
     const anchor = anchorId ? document.getElementById(anchorId) : null;
@@ -158,17 +176,26 @@ function useFlushEdges(panel: RefObject<HTMLElement | null>, anchorId?: string) 
     const measure = () => {
       const p = element.getBoundingClientRect();
       const a = anchor.getBoundingClientRect();
-      const next = { left: Math.abs(a.left - p.left) < 2, right: Math.abs(a.right - p.right) < 2 };
-      setFlush((current) =>
-        current.left === next.left && current.right === next.right ? current : next,
+      const next: TabGeometry = {
+        width: p.width,
+        height: p.height,
+        tileLeft: a.left - p.left,
+        tileRight: a.right - p.left,
+        tileTop: a.top - p.top,
+      };
+      setGeometry((current) =>
+        current && (Object.keys(next) as (keyof TabGeometry)[]).every((k) => current[k] === next[k])
+          ? current
+          : next,
       );
     };
     measure();
-    // The column count, and so the tile's place in its row, changes with the panel's width.
+    // Column count, tile height (an opened definition) and panel height all move the outline.
     if (typeof ResizeObserver === 'undefined') return;
     const observer = new ResizeObserver(measure);
     observer.observe(element);
+    observer.observe(anchor);
     return () => observer.disconnect();
   }, [panel, anchorId]);
-  return flush;
+  return geometry;
 }
