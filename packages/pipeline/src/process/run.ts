@@ -5,6 +5,7 @@ import { stateKey, type Watermark } from '../sources/github/collect.ts';
 import { mapPullRequest } from '../sources/github/map.ts';
 import type { PullRequestNode, ReleaseNode } from '../sources/github/query.ts';
 import { deriveDeployments } from '../sources/github/releases.ts';
+import { membershipPeriods, readSnapshots } from '../teams/collect.ts';
 import { computeFacts } from './facts.ts';
 import { createModel, type ModelRows } from './model.ts';
 import { writeSiteData } from './write-site-data.ts';
@@ -33,11 +34,19 @@ export async function runProcess(options: ProcessOptions): Promise<Manifest> {
   const releases = (await store.readLatest<ReleaseNode>('github', 'releases')).filter((r) =>
     repos.has(r.id.slice(0, r.id.length - r.payload.tagName.length - 1)),
   );
+  // Teams only when the installation configures a source; earlier snapshots stay in raw.
+  const snapshots = config.teams ? await readSnapshots(store) : [];
+  // Every team ever recorded, so a renamed or removed team's history stays selectable.
+  const teamNames =
+    snapshots.length > 0
+      ? [...new Set(snapshots.flatMap((s) => s.payload.teams.map((t) => t.team)))].sort()
+      : undefined;
   const rows: ModelRows = {
     pull_request: [],
     review: [],
     pr_comment: [],
     deployment: deriveDeployments(releases, config.github.releaseTags),
+    team_member: membershipPeriods(snapshots),
   };
   for (const record of records) {
     const { pullRequest, reviews, comments } = mapPullRequest(record);
@@ -49,7 +58,9 @@ export async function runProcess(options: ProcessOptions): Promise<Manifest> {
 
   const factsById = new Map<string, Fact[]>();
   for (const definition of config.metrics) {
-    const facts = await computeFacts(connection, definition);
+    const facts = await computeFacts(connection, definition, {
+      teams: teamNames !== undefined && definition.dimensions.includes('team'),
+    });
     factsById.set(definition.id, facts);
     options.log?.(`${definition.id}: ${facts.length} facts`);
   }
@@ -68,10 +79,11 @@ export async function runProcess(options: ProcessOptions): Promise<Manifest> {
     ...(coverageStart ? { coverageStart } : {}),
     sources: [{ source: 'github', repos: config.github.repos }],
     metrics: config.metrics.map(toManifestMetric),
+    ...(teamNames ? { teams: teamNames } : {}),
   });
   await writeSiteData(options.outDir, manifest, factsById);
   options.log?.(
-    `model: ${rows.pull_request.length} pull requests, ${rows.review.length} reviews, ${rows.pr_comment.length} comments, ${rows.deployment.length} deployments → ${options.outDir}`,
+    `model: ${rows.pull_request.length} pull requests, ${rows.review.length} reviews, ${rows.pr_comment.length} comments, ${rows.deployment.length} deployments, ${teamNames?.length ?? 0} teams → ${options.outDir}`,
   );
   return manifest;
 }

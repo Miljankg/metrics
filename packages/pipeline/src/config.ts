@@ -1,5 +1,5 @@
 import { readdir, readFile } from 'node:fs/promises';
-import { basename, join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import { type MetricDefinition, metricDefinitionSchema } from '@metrics/core';
 import { parse } from 'yaml';
 import { type ZodType, z } from 'zod';
@@ -12,6 +12,37 @@ export const INSTALLATION_FILE = join(REPO_ROOT, 'config', 'installation.yaml');
 export const CATALOG_DIR = join(REPO_ROOT, 'catalog', 'metrics');
 
 const unique = (items: readonly string[]) => new Set(items).size === items.length;
+
+/**
+ * Where team membership comes from (M10, ADR-0017): the GitHub organization's teams, or a file of
+ * team → GitHub logins next to the installation file. Contract: specs/011-team-filter/plan.md
+ */
+export const teamsConfigSchema = z.discriminatedUnion('from', [
+  z.strictObject({
+    from: z.literal('github'),
+    org: z.string().regex(/^[\w.-]+$/, 'must be an organization login'),
+    /** Only these teams (name or slug); every team when absent. */
+    only: z
+      .array(z.string().min(1))
+      .min(1)
+      .refine(unique, 'must not contain duplicates')
+      .optional(),
+  }),
+  z.strictObject({
+    from: z.literal('file'),
+    /** Path relative to the installation file. */
+    file: z.string().min(1),
+  }),
+]);
+export type TeamsConfig = z.infer<typeof teamsConfigSchema>;
+
+/** The team file of the `file` source: team name → GitHub logins. */
+export const teamFileSchema = z.record(
+  z.string().min(1),
+  z
+    .array(z.string().regex(/^[\w.[\]-]+$/, 'must be a GitHub login'))
+    .refine(unique, 'must not contain duplicates'),
+);
 
 export const installationSchema = z.strictObject({
   sources: z.strictObject({
@@ -29,6 +60,8 @@ export const installationSchema = z.strictObject({
     }),
   }),
   metrics: z.array(z.string()).min(1).refine(unique, 'must not contain duplicates').optional(),
+  /** Team membership for the team filter; no team filter when absent. */
+  teams: teamsConfigSchema.optional(),
 });
 
 export type Installation = z.infer<typeof installationSchema>;
@@ -38,6 +71,8 @@ export interface Config {
   github: GithubSourceConfig;
   /** The metrics this installation shows, in display order. */
   metrics: MetricDefinition[];
+  /** Team source; a `file` path is resolved against the installation file's folder. */
+  teams?: TeamsConfig;
 }
 
 export interface ConfigPaths {
@@ -95,8 +130,13 @@ export async function loadConfig({ configFile, catalogDir }: ConfigPaths): Promi
       throw new ConfigError(`${field}: not a valid regular expression`);
     }
   }
+  const teams =
+    installation.teams?.from === 'file'
+      ? { ...installation.teams, file: resolve(dirname(configFile), installation.teams.file) }
+      : installation.teams;
+  const base = { github: installation.sources.github, ...(teams ? { teams } : {}) };
   const catalog = await loadCatalog(catalogDir);
-  if (!installation.metrics) return { github: installation.sources.github, metrics: catalog };
+  if (!installation.metrics) return { ...base, metrics: catalog };
 
   const byId = new Map(catalog.map((m) => [m.id, m]));
   const metrics = installation.metrics.map((id, i) => {
@@ -109,5 +149,10 @@ export async function loadConfig({ configFile, catalogDir }: ConfigPaths): Promi
     }
     return definition;
   });
-  return { github: installation.sources.github, metrics };
+  return { ...base, metrics };
+}
+
+/** Reads and validates a team file (`teams.from: file`). */
+export function loadTeamFile(file: string): Promise<Record<string, string[]>> {
+  return readValidated(file, teamFileSchema);
 }

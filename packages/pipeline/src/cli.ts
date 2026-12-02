@@ -11,6 +11,8 @@ import { runProcess } from './process/run.ts';
 import { RawStore } from './raw-store.ts';
 import { GithubClient } from './sources/github/client.ts';
 import { collectGithub } from './sources/github/collect.ts';
+import { collectTeams } from './teams/collect.ts';
+import { createTeamSource } from './teams/source.ts';
 
 export const COMMANDS = ['collect', 'process', 'docs'] as const;
 export type Command = (typeof COMMANDS)[number];
@@ -58,11 +60,21 @@ async function main(argv: string[]): Promise<void> {
       : new Date(Date.now() - config.github.initialSinceDays * DAY_MS);
     if (Number.isNaN(since.getTime()))
       throw new Error(`--since must be YYYY-MM-DD, got "${values.since}"`);
-    await collectGithub(new GithubClient({ token }), new RawStore(dataDir), {
+    const store = new RawStore(dataDir);
+    await collectGithub(new GithubClient({ token }), store, {
       repos: config.github.repos,
       since,
       log,
     });
+    // After the repositories, so a team source failure never holds back pull request data.
+    if (config.teams) {
+      // Organization teams need a member's token with read:org; the workflow token can't read them.
+      const teamsToken = process.env.GITHUB_TEAMS_TOKEN || token;
+      const source = createTeamSource(config.teams, {
+        github: () => new GithubClient({ token: teamsToken }),
+      });
+      await collectTeams(source, store, { log });
+    }
     return;
   }
 
