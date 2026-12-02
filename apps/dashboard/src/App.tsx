@@ -196,7 +196,7 @@ function Metrics({ data, view, setView, period, periodLabel, factsOf, filters }:
             tiles after it fill the rest of the tile's row first, so the panel opens right below
             that row, while the DOM (and keyboard) order stays tile → panel → next tile.
           */}
-          <div className="grid grid-flow-row-dense grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-3">
+          <div className="isolate grid grid-flow-row-dense grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-3">
             {group.metrics.map((metric) => [
               tile(metric),
               metric === selected && grain && (
