@@ -1,4 +1,6 @@
 import {
+  activeDimensions,
+  type Dimension,
   type Fact,
   type Filters,
   filterFacts,
@@ -15,7 +17,7 @@ import { MetricHistory } from './MetricHistory.tsx';
 import { MetricTile, tileId } from './MetricTile.tsx';
 import { MultiSelect } from './MultiSelect.tsx';
 import { PeriodSelect } from './PeriodSelect.tsx';
-import { resolvePeriod, useViewState, type ViewState } from './view-state.ts';
+import { NO_SELECTION, resolvePeriod, useViewState, type ViewState } from './view-state.ts';
 
 const HISTORY_ID = 'metric-history';
 
@@ -76,7 +78,16 @@ export function App() {
   );
 }
 
-const DIMENSION_LABEL = { repo: 'repository', pr_label: 'PR label' } as const;
+/** The filter menus, in order: the menu label, and how a tile's note names the dimension. */
+const FILTER_MENUS: readonly { dimension: Dimension; label: string; noun: string }[] = [
+  { dimension: 'repo', label: 'Repository', noun: 'repository' },
+  { dimension: 'pr_label', label: 'PR label', noun: 'PR label' },
+  { dimension: 'team', label: 'Team', noun: 'team' },
+];
+const DIMENSION_NOUN = Object.fromEntries(FILTER_MENUS.map((m) => [m.dimension, m.noun])) as Record<
+  Dimension,
+  string
+>;
 
 /** Filter row, tiles, and the history panel of the selected metric — all scoped by the same view. */
 function Dashboard({ data }: { data: SiteData }) {
@@ -85,13 +96,22 @@ function Dashboard({ data }: { data: SiteData }) {
     () => resolvePeriod({ period: view.period, range: view.range }, new Date()),
     [view.period, view.range],
   );
-  const { coverageStart } = data.manifest;
-  const filters: Filters = { repos: view.repos, prLabels: view.prLabels };
-  const filtered = filters.repos.length > 0 || filters.prLabels.length > 0;
+  const { coverageStart, teams } = data.manifest;
+  const filters: Filters = view.filters;
+  const filtered = activeDimensions(filters).length > 0;
 
   const repos = data.manifest.sources.flatMap((s) => s.repos);
-  const allFacts = useMemo(() => [...data.facts.values()].flat(), [data]);
-  const options = filterOptions(allFacts, repos, filters, period);
+  const metricFacts = useMemo(
+    () =>
+      data.manifest.metrics.map((m) => ({
+        dimensions: m.dimensions,
+        facts: data.facts.get(m.id) ?? [],
+      })),
+    [data],
+  );
+  const options = filterOptions(metricFacts, { repo: repos, team: teams }, filters, period);
+  // The team menu appears once the installation has recorded team membership.
+  const menus = FILTER_MENUS.filter((m) => m.dimension !== 'team' || (teams?.length ?? 0) > 0);
   const factsOf = (metric: ManifestMetric) =>
     filterFacts(data.facts.get(metric.id) ?? [], filters, metric.dimensions);
 
@@ -108,22 +128,19 @@ function Dashboard({ data }: { data: SiteData }) {
           onPreset={(days) => setView({ period: days, range: null, grain: null })}
           onRange={(range) => setView({ range, grain: null })}
         />
-        <MultiSelect
-          label="Repository"
-          options={options.repos}
-          selected={view.repos}
-          onChange={(next) => setView({ repos: next })}
-        />
-        <MultiSelect
-          label="PR label"
-          options={options.prLabels}
-          selected={view.prLabels}
-          onChange={(next) => setView({ prLabels: next })}
-        />
+        {menus.map(({ dimension, label }) => (
+          <MultiSelect
+            key={dimension}
+            label={label}
+            options={options[dimension]}
+            selected={view.filters[dimension]}
+            onChange={(next) => setView({ filters: { ...view.filters, [dimension]: next } })}
+          />
+        ))}
         {filtered && (
           <button
             type="button"
-            onClick={() => setView({ repos: [], prLabels: [] })}
+            onClick={() => setView({ filters: NO_SELECTION })}
             className="rounded-md px-2.5 py-1 text-[12.5px] text-ink-2 hover:bg-black/5 dark:hover:bg-white/10"
           >
             Clear filters
@@ -174,7 +191,7 @@ function Metrics({ data, view, setView, period, periodLabel, factsOf, filters }:
         coverageStart={data.manifest.coverageStart}
         note={
           ignored.length > 0
-            ? `Not filtered by ${ignored.map((d) => DIMENSION_LABEL[d]).join(' or ')}`
+            ? `Not filtered by ${ignored.map((d) => DIMENSION_NOUN[d]).join(' or ')}`
             : undefined
         }
         historyId={hasHistory ? HISTORY_ID : undefined}
