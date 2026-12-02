@@ -1,6 +1,6 @@
 # Filter the dashboard
 
-Use this guide to show numbers for some repositories or pull request labels only.
+Use this guide to show numbers for some repositories, pull request labels or teams only.
 
 ## Filter by repository
 
@@ -19,14 +19,25 @@ collection.
 
 Several labels mean _any of_ them: a pull request with two selected labels counts once.
 
+## Filter by team
+
+The **Team** menu appears when the installation has teams (see [Set up teams](set-up-teams.md)). A
+pull request counts for the teams its author was in when it counts.
+
+1. Open **Team: All**.
+2. Select one or more teams. Choose **No team** for pull requests by people in no team.
+3. Close the menu.
+
+Someone in two selected teams counts once.
+
 ## Clear a filter
 
 Open the menu and select **Clear**.
 
 ## When a tile ignores a filter
 
-Some metrics cannot be split by every filter. Deployments, for example, have no PR labels. Such a tile
-shows all its items and says **Not filtered by PR label** (or **by repository**). The
+Some metrics cannot be split by every filter. Deployments, for example, have no PR labels or authors. Such a
+tile shows all its items and says **Not filtered by PR label** (or **by team**, or **by repository**). The
 [Metrics reference](../reference/metrics.md) lists the filters of every metric.
 
 ## Related

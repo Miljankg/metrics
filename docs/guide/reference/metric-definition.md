@@ -18,7 +18,7 @@ dashboard can show it. This page lists every field and the tables a fact query c
 | `unit`        | `hours`, `lines`, `count`, `ratio`                      | yes      | How values are stored and shown                                                 |
 | `direction`   | `lower_is_better`, `higher_is_better`, `neutral`        | yes      | Colors the comparison; neutral metrics are never green or red and have no tiers |
 | `grains`      | list of `day`, `week`, `item`                           | yes      | History chart options (`item` is reserved for a per-item view)                  |
-| `dimensions`  | list of `repo`, `pr_label`                              | yes      | Filters that apply; others are ignored with a note on the tile                  |
+| `dimensions`  | list of `repo`, `pr_label`, `team`                      | yes      | Filters that apply; others are ignored with a note on the tile                  |
 | `references`  | list of `{ framework, name, url }`                      | no       | Frameworks that define the metric; the first one picks the tile's group         |
 | `tiers`       | object                                                  | no       | Benchmark scale (see [Tiers](#tiers))                                           |
 
@@ -70,6 +70,10 @@ week for `per_week`.
 | `repo`     | text         | `owner/name`                                         |
 | `labels`   | list of text | PR label names; `[]::VARCHAR[]` when not applicable  |
 | `actor_id` | text         | GitHub user ID behind the item                       |
+
+You don't return teams. When the installation has teams and the metric declares the `team` dimension,
+the pipeline adds `teams` to each fact: the teams `actor_id`'s login belonged to at `ts`, from
+`team_member`.
 
 ## Generic model tables
 
@@ -123,6 +127,17 @@ Conversation comments are read up to the first 50 per PR.
 | `deployed_at`                   | Publication time of the first release in the burst |
 | `tags`                          | Release tags grouped into this deployment          |
 | `actor_id`                      | Who published the release                          |
+
+### `team_member`
+
+Team membership over time, from the membership each collection records when it changes. Empty when
+the installation has no teams.
+
+| Column                   | Meaning                                                                                                                                              |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `team`                   | Team name                                                                                                                                            |
+| `login`                  | Member's GitHub login, lower case                                                                                                                    |
+| `valid_from`, `valid_to` | When the membership held (end excluded); null `valid_from` for the first record, which also covers the time before it; null `valid_to` while current |
 
 ## Related
 

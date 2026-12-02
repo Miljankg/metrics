@@ -5,7 +5,8 @@ All commands run from the repository root. `pnpm metrics` runs the pipeline in `
 ## `pnpm metrics collect`
 
 Fetches pull requests, reviews, comments and releases of the configured repositories from GitHub and
-appends them as raw records. Only what changed since the last run is fetched.
+appends them as raw records. Only what changed since the last run is fetched. Then, with `teams` in the
+installation config, it reads team membership and records it when it changed.
 
 | Option               | Default                    | Meaning                                                |
 | -------------------- | -------------------------- | ------------------------------------------------------ |
@@ -13,7 +14,10 @@ appends them as raw records. Only what changed since the last run is fetched.
 | `--data-dir <dir>`   | `.data`                    | Where raw records and watermarks live                  |
 | `--since YYYY-MM-DD` | today − `initialSinceDays` | How far back the first collection of a repository goes |
 
-Needs `GITHUB_TOKEN` in the environment. Locally: `export GITHUB_TOKEN=$(gh auth token)`.
+| Environment variable | Required                    | Meaning                                                                                       |
+| -------------------- | --------------------------- | --------------------------------------------------------------------------------------------- |
+| `GITHUB_TOKEN`       | yes                         | Reads the repositories. Locally: `export GITHUB_TOKEN=$(gh auth token)`                       |
+| `GITHUB_TEAMS_TOKEN` | no; `GITHUB_TOKEN` if unset | Reads organization teams (`teams.from: github`); needs an organization member with `read:org` |
 
 ## `pnpm metrics process`
 
