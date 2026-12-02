@@ -17,6 +17,10 @@ export {
   metricDefinitionSchema,
   type Reference,
   referenceSchema,
+  type TierLevel,
+  type Tiers,
+  tierLevelSchema,
+  tiersSchema,
   toManifestMetric,
   UNITS,
   type Unit,
@@ -41,4 +45,5 @@ export {
   previousPeriod,
 } from './period.ts';
 export { bucketStart, type SeriesPoint, series, type TimeGrain } from './series.ts';
-export { mean, median } from './stats.ts';
+export { mean, median, percentile } from './stats.ts';
+export { tierIndex } from './tiers.ts';
