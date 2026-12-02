@@ -32,7 +32,7 @@ aggregate: mean
 unit: count
 direction: neutral
 grains: [day, week, item]
-dimensions: [repo, label]
+dimensions: [repo, pr_label]
 references:
   - framework: LinearB
     name: Review depth

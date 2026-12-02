@@ -14,8 +14,8 @@ export interface ViewState {
   range: DateRange | null;
   /** Selected repositories (empty = all). */
   repos: string[];
-  /** Selected labels (empty = all); NO_LABEL selects unlabelled items. */
-  labels: string[];
+  /** Selected pull request labels (empty = all); NO_PR_LABEL selects unlabelled pull requests. */
+  prLabels: string[];
 }
 
 export interface DateRange {
@@ -39,7 +39,8 @@ export function parseView(search: string): ViewState {
     grain: GRAIN_VALUES.find((g) => g === grain) ?? null,
     period: PERIOD_OPTIONS.find((p) => p === period) ?? DEFAULT_PERIOD,
     repos: unique(params.getAll('repo')),
-    labels: unique(params.getAll('label')),
+    // `label` is the name before PR labels were named as such; old shared links still work.
+    prLabels: unique([...params.getAll('pr_label'), ...params.getAll('label')]),
   };
 }
 
@@ -54,7 +55,7 @@ export function serializeView(view: ViewState): string {
   if (view.metric) params.set('metric', view.metric);
   if (view.grain) params.set('grain', view.grain);
   for (const repo of view.repos) params.append('repo', repo);
-  for (const label of view.labels) params.append('label', label);
+  for (const label of view.prLabels) params.append('pr_label', label);
   const query = params.toString();
   return query ? `?${query}` : '';
 }

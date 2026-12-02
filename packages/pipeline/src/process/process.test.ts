@@ -52,7 +52,7 @@ aggregate: count
 unit: count
 direction: neutral
 grains: [day, week, item]
-dimensions: [repo, label]
+dimensions: [repo, pr_label]
 `,
     );
     const manifest = await ws.run();

@@ -29,7 +29,7 @@ The guide follows the [Diátaxis](https://diataxis.fr/) framework: each page doe
 
 - [Find a bottleneck](how-to/find-a-bottleneck.md): see which phase of cycle time is slow.
 - [Compare periods](how-to/compare-periods.md): pick a period or a date range and read the change.
-- [Filter the dashboard](how-to/filter-the-dashboard.md): narrow to repositories and labels.
+- [Filter the dashboard](how-to/filter-the-dashboard.md): narrow to repositories and pull request labels.
 - [Share a view](how-to/share-a-view.md): send a link that opens exactly what you see.
 - [Track repositories](how-to/track-repositories.md): choose which repositories are collected.
 - [Choose metrics](how-to/choose-metrics.md): show, hide and order metrics.

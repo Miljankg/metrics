@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-// M5: repository and label filters rescope every tile, combine with AND across dimensions and
+// M5: repository and PR label filters rescope every tile, combine with AND across dimensions and
 // survive a reload through the URL.
 const DAY = 86_400_000;
 const daysAgo = (d: number) => new Date(Date.now() - d * DAY).toISOString();
@@ -20,7 +20,7 @@ const manifest = {
       unit: 'hours',
       direction: 'lower_is_better',
       grains: ['day', 'week', 'item'],
-      dimensions: ['repo', 'label'],
+      dimensions: ['repo', 'pr_label'],
       facts: 'facts/pickup_time.json',
     },
     {
@@ -54,7 +54,7 @@ const fact = (i: (typeof items)[number], value: number) => ({
   actor_id: 'u',
 });
 
-test('filters tiles by repository and label, persists them in the URL and clears them', async ({
+test('filters tiles by repository and PR label, persists them in the URL and clears them', async ({
   page,
 }) => {
   await page.route('**/data/manifest.json', (route) => route.fulfill({ json: manifest }));
@@ -69,7 +69,7 @@ test('filters tiles by repository and label, persists them in the URL and clears
   const pickup = page.getByRole('article', { name: 'Pickup time' });
   const merged = page.getByRole('article', { name: 'Merged PRs' });
   const repoTrigger = page.getByRole('button', { name: /^Repository:/ });
-  const labelTrigger = page.getByRole('button', { name: /^Label:/ });
+  const labelTrigger = page.getByRole('button', { name: /^PR label:/ });
 
   await expect(pickup).toContainText('based on 4 PRs');
   await expect(repoTrigger).toHaveText('Repository: All');
@@ -85,26 +85,29 @@ test('filters tiles by repository and label, persists them in the URL and clears
   await expect(repoTrigger).toHaveText('Repository: acme/api');
 
   await labelTrigger.click();
-  await page.getByRole('dialog', { name: 'Label' }).getByRole('checkbox', { name: 'bug' }).check();
+  await page
+    .getByRole('dialog', { name: 'PR label' })
+    .getByRole('checkbox', { name: 'bug' })
+    .check();
   await page.keyboard.press('Escape');
   await expect(pickup).toContainText('based on 1 PRs');
-  await expect(page).toHaveURL(/label=bug/);
-  await expect(merged).toContainText('Not filtered by label');
+  await expect(page).toHaveURL(/pr_label=bug/);
+  await expect(merged).toContainText('Not filtered by PR label');
   await expect(merged).toContainText('based on 2 PRs');
 
   await page.reload();
   await expect(pickup).toContainText('based on 1 PRs');
   await expect(repoTrigger).toHaveText('Repository: acme/api');
-  await expect(labelTrigger).toHaveText('Label: bug');
+  await expect(labelTrigger).toHaveText('PR label: bug');
 
   await page.getByRole('button', { name: 'Clear filters' }).click();
   await expect(pickup).toContainText('based on 4 PRs');
   await expect(repoTrigger).toHaveText('Repository: All');
-  await expect(labelTrigger).toHaveText('Label: All');
+  await expect(labelTrigger).toHaveText('PR label: All');
   await expect(page).not.toHaveURL(/repo=|label=/);
 });
 
-test('"No label" matches only items without labels', async ({ page }) => {
+test('"No label" matches only pull requests without labels', async ({ page }) => {
   await page.route('**/data/manifest.json', (route) => route.fulfill({ json: manifest }));
   await page.route('**/data/facts/pickup_time.json', (route) =>
     route.fulfill({ json: items.map((i) => fact(i, i.hours)) }),
@@ -114,11 +117,11 @@ test('"No label" matches only items without labels', async ({ page }) => {
   );
   await page.goto('./');
 
-  await page.getByRole('button', { name: /^Label:/ }).click();
+  await page.getByRole('button', { name: /^PR label:/ }).click();
   await page
-    .getByRole('dialog', { name: 'Label' })
+    .getByRole('dialog', { name: 'PR label' })
     .getByRole('checkbox', { name: 'No label' })
     .check();
   await expect(page.getByRole('article', { name: 'Pickup time' })).toContainText('based on 1 PRs');
-  await expect(page.getByRole('button', { name: /^Label:/ })).toHaveText('Label: No label');
+  await expect(page.getByRole('button', { name: /^PR label:/ })).toHaveText('PR label: No label');
 });

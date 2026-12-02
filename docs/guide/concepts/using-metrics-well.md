@@ -34,7 +34,7 @@ at judging people. This page collects the practices that keep them useful.
 | Releases stand in for deployments      | See [Deployments and failures](deployments-and-failures.md) |
 | Failures are reverts only              | Change fail rate is a lower bound                           |
 | History starts at the first collection | 180 days here; older periods show "Partial"                 |
-| No teams yet                           | Filter by repository and label instead                      |
+| No teams yet                           | Filter by repository and PR label instead                   |
 
 ## Related
 

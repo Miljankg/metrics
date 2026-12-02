@@ -164,7 +164,7 @@ describe('App', () => {
     expect(window.location.search).toBe('?period=7');
   });
 
-  it('filters tiles by repository and label, and keeps the filters in the URL', async () => {
+  it('filters tiles by repository and PR label, and keeps the filters in the URL', async () => {
     const recent = new Date(Date.now() - 2 * 86_400_000).toISOString();
     const item = (n: number, repo: string, labels: string[]) => ({
       item_key: `github:${repo}#${n}`,
@@ -177,7 +177,7 @@ describe('App', () => {
     serve({
       'data/manifest.json': {
         ...manifest,
-        metrics: [{ ...manifest.metrics[0], dimensions: ['repo', 'label'] }],
+        metrics: [{ ...manifest.metrics[0], dimensions: ['repo', 'pr_label'] }],
       },
       'data/facts/pickup_time.json': [
         item(1, 'vitejs/vite', ['bug']),
@@ -194,11 +194,11 @@ describe('App', () => {
     await userEvent.keyboard('{Escape}');
     expect(tile).toHaveTextContent('based on 2 PRs');
 
-    await userEvent.click(screen.getByRole('button', { name: 'Label: All' }));
+    await userEvent.click(screen.getByRole('button', { name: 'PR label: All' }));
     await userEvent.click(screen.getByRole('checkbox', { name: 'bug' }));
     await userEvent.keyboard('{Escape}');
     expect(tile).toHaveTextContent('based on 1 PRs');
-    expect(window.location.search).toBe('?repo=vitejs%2Fvite&label=bug');
+    expect(window.location.search).toBe('?repo=vitejs%2Fvite&pr_label=bug');
 
     await userEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
     expect(tile).toHaveTextContent('based on 3 PRs');
@@ -206,11 +206,11 @@ describe('App', () => {
   });
 
   it('says when a metric cannot be filtered by a selected dimension', async () => {
-    window.history.replaceState(null, '', '/?label=bug');
+    window.history.replaceState(null, '', '/?pr_label=bug');
     serve({ 'data/manifest.json': manifest, 'data/facts/pickup_time.json': [] });
     render(<App />);
     expect(await screen.findByRole('article', { name: 'Pickup time' })).toHaveTextContent(
-      'Not filtered by label',
+      'Not filtered by PR label',
     );
   });
 });

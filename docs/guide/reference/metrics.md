@@ -35,7 +35,7 @@ LinearB coding time: from the first commit on the branch to opening the pull req
 | Headline | Median; duration (shown in min, h or d) |
 | Direction | Lower is better |
 | History chart | per day, per week, per item (planned) |
-| Filters | repository, label |
+| Filters | repository, PR label |
 | Reads | `pull_request` |
 
 **Tiers:** LinearB [2026 Software Engineering Benchmarks](https://linearb.io/library/engineering-benchmarks-and-research), rated on the 75th percentile.
@@ -70,7 +70,7 @@ LinearB cycle time, which is also DORA's change lead time measured per pull requ
 | Headline | Median; duration (shown in min, h or d) |
 | Direction | Lower is better |
 | History chart | per day, per week, per item (planned) |
-| Filters | repository, label |
+| Filters | repository, PR label |
 | Reads | `pull_request`, `deployment` |
 
 **Tiers:** LinearB [2026 Software Engineering Benchmarks](https://linearb.io/library/engineering-benchmarks-and-research), rated on the 75th percentile.
@@ -105,7 +105,7 @@ LinearB deploy time: from merge to the first production deployment that includes
 | Headline | Median; duration (shown in min, h or d) |
 | Direction | Lower is better |
 | History chart | per day, per week, per item (planned) |
-| Filters | repository, label |
+| Filters | repository, PR label |
 | Reads | `pull_request`, `deployment` |
 
 **Tiers:** LinearB [2026 Software Engineering Benchmarks](https://linearb.io/library/engineering-benchmarks-and-research), rated on the 75th percentile.
@@ -140,7 +140,7 @@ LinearB merge frequency: pull requests merged per day, averaged over the period 
 | Headline | Per day (items ÷ days in the period); count |
 | Direction | Higher is better |
 | History chart | per day, per week |
-| Filters | repository, label |
+| Filters | repository, PR label |
 | Reads | `pull_request` |
 
 **Tiers:** none (no published scale matches this definition).
@@ -165,7 +165,7 @@ LinearB pickup time: how long a pull request waits for review, from opened (or m
 | Headline | Median; duration (shown in min, h or d) |
 | Direction | Lower is better |
 | History chart | per day, per week, per item (planned) |
-| Filters | repository, label |
+| Filters | repository, PR label |
 | Reads | `pull_request`, `review`, `pr_comment` |
 
 **Tiers:** LinearB [2026 Software Engineering Benchmarks](https://linearb.io/library/engineering-benchmarks-and-research), rated on the 75th percentile.
@@ -201,7 +201,7 @@ LinearB PR size: lines changed (added plus deleted) in a merged pull request. Gi
 | Headline | Median; lines of code |
 | Direction | Lower is better |
 | History chart | per day, per week, per item (planned) |
-| Filters | repository, label |
+| Filters | repository, PR label |
 | Reads | `pull_request` |
 
 **Tiers:** LinearB [2026 Software Engineering Benchmarks](https://linearb.io/library/engineering-benchmarks-and-research), rated on the 75th percentile.
@@ -236,7 +236,7 @@ LinearB PRs merged without review, as a share of merged pull requests: merged wi
 | Headline | Share of items; share (shown in %) |
 | Direction | Lower is better |
 | History chart | per day, per week |
-| Filters | repository, label |
+| Filters | repository, PR label |
 | Reads | `pull_request`, `review`, `pr_comment` |
 
 **Tiers:** none (no published scale matches this definition).
@@ -263,7 +263,7 @@ LinearB review depth: average comments per reviewed pull request, counting inlin
 | Headline | Average; count |
 | Direction | Neither: context, not a target |
 | History chart | per day, per week, per item (planned) |
-| Filters | repository, label |
+| Filters | repository, PR label |
 | Reads | `pull_request`, `review`, `pr_comment` |
 
 **Tiers:** none (no published scale matches this definition).
@@ -304,7 +304,7 @@ LinearB review time: from the first review or comment by someone other than the 
 | Headline | Median; duration (shown in min, h or d) |
 | Direction | Lower is better |
 | History chart | per day, per week, per item (planned) |
-| Filters | repository, label |
+| Filters | repository, PR label |
 | Reads | `pull_request`, `review`, `pr_comment` |
 
 **Tiers:** LinearB [2026 Software Engineering Benchmarks](https://linearb.io/library/engineering-benchmarks-and-research), rated on the 75th percentile.

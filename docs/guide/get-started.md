@@ -46,11 +46,11 @@ On the **Cycle time / change lead time** tile, select **Show history**. A chart 
 tile with one point per day. Switch to **Week** for a calmer line. **Table** under the chart shows the
 same values as numbers. Select **Close** when you are done.
 
-## 5. Filter by repository and label
+## 5. Filter by repository and PR label
 
 Open **Repository: All** and select one repository. Every tile now counts only that repository. Then
-open **Label: All** and pick a label: the DORA tiles say **Not filtered by label**, because deployments
-have no labels. Select **Clear** in each menu to see everything again.
+open **PR label: All** and pick a label: the DORA tiles say **Not filtered by PR label**, because
+deployments have no pull request labels. Select **Clear** in each menu to see everything again.
 
 ## 6. Share what you see
 

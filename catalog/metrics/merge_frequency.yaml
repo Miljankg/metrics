@@ -14,7 +14,7 @@ aggregate: per_day
 unit: count
 direction: higher_is_better
 grains: [day, week]
-dimensions: [repo, label]
+dimensions: [repo, pr_label]
 references:
   - framework: LinearB
     name: Merge frequency

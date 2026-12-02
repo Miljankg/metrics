@@ -1,4 +1,4 @@
-import { type Fact, lastNDays, NO_FILTERS, NO_LABEL } from '@metrics/core';
+import { type Fact, lastNDays, NO_FILTERS, NO_PR_LABEL } from '@metrics/core';
 import { describe, expect, it } from 'vitest';
 import { filterOptions } from './filter-options.ts';
 
@@ -37,24 +37,24 @@ describe('filterOptions', () => {
   });
 
   it('puts "No label" first, then labels by count and name', () => {
-    const { labels } = filterOptions(facts, ['acme/web', 'acme/api'], NO_FILTERS, period);
+    const { prLabels: labels } = filterOptions(facts, ['acme/web', 'acme/api'], NO_FILTERS, period);
     expect(labels.map((o) => [o.label, o.count])).toEqual([
       ['No label', 1],
       ['bug', 2],
       ['docs', 1],
       ['feat', 1],
     ]);
-    expect(labels[0]?.value).toBe(NO_LABEL);
+    expect(labels[0]?.value).toBe(NO_PR_LABEL);
   });
 
   it('counts each dimension within the other dimension’s selection', () => {
     const options = filterOptions(
       facts,
       ['acme/web', 'acme/api'],
-      { repos: ['acme/api'], labels: ['bug'] },
+      { repos: ['acme/api'], prLabels: ['bug'] },
       period,
     );
-    expect(options.labels.map((o) => [o.label, o.count])).toEqual([
+    expect(options.prLabels.map((o) => [o.label, o.count])).toEqual([
       ['No label', 1],
       ['docs', 1],
     ]);
