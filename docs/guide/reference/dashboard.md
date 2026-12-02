@@ -1,0 +1,80 @@
+# Dashboard reference
+
+Every control, element and message of the dashboard, and the URL parameters that store a view. For a
+guided first look, see [Get started](../get-started.md).
+
+## Page header
+
+| Element               | Meaning                                                                                |
+| --------------------- | -------------------------------------------------------------------------------------- |
+| Repository list       | The repositories this installation tracks (`config/installation.yaml`)                 |
+| **Data as of** _time_ | The oldest last completed collection among the tracked repositories, in your time zone |
+
+## Controls
+
+| Control             | Options                                          | Effect                                                           |
+| ------------------- | ------------------------------------------------ | ---------------------------------------------------------------- |
+| Period              | **7 d**, **30 d** (default), **90 d**, **180 d** | The last N days up to now, starting at local midnight N days ago |
+| **Custom**          | **From** and **To** dates                        | Whole local days, both included; replaces the preset             |
+| **Repository: All** | Any tracked repositories; search; **Clear**      | Only items from the selected repositories                        |
+| **Label: All**      | Any label, or **(no label)**; search; **Clear**  | Only items with any of the selected labels                       |
+
+Tiles are grouped by the framework that defines them: **LinearB**, then **DORA**.
+
+## Tile
+
+| Element                             | Example                                  | Meaning                                                                                                   |
+| ----------------------------------- | ---------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| Name                                | Pickup time                              | The metric                                                                                                |
+| Headline                            | 38 h                                     | The metric's aggregate over the period. Durations show as min, h or d; shares as %                        |
+| Tier                                | Needs improvement · LinearB · P75 10.7 d | Level on the benchmark scale, the scale's source and, if different from the headline, the rated statistic |
+| Basis                               | Median · last 30 days · based on 238 PRs | Aggregate, period and number of items                                                                     |
+| Comparison                          | ↑ 87% vs previous 30 days                | Change against the same number of days right before; green better, red worse                              |
+| **Definition**                      | —                                        | Opens the definition text and, if any, the full tier scale with a **Source** link                         |
+| Framework links                     | LinearB: Pickup time                     | The framework's own definition of the metric                                                              |
+| **Show history** / **Hide history** | —                                        | Opens or closes the history chart                                                                         |
+
+### Tile messages
+
+| Message                             | Cause                                                                 |
+| ----------------------------------- | --------------------------------------------------------------------- |
+| **—** as headline                   | No items in the period                                                |
+| No _items_ in period                | Same, in the basis line                                               |
+| → No change                         | The change is under 0.5%                                              |
+| No comparison: data starts _date_   | The previous period starts before the collected history               |
+| No _items_ in the previous _N_ days | Nothing to compare with                                               |
+| Partial: data starts _date_         | The period starts before the collected history                        |
+| Not filtered by label / repository  | The metric has no such dimension; the filter is ignored for this tile |
+
+## History chart
+
+Opens right below its tile, joined to it by the outline.
+
+| Element            | Meaning                                                                                                                        |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
+| Title and summary  | e.g. "Pickup time history · Median per day · last 30 days"                                                                     |
+| **Day** / **Week** | Bucket size. Default: daily up to 31 days, weekly beyond. Weeks start on Monday, in your time zone                             |
+| Chart              | One point per bucket; hover a point for its value and item count. Rates are per day of the bucket that falls inside the period |
+| **Table**          | The same values as a table                                                                                                     |
+| **Close**          | Closes the chart                                                                                                               |
+
+## URL parameters
+
+The view is kept in the address, so a link reproduces it.
+
+| Parameter | Value                                | Example                | Default          |
+| --------- | ------------------------------------ | ---------------------- | ---------------- |
+| `period`  | `7`, `30`, `90` or `180`             | `period=90`            | `30` (omitted)   |
+| `from`    | Local date `YYYY-MM-DD`, with `to`   | `from=2026-10-01`      | none             |
+| `to`      | Local date `YYYY-MM-DD`, with `from` | `to=2026-10-31`        | none             |
+| `repo`    | `owner/name`; repeat for several     | `repo=vitejs%2Fvite`   | all repositories |
+| `label`   | Label name or `(no label)`; repeat   | `label=bug&label=feat` | all labels       |
+| `metric`  | Metric ID whose history is open      | `metric=pickup_time`   | none             |
+| `grain`   | `day` or `week`                      | `grain=week`           | by period length |
+
+`from` and `to` replace `period` when both are valid dates. Invalid values are ignored.
+
+## Related
+
+- [Metrics reference](metrics.md)
+- [Compare periods](../how-to/compare-periods.md)
