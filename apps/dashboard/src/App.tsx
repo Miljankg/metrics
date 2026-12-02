@@ -12,7 +12,7 @@ import { loadSiteData, type SiteData } from './data.ts';
 import { filterOptions } from './filter-options.ts';
 import { defaultGrain } from './history.ts';
 import { MetricHistory } from './MetricHistory.tsx';
-import { MetricTile } from './MetricTile.tsx';
+import { MetricTile, tileId } from './MetricTile.tsx';
 import { MultiSelect } from './MultiSelect.tsx';
 import { PeriodSelect } from './PeriodSelect.tsx';
 import { resolvePeriod, useViewState, type ViewState } from './view-state.ts';
@@ -191,22 +191,30 @@ function Metrics({ data, view, setView, period, periodLabel, factsOf, filters }:
           {group.name !== 'Metrics' && (
             <h2 className="m-0 text-[13px] font-semibold text-ink-2">{group.name}</h2>
           )}
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-3">
-            {group.metrics.map(tile)}
+          {/*
+            The open history follows its tile as a full-width grid item. Dense packing lets the
+            tiles after it fill the rest of the tile's row first, so the panel opens right below
+            that row, while the DOM (and keyboard) order stays tile → panel → next tile.
+          */}
+          <div className="grid grid-flow-row-dense grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-3">
+            {group.metrics.map((metric) => [
+              tile(metric),
+              metric === selected && grain && (
+                <MetricHistory
+                  key={HISTORY_ID}
+                  id={HISTORY_ID}
+                  anchorId={tileId(metric.id)}
+                  metric={metric}
+                  facts={factsOf(metric)}
+                  period={period}
+                  periodLabel={periodLabel}
+                  grain={grain}
+                  onGrainChange={(g) => setView({ grain: g })}
+                  onClose={() => setView({ metric: null, grain: null })}
+                />
+              ),
+            ])}
           </div>
-          {/* The open history sits right below its own group, not at the end of the page. */}
-          {selected && grain && group.metrics.includes(selected) && (
-            <MetricHistory
-              id={HISTORY_ID}
-              metric={selected}
-              facts={factsOf(selected)}
-              period={period}
-              periodLabel={periodLabel}
-              grain={grain}
-              onGrainChange={(g) => setView({ grain: g })}
-              onClose={() => setView({ metric: null, grain: null })}
-            />
-          )}
         </section>
       ))}
     </>

@@ -1,5 +1,15 @@
 import { type Fact, type ManifestMetric, type Period, series, type TimeGrain } from '@metrics/core';
-import { lazy, Suspense, useEffect, useId, useMemo, useRef } from 'react';
+import {
+  lazy,
+  type RefObject,
+  Suspense,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { aggregateLabel, bucketLabel, formatPoint, timeGrains } from './history.ts';
 
 const HistoryChart = lazy(() => import('./HistoryChart.tsx'));
@@ -8,6 +18,8 @@ const GRAIN_LABEL: Record<TimeGrain, string> = { day: 'Day', week: 'Week' };
 
 interface MetricHistoryProps {
   id: string;
+  /** DOM id of the tile that opened the panel; the panel joins it like a folder tab. */
+  anchorId?: string;
   metric: ManifestMetric;
   facts: readonly Fact[];
   period: Period;
@@ -20,6 +32,7 @@ interface MetricHistoryProps {
 /** One metric over time: a line per day or week of the period, with a table view of the same data. */
 export function MetricHistory({
   id,
+  anchorId,
   metric,
   facts,
   period,
@@ -39,6 +52,7 @@ export function MetricHistory({
   useEffect(() => {
     panel.current?.scrollIntoView?.({ behavior: 'smooth', block: 'nearest' });
   }, [metric.id]);
+  const flush = useFlushEdges(panel, anchorId);
   // A rate is already "per day"/"per week"; say how it is bucketed instead of "per day per week".
   const isRate = metric.aggregate === 'per_day' || metric.aggregate === 'per_week';
   const summary = isRate
@@ -50,7 +64,9 @@ export function MetricHistory({
       ref={panel}
       id={id}
       aria-labelledby={titleId}
-      className="flex flex-col gap-3 rounded-xl border border-black/10 bg-card px-4 pt-3.5 pb-3 dark:border-white/10"
+      className={`col-span-full flex flex-col gap-3 rounded-xl border border-accent bg-card px-4 pt-3.5 pb-3 ${
+        flush.left ? 'rounded-tl-none' : ''
+      } ${flush.right ? 'rounded-tr-none' : ''}`}
     >
       <header className="flex flex-wrap items-center justify-between gap-2">
         <div>
@@ -127,4 +143,32 @@ export function MetricHistory({
       </details>
     </section>
   );
+}
+
+/**
+ * Which top corners of the panel the anchor tile sits on. Those corners are square, so the tile's
+ * edge runs straight into the panel's instead of meeting a rounded corner.
+ */
+function useFlushEdges(panel: RefObject<HTMLElement | null>, anchorId?: string) {
+  const [flush, setFlush] = useState({ left: false, right: false });
+  useLayoutEffect(() => {
+    const element = panel.current;
+    const anchor = anchorId ? document.getElementById(anchorId) : null;
+    if (!element || !anchor) return;
+    const measure = () => {
+      const p = element.getBoundingClientRect();
+      const a = anchor.getBoundingClientRect();
+      const next = { left: Math.abs(a.left - p.left) < 2, right: Math.abs(a.right - p.right) < 2 };
+      setFlush((current) =>
+        current.left === next.left && current.right === next.right ? current : next,
+      );
+    };
+    measure();
+    // The column count, and so the tile's place in its row, changes with the panel's width.
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [panel, anchorId]);
+  return flush;
 }

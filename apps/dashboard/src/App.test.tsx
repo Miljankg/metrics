@@ -81,6 +81,20 @@ describe('App', () => {
     expect(window.location.search).toBe('');
   });
 
+  it('places the history panel right after its own tile, before the next tile', async () => {
+    const second = { ...manifest.metrics[0], id: 'review_time', name: 'Review time' };
+    serve({
+      'data/manifest.json': { ...manifest, metrics: [manifest.metrics[0], second] },
+      'data/facts/pickup_time.json': [],
+      'data/facts/review_time.json': [],
+    });
+    window.history.replaceState(null, '', '/?metric=pickup_time');
+    render(<App />);
+    const panel = await screen.findByRole('region', { name: 'Pickup time history' });
+    expect(screen.getByRole('article', { name: 'Pickup time' }).nextElementSibling).toBe(panel);
+    expect(panel.nextElementSibling).toBe(screen.getByRole('article', { name: 'Review time' }));
+  });
+
   it('restores an open history from the URL', async () => {
     window.history.replaceState(null, '', '/?metric=pickup_time&grain=day');
     serve({ 'data/manifest.json': manifest, 'data/facts/pickup_time.json': [] });

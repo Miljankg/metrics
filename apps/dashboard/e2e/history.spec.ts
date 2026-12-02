@@ -53,3 +53,48 @@ test('opens the history chart from a tile, switches grain and restores it from t
   await page.reload();
   await expect(page.getByRole('img', { name: /Median per week/ })).toBeVisible();
 });
+
+// 008: the panel opens right below the row of the tile that opened it, joined to that tile, and the
+// rest of that row stays in place.
+test('opens the history right below its tile, keeping the rest of the row', async ({ page }) => {
+  const names = ['Pickup time', 'Review time', 'Coding time', 'Deploy time', 'PR size'];
+  const metrics = names.map((name, i) => ({
+    ...manifest.metrics[0],
+    id: `metric_${i}`,
+    name,
+    facts: `facts/metric_${i}.json`,
+  }));
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.route('**/data/manifest.json', (route) =>
+    route.fulfill({ json: { ...manifest, metrics } }),
+  );
+  await page.route('**/data/facts/*.json', (route) => route.fulfill({ json: facts }));
+  await page.goto('./');
+
+  const tile = (name: string) => page.getByRole('article', { name });
+  await tile('Review time').getByRole('button', { name: 'Show history' }).click();
+  const panel = await page.getByRole('region', { name: 'Review time history' }).boundingBox();
+  const opened = await tile('Review time').boundingBox();
+  const sameRow = await tile('Deploy time').boundingBox();
+  const nextRow = await tile('PR size').boundingBox();
+  if (!panel || !opened || !sameRow || !nextRow) throw new Error('missing layout boxes');
+
+  // Four columns at this width: the row is not broken by the panel…
+  expect(sameRow.y).toBe(opened.y);
+  // …the panel starts one grid gap below the tile's row…
+  expect(panel.y - (opened.y + opened.height)).toBeLessThanOrEqual(13);
+  // …and the next row of tiles comes after the panel.
+  expect(nextRow.y).toBeGreaterThan(panel.y + panel.height);
+});
+
+test('reserves the scrollbar gutter, so the layout does not shift when the page scrolls', async ({
+  page,
+}) => {
+  await page.route('**/data/manifest.json', (route) => route.fulfill({ json: manifest }));
+  await page.route('**/data/facts/pickup_time.json', (route) => route.fulfill({ json: facts }));
+  await page.goto('./');
+  const gutter = await page.evaluate(
+    () => getComputedStyle(document.documentElement).scrollbarGutter,
+  );
+  expect(gutter).toBe('stable');
+});

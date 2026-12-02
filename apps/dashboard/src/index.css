@@ -28,6 +28,11 @@
   }
 }
 
+/* Keep room for the scrollbar, so the layout doesn't shift when the page starts to scroll. */
+html {
+  scrollbar-gutter: stable;
+}
+
 body {
   margin: 0;
   background: var(--color-page);

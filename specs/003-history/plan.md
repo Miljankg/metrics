@@ -7,7 +7,8 @@
 - **Core:** `series(facts, aggregate, period, grain)` builds one point per local day or Monday-based
   week, empty buckets included, from date parts so DST changes are safe.
 - **Tile:** a "Show history" button. It opens a full-width history panel below the tiles, with a
-  day/week toggle, a single-line ECharts chart and a table view.
+  day/week toggle, a single-line ECharts chart and a table view. (Revised 2026-12-02: the panel now
+  opens right below the row of the tile that opened it, joined to that tile like a folder tab.)
 - **URL:** the open metric and grain live in the query string, through a small hook that uses
   `history.replaceState`.
 - **Decisions:** ECharts from ADR-0009, imported per module and lazy-loaded. Aggregation in TypeScript
