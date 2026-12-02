@@ -26,11 +26,16 @@ export {
   type Unit,
 } from './definition.ts';
 export {
+  activeDimensions,
+  dimensionKeys,
+  dimensionValues,
   type Filters,
   filterFacts,
   ignoredFilters,
   NO_FILTERS,
   NO_PR_LABEL,
+  NO_TEAM,
+  NONE_VALUE,
 } from './filter.ts';
 export { type FormattedValue, formatValue } from './format.ts';
 export { type Fact, factSchema, type Manifest, manifestSchema } from './manifest.ts';

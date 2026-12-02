@@ -11,6 +11,8 @@ export const factSchema = z.strictObject({
   repo: z.string().min(1),
   labels: z.array(z.string()),
   actor_id: z.string(),
+  /** Teams of the person behind the item (`actor_id`) at `ts`; added by the pipeline (M10). */
+  teams: z.array(z.string()).optional(),
 });
 
 export type Fact = z.infer<typeof factSchema>;
@@ -23,6 +25,8 @@ export const manifestSchema = z.strictObject({
   coverageStart: z.iso.datetime().optional(),
   sources: z.array(z.strictObject({ source: z.string(), repos: z.array(z.string()) })),
   metrics: z.array(manifestMetricSchema),
+  /** Every team name in the recorded membership; absent when the installation has no teams. */
+  teams: z.array(z.string()).optional(),
 });
 
 export type Manifest = z.infer<typeof manifestSchema>;
