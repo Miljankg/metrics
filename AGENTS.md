@@ -5,15 +5,16 @@ per-item metric facts, and serves a static React dashboard on GitHub Pages. Read
 
 ## Where knowledge lives
 
-| What                               | Where                                                     |
-| ---------------------------------- | --------------------------------------------------------- |
-| Principles (non-negotiable)        | `.specify/memory/constitution.md`                         |
-| Architecture, concepts, glossary   | `docs/architecture.md` (+ `docs/diagrams/*.html`)         |
-| Decisions and why                  | `docs/adr/NNNN-*.md`                                      |
-| Milestones / what's next           | `docs/roadmap.md`                                         |
-| Current feature: spec, plan, tasks | `specs/NNN-name/` (active one in `.specify/feature.json`) |
-| What this installation tracks      | `config/installation.yaml` (the only file naming repos)   |
-| Built-in metric definitions        | `catalog/metrics/`                                        |
+| What                               | Where                                                       |
+| ---------------------------------- | ----------------------------------------------------------- |
+| How to use, run and extend it      | `docs/guide/` (user guide; start at `docs/guide/README.md`) |
+| Principles (non-negotiable)        | `.specify/memory/constitution.md`                           |
+| Architecture, concepts, glossary   | `docs/architecture.md` (+ `docs/diagrams/*.html`)           |
+| Decisions and why                  | `docs/adr/NNNN-*.md`                                        |
+| Milestones / what's next           | `docs/roadmap.md`                                           |
+| Current feature: spec, plan, tasks | `specs/NNN-name/` (active one in `.specify/feature.json`)   |
+| What this installation tracks      | `config/installation.yaml` (the only file naming repos)     |
+| Built-in metric definitions        | `catalog/metrics/`                                          |
 
 ## Repository map
 
@@ -58,6 +59,10 @@ specs/              Spec Kit features, one per milestone
   CommonMark (`.md`, no JSX); link with relative `.md` paths. Broken links fail `pnpm build` and CI.
 - No YAML front matter in `.md` files: Biome's Markdown formatter turns it into a heading and the
   portal build then fails. Titles come from the first `#` heading.
+- The user guide (`docs/guide/`) follows Diátaxis: tutorial, how-to, concepts, reference. Write in
+  second person, present tense, sentence-case headings; open each page with what it is for; put facts
+  in tables; never put information only in an image. Add new pages to `apps/portal/guide-sidebar.ts`.
+  `docs/guide/reference/metrics.md` is generated: change the catalog, then run `pnpm metrics docs`.
 - Diagrams: edit `docs/diagrams/<name>.html` with the `diagram-design` skill, then run `pnpm diagrams`
   and commit the HTML and the regenerated `.svg` together. Docs embed only the `.svg`:
   `![Alt text describing the content](diagrams/<name>.svg)`.
