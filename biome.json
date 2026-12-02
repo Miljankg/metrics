@@ -15,6 +15,7 @@
       "!.specify",
       "!.claude/skills",
       "!docs/diagrams",
+      "!docs/guide/reference/metrics.md",
       "!**/.docusaurus",
       "!**/build",
       "!_site"

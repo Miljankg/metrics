@@ -3,13 +3,14 @@
 One [Spec Kit](https://github.github.com/spec-kit/) feature per roadmap milestone. Each folder holds the
 spec (what and why), and later the plan (how) and tasks. Specs are reviewed before implementation starts.
 
-| Feature                                                | Milestone                                                      | Status                                        |
-| ------------------------------------------------------ | -------------------------------------------------------------- | --------------------------------------------- |
-| [001-first-number](001-first-number/spec.md)           | M1 — pickup time end to end (`vitejs/vite`, `withastro/astro`) | Done — median pickup time live from real data |
-| [002-ship-it](002-ship-it/spec.md)                     | M2 — scheduled collection, live site, installation config      | Done — refreshed twice a day on the live site |
-| [003-history](003-history/spec.md)                     | M3 — history chart per day / week from a tile                  | Done                                          |
-| [004-period-comparison](004-period-comparison/spec.md) | M4 — period selector and change vs previous period             | Done                                          |
-| [005-filters](005-filters/spec.md)                     | M5 — repository and label filters, kept in the URL             | Done                                          |
-| [006-pr-metrics](006-pr-metrics/spec.md)               | M6 — LinearB and DORA PR metrics from GitHub PRs and releases  | Done                                          |
-| [007-date-range](007-date-range/spec.md)               | M4 follow-up — custom date range next to the period presets    | Done                                          |
-| [008-tiers](008-tiers/spec.md)                         | M8 — LinearB and DORA benchmark tiers on tiles, P75 aggregate  | Done                                          |
+| Feature                                                | Milestone                                                            | Status                                        |
+| ------------------------------------------------------ | -------------------------------------------------------------------- | --------------------------------------------- |
+| [001-first-number](001-first-number/spec.md)           | M1 — pickup time end to end (`vitejs/vite`, `withastro/astro`)       | Done — median pickup time live from real data |
+| [002-ship-it](002-ship-it/spec.md)                     | M2 — scheduled collection, live site, installation config            | Done — refreshed twice a day on the live site |
+| [003-history](003-history/spec.md)                     | M3 — history chart per day / week from a tile                        | Done                                          |
+| [004-period-comparison](004-period-comparison/spec.md) | M4 — period selector and change vs previous period                   | Done                                          |
+| [005-filters](005-filters/spec.md)                     | M5 — repository and label filters, kept in the URL                   | Done                                          |
+| [006-pr-metrics](006-pr-metrics/spec.md)               | M6 — LinearB and DORA PR metrics from GitHub PRs and releases        | Done                                          |
+| [007-date-range](007-date-range/spec.md)               | M4 follow-up — custom date range next to the period presets          | Done                                          |
+| [008-tiers](008-tiers/spec.md)                         | M8 — LinearB and DORA benchmark tiers on tiles, P75 aggregate        | Done                                          |
+| [009-user-guide](009-user-guide/spec.md)               | User guide: Diátaxis structure, generated metric reference, llms.txt | Done                                          |

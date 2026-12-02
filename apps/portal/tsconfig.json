@@ -9,10 +9,11 @@
     "moduleResolution": "bundler",
     "module": "esnext",
     "noEmit": true,
+    "allowImportingTsExtensions": true,
     "strict": true,
     "skipLibCheck": true,
     "paths": { "@site/*": ["./*"] },
     "types": ["@docusaurus/module-type-aliases"]
   },
-  "include": ["src", "docusaurus.config.ts", "sidebars.ts", "sidebars-specs.ts"]
+  "include": ["src", "docusaurus.config.ts", "sidebars.ts", "sidebars-specs.ts", "guide-sidebar.ts"]
 }

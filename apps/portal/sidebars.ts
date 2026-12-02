@@ -1,6 +1,16 @@
 import type { SidebarsConfig } from '@docusaurus/plugin-content-docs';
+import { GUIDE, GUIDE_HOME } from './guide-sidebar.ts';
 
 const sidebars: SidebarsConfig = {
+  guide: [
+    { type: 'doc', id: GUIDE_HOME, label: 'Overview' },
+    ...GUIDE.map((section) => ({
+      type: 'category' as const,
+      label: section.label,
+      collapsed: false,
+      items: section.items,
+    })),
+  ],
   docs: [
     'architecture',
     'roadmap',

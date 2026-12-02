@@ -1,8 +1,8 @@
 import {
-  type Aggregate,
   aggregate,
-  formatValue,
+  formatAmount,
   type ManifestMetric,
+  scaleRanges,
   tierIndex,
 } from '@metrics/core';
 import { AGGREGATE_LABEL } from './history.ts';
@@ -26,24 +26,6 @@ export interface TierView {
 export function tierTone(index: number, count: number): TierTone {
   if (index === count - 1) return 'critical';
   return index < Math.floor(count / 2) ? 'good' : 'warn';
-}
-
-const RATE_SUFFIX: Partial<Record<Aggregate, string>> = {
-  per_day: ' per day',
-  per_week: ' per week',
-};
-
-/** A threshold or rated value in words: "54 min", "5 h", "17%", "0.23 per week". */
-function formatAmount(value: number, metric: Pick<ManifestMetric, 'unit' | 'aggregate'>): string {
-  const formatted = formatValue(value, metric.unit);
-  // Thresholds are round numbers: no "5.0 h", and small rates keep two decimals.
-  const shown =
-    metric.unit === 'count' && !Number.isInteger(value)
-      ? String(Number(value.toFixed(2)))
-      : formatted.value.replace(/\.0$/, '');
-  const unit = formatted.unit;
-  const suffix = unit === '%' ? '%' : unit ? ` ${unit}` : '';
-  return `${shown}${suffix}${RATE_SUFFIX[metric.aggregate] ?? ''}`;
 }
 
 /** The level the period's values fall in, or null when the metric has no scale or no values. */
@@ -76,20 +58,8 @@ export function describeTier(
  * Needs improvement 16 h or more"; null when the metric has none.
  */
 export function describeScale(metric: ManifestMetric): string | null {
-  const { tiers } = metric;
-  if (!tiers) return null;
-  const lower = metric.direction === 'lower_is_better';
-  return tiers.levels
-    .map((level, i) => {
-      const own = level.threshold;
-      if (own !== undefined) {
-        return `${level.label} ${lower ? 'under ' : ''}${formatAmount(own, metric)}${lower ? '' : ' or more'}`;
-      }
-      const previous = tiers.levels[i - 1]?.threshold;
-      if (previous === undefined) return level.label;
-      return `${level.label} ${lower ? '' : 'under '}${formatAmount(previous, metric)}${lower ? ' or more' : ''}`;
-    })
-    .join(' · ');
+  const ranges = scaleRanges(metric);
+  return ranges?.map(({ label, range }) => `${label} ${range}`.trim()).join(' · ') ?? null;
 }
 
 /** "LinearB 2026 Software Engineering Benchmarks, rated on P75" */

@@ -2,6 +2,7 @@ import type * as Docs from '@docusaurus/plugin-content-docs';
 import type * as Preset from '@docusaurus/preset-classic';
 import type { Config } from '@docusaurus/types';
 import { themes as prismThemes } from 'prism-react-renderer';
+import llmsTxt from './src/plugins/llms-txt.ts';
 
 const repo = 'https://github.com/Miljankg/metrics';
 // Set by the Pages workflow from the repository's Pages settings; local builds serve from the root.
@@ -44,6 +45,7 @@ const config: Config = {
     ],
   ],
   plugins: [
+    llmsTxt,
     [
       '@docusaurus/plugin-content-docs',
       {
@@ -66,7 +68,8 @@ const config: Config = {
       title: 'Engineering metrics',
       logo: { alt: '', src: 'favicon.svg' },
       items: [
-        { type: 'docSidebar', sidebarId: 'docs', label: 'Docs', position: 'left' },
+        { type: 'docSidebar', sidebarId: 'guide', label: 'User guide', position: 'left' },
+        { type: 'docSidebar', sidebarId: 'docs', label: 'Engineering', position: 'left' },
         {
           type: 'docSidebar',
           sidebarId: 'specs',
