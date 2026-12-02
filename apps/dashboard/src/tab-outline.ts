@@ -22,12 +22,51 @@ const FLUSH = 2;
 
 const n = (v: number) => Math.round(v * 100) / 100;
 
+/** A rectangle in page coordinates, as from getBoundingClientRect. */
+export interface Edges {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+
+export interface SnappedTab {
+  geometry: TabGeometry;
+  /** How far the panel's painted left and top edges sit from its layout position, in CSS px. */
+  shiftX: number;
+  shiftY: number;
+  /** Stroke width in CSS px: one CSS border's worth of whole device pixels. */
+  stroke: number;
+}
+
 /**
- * The path, clockwise from the tile's top-left corner. Coordinates are offset by half a pixel, so
- * the 1px stroke covers exactly the border it replaces.
+ * The tab geometry on the device-pixel grid. Boxes often sit at fractional positions (a centred
+ * page, 1fr columns, 12.5px text); the browser paints CSS borders on whole device pixels, so the
+ * outline must too, or each side antialiases differently and looks lighter, darker or thicker.
  */
-export function tabOutline(g: TabGeometry): string {
-  const h = 0.5;
+export function snapTab(panel: Edges, tile: Edges, dpr: number): SnappedTab {
+  const snap = (v: number) => Math.round(v * dpr) / dpr;
+  const [left, top] = [snap(panel.left), snap(panel.top)];
+  return {
+    geometry: {
+      width: snap(panel.right) - left,
+      height: snap(panel.bottom) - top,
+      tileLeft: snap(tile.left) - left,
+      tileRight: snap(tile.right) - left,
+      tileTop: snap(tile.top) - top,
+    },
+    shiftX: left - panel.left,
+    shiftY: top - panel.top,
+    stroke: Math.max(1, Math.floor(dpr)) / dpr,
+  };
+}
+
+/**
+ * The path, clockwise from the tile's top-left corner. Coordinates are offset by half the stroke,
+ * so the stroke covers exactly the border it replaces.
+ */
+export function tabOutline(g: TabGeometry, stroke = 1): string {
+  const h = stroke / 2;
   const [left, right, top, bottom] = [h, g.width - h, h, g.height - h];
   const [tl, tr, tt] = [g.tileLeft + h, g.tileRight - h, g.tileTop + h];
   const flushLeft = Math.abs(g.tileLeft) < FLUSH;

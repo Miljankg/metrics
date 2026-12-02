@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { tabOutline } from './tab-outline.ts';
+import { snapTab, tabOutline } from './tab-outline.ts';
 
 // A 1000 × 400 panel; tiles 240 wide, 12 px gap, the tile 220 px tall ending one gap above the panel.
 const base = { width: 1000, height: 400, tileTop: -232 };
@@ -31,5 +31,34 @@ describe('tabOutline', () => {
 
   it('draws one card when the tile spans the panel (one column on a phone)', () => {
     expect(tabOutline({ ...base, tileLeft: 0, tileRight: 1000 })).not.toMatch(/A8/);
+  });
+});
+
+describe('snapTab', () => {
+  // A centred page and 1fr columns put boxes between pixels, e.g. the panel at x = 64.5.
+  const panel = { left: 64.5, top: 510, right: 1360.5, bottom: 878 };
+  const tile = { left: 587.6875, top: 184.25, right: 837.296875, bottom: 498 };
+
+  it('puts every edge on the pixel the browser paints the borders on', () => {
+    const { geometry, shiftX, shiftY, stroke } = snapTab(panel, tile, 1);
+    expect(geometry).toEqual({
+      width: 1296,
+      height: 368,
+      tileLeft: 523,
+      tileRight: 772,
+      tileTop: -326,
+    });
+    expect([shiftX, shiftY, stroke]).toEqual([0.5, 0, 1]);
+    expect(tabOutline(geometry, stroke)).toMatch(/^M523\.5 -313\.5 /);
+  });
+
+  it('snaps to device pixels and keeps the stroke one device pixel at 125% zoom', () => {
+    const { geometry, stroke } = snapTab(panel, tile, 1.25);
+    expect(geometry.tileLeft * 1.25).toBeCloseTo(Math.round(geometry.tileLeft * 1.25));
+    expect(stroke).toBe(0.8);
+  });
+
+  it('uses two device pixels on a 2x screen, like a 1px border', () => {
+    expect(snapTab(panel, tile, 2).stroke).toBe(1);
   });
 });
