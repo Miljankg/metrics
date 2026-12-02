@@ -18,6 +18,16 @@ const VERDICT_COLOR: Record<Verdict, string> = {
   neutral: 'text-ink-2',
 };
 
+/** DOM id of a metric's tile; the history panel anchors to it. */
+export const tileId = (metricId: string) => `tile-${metricId}`;
+
+/**
+ * An open tile has no bottom edge and runs on through the grid gap (0.75rem) and the panel's top
+ * border (1px), so tile and history panel read as one shape, like a folder tab.
+ */
+const OPEN_TILE =
+  "rounded-b-none border-accent border-b-0 after:absolute after:-inset-x-px after:top-full after:z-10 after:h-[calc(0.75rem+1px)] after:border-x after:border-accent after:bg-card after:content-['']";
+
 interface MetricTileProps {
   metric: ManifestMetric;
   facts: readonly Fact[];
@@ -56,9 +66,10 @@ export function MetricTile({
 
   return (
     <article
+      id={tileId(metric.id)}
       aria-labelledby={titleId}
-      className={`flex flex-col gap-2 rounded-xl border bg-card px-4 pt-3.5 pb-3 ${
-        historyOpen ? 'border-accent' : 'border-black/10 dark:border-white/10'
+      className={`relative flex flex-col gap-2 rounded-xl border bg-card px-4 pt-3.5 pb-3 ${
+        historyOpen ? OPEN_TILE : 'border-black/10 dark:border-white/10'
       }`}
     >
       <h3 id={titleId} className="m-0 text-[13px] font-medium text-ink-2">
