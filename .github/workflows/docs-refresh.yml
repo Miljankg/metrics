@@ -1,0 +1,146 @@
+name: Docs refresh
+
+# Weekly, or by hand: an agent (Claude Code, via anthropics/claude-code-action) audits the user guide
+# in docs/guide/ against main and fixes what is missing, obsolete or stale, following
+# .claude/skills/docs-refresh/. The result is a pull request for a human to review; nothing merges by
+# itself. Decision: docs/adr/0016-agent-refreshes-the-user-guide.md
+#
+# Needs one repository secret: ANTHROPIC_API_KEY (console.anthropic.com) or CLAUDE_CODE_OAUTH_TOKEN
+# (`claude setup-token`, uses a Claude subscription). Without either, the run is skipped.
+on:
+  schedule:
+    - cron: "23 6 * * 1" # Mondays 06:23 UTC
+  workflow_dispatch:
+    inputs:
+      focus:
+        description: Topic to look at first (optional), e.g. "the tiers pages"
+        required: false
+        default: ""
+      budget_usd:
+        description: Maximum spend on the Claude API for this run, in US dollars
+        required: false
+        default: "10"
+
+permissions:
+  contents: write
+  pull-requests: write
+  actions: write # starts CI on the new branch (pushes by GITHUB_TOKEN don't trigger workflows)
+
+concurrency:
+  group: docs-refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      HAS_CREDENTIALS: ${{ secrets.ANTHROPIC_API_KEY != '' || secrets.CLAUDE_CODE_OAUTH_TOKEN != '' }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Skip without credentials
+        if: env.HAS_CREDENTIALS != 'true'
+        run: >-
+          echo "::notice::Docs refresh skipped: add the ANTHROPIC_API_KEY or
+          CLAUDE_CODE_OAUTH_TOKEN repository secret to enable it."
+
+      - name: Skip while the previous refresh awaits review
+        id: open
+        if: env.HAS_CREDENTIALS == 'true'
+        run: |
+          open=$(gh pr list -R "$GITHUB_REPOSITORY" --label docs-refresh --state open --json url --jq '.[0].url')
+          if [ -n "$open" ]; then
+            echo "::notice::Docs refresh skipped: $open is still open. Merge or close it first."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v7
+        if: env.HAS_CREDENTIALS == 'true' && steps.open.outputs.skip != 'true'
+        with:
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v6
+        if: env.HAS_CREDENTIALS == 'true' && steps.open.outputs.skip != 'true'
+      - uses: actions/setup-node@v7
+        if: env.HAS_CREDENTIALS == 'true' && steps.open.outputs.skip != 'true'
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - name: Install
+        id: ready
+        if: env.HAS_CREDENTIALS == 'true' && steps.open.outputs.skip != 'true'
+        run: pnpm install --frozen-lockfile
+
+      - name: Find the last refreshed commit
+        id: base
+        if: steps.ready.outcome == 'success'
+        run: |
+          base=$(git log --merges --grep='docs-refresh/' -1 --format=%H)
+          [ -n "$base" ] || base=$(git rev-list -1 --before='30 days ago' HEAD)
+          echo "sha=$base" >> "$GITHUB_OUTPUT"
+          echo "Base commit: $base ($(git log -1 --format='%cs %s' "$base"))"
+
+      - name: Refresh the guide
+        if: steps.ready.outcome == 'success'
+        uses: anthropics/claude-code-action@v1
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github_token: ${{ github.token }}
+          prompt: |
+            Refresh the user guide. Read .claude/skills/docs-refresh/SKILL.md and follow it exactly,
+            including style-guide.md next to it.
+
+            Base commit: ${{ steps.base.outputs.sha }}
+            Focus: ${{ inputs.focus || 'none' }}
+
+            Do not commit, push or open a pull request; the workflow does that after you finish.
+          claude_args: >-
+            --model claude-opus-5-5
+            --effort high
+            --max-budget-usd ${{ inputs.budget_usd || '10' }}
+            --allowedTools "Read,Write,Edit,Glob,Grep,Bash(pnpm check:*),Bash(pnpm build:*),Bash(pnpm metrics docs:*),Bash(pnpm format:*),Bash(pnpm exec biome:*),Bash(pnpm exec vitest:*),Bash(git log:*),Bash(git diff:*),Bash(git show:*),Bash(git status:*),Bash(ls:*)"
+
+      - name: Keep the change inside the guide
+        id: diff
+        if: steps.ready.outcome == 'success'
+        run: |
+          changed=$(git status --porcelain --untracked-files=all | cut -c4-)
+          if [ -z "$changed" ]; then
+            echo "::notice::The guide is up to date; no pull request."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          outside=$(echo "$changed" | grep -vE '^(docs/guide/|apps/portal/guide-sidebar\.ts$)' || true)
+          if [ -n "$outside" ]; then
+            echo "::error::The agent changed files outside its scope:"; echo "$outside"; exit 1
+          fi
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Verify
+        if: steps.diff.outputs.changed == 'true'
+        run: pnpm check && pnpm build
+
+      - name: Open a pull request
+        if: steps.diff.outputs.changed == 'true'
+        run: |
+          branch="docs-refresh/$(date -u +%Y-%m-%d)-${GITHUB_RUN_ID}"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch -c "$branch"
+          git add docs/guide apps/portal/guide-sidebar.ts
+          git commit -F - <<'MSG'
+          docs(docs): refresh the user guide
+
+          Updates the user guide where it no longer matches main: adds what is missing, removes what
+          is gone and corrects what is stale, following the docs-refresh skill's style guide.
+          MSG
+          git push -u origin "$branch"
+          summary=.docs-refresh/summary.md
+          [ -s "$summary" ] || echo "The agent wrote no summary; review the diff." > "$summary"
+          printf '\n\n---\nOpened by the [Docs refresh](%s) workflow, run %s.\n' \
+            "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" "$GITHUB_RUN_ID" >> "$summary"
+          gh label create docs-refresh --color 0e8a16 \
+            --description 'Weekly user guide refresh' 2>/dev/null || true
+          gh pr create --base main --head "$branch" --label docs-refresh \
+            --title "docs(docs): refresh the user guide ($(date -u +%Y-%m-%d))" --body-file "$summary"
+          gh workflow run ci.yml --ref "$branch"

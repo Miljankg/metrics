@@ -63,6 +63,8 @@ specs/              Spec Kit features, one per milestone
   second person, present tense, sentence-case headings; open each page with what it is for; put facts
   in tables; never put information only in an image. Add new pages to `apps/portal/guide-sidebar.ts`.
   `docs/guide/reference/metrics.md` is generated: change the catalog, then run `pnpm metrics docs`.
+  The full style guide and the audit procedure are in `.claude/skills/docs-refresh/`; the Docs
+  refresh workflow runs that skill weekly and opens a pull request (ADR-0016).
 - Diagrams: edit `docs/diagrams/<name>.html` with the `diagram-design` skill, then run `pnpm diagrams`
   and commit the HTML and the regenerated `.svg` together. Docs embed only the `.svg`:
   `![Alt text describing the content](diagrams/<name>.svg)`.

@@ -95,6 +95,8 @@ states its facts in tables, and never puts information only in an image.
   | Generic model tables          | `packages/pipeline/src/process/model.ts` |
   | Repository rules for agents   | `AGENTS.md`                              |
 
+- **Writing rules:** `.claude/skills/docs-refresh/style-guide.md`. An agent audits this guide
+  against `main` every week with the same rules and opens a pull request for review.
 - **Before you finish a change:** `pnpm check` must pass. If you changed a metric definition, run
   `pnpm metrics docs` so [Metrics](reference/metrics.md) matches the catalog; a test fails
   otherwise.
