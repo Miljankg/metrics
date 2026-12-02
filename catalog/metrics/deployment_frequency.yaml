@@ -20,3 +20,15 @@ references:
   - framework: DORA
     name: Deployment frequency
     url: https://dora.dev/guides/dora-metrics/
+# DORA 2024 levels in deployments per week: elite on demand (multiple per day; taken as daily
+# or more), high daily to weekly, medium weekly to monthly (12 / 52 per week), low less often.
+tiers:
+  reference:
+    framework: DORA
+    name: 2024 Accelerate State of DevOps report
+    url: https://dora.dev/research/2024/dora-report/
+  levels:
+    - { label: Elite, threshold: 7 }
+    - { label: High, threshold: 1 }
+    - { label: Medium, threshold: 0.23 }
+    - { label: Low }

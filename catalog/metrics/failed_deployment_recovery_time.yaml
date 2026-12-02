@@ -27,3 +27,15 @@ references:
   - framework: DORA
     name: Failed deployment recovery time
     url: https://dora.dev/guides/dora-metrics/
+# DORA 2023 levels: elite < 1 hour, high < 1 day, medium 1 day-1 week, low longer. The 2024
+# report gives high and medium the same band (< 1 day), so it is not an ordered scale.
+tiers:
+  reference:
+    framework: DORA
+    name: 2023 Accelerate State of DevOps report
+    url: https://dora.dev/research/2023/dora-report/
+  levels:
+    - { label: Elite, threshold: 1 }
+    - { label: High, threshold: 24 }
+    - { label: Medium, threshold: 168 }
+    - { label: Low }
