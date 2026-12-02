@@ -76,7 +76,7 @@ export function App() {
   );
 }
 
-const DIMENSION_LABEL = { repo: 'repository', label: 'label' } as const;
+const DIMENSION_LABEL = { repo: 'repository', pr_label: 'PR label' } as const;
 
 /** Filter row, tiles, and the history panel of the selected metric — all scoped by the same view. */
 function Dashboard({ data }: { data: SiteData }) {
@@ -86,8 +86,8 @@ function Dashboard({ data }: { data: SiteData }) {
     [view.period, view.range],
   );
   const { coverageStart } = data.manifest;
-  const filters: Filters = { repos: view.repos, labels: view.labels };
-  const filtered = filters.repos.length > 0 || filters.labels.length > 0;
+  const filters: Filters = { repos: view.repos, prLabels: view.prLabels };
+  const filtered = filters.repos.length > 0 || filters.prLabels.length > 0;
 
   const repos = data.manifest.sources.flatMap((s) => s.repos);
   const allFacts = useMemo(() => [...data.facts.values()].flat(), [data]);
@@ -115,15 +115,15 @@ function Dashboard({ data }: { data: SiteData }) {
           onChange={(next) => setView({ repos: next })}
         />
         <MultiSelect
-          label="Label"
-          options={options.labels}
-          selected={view.labels}
-          onChange={(next) => setView({ labels: next })}
+          label="PR label"
+          options={options.prLabels}
+          selected={view.prLabels}
+          onChange={(next) => setView({ prLabels: next })}
         />
         {filtered && (
           <button
             type="button"
-            onClick={() => setView({ repos: [], labels: [] })}
+            onClick={() => setView({ repos: [], prLabels: [] })}
             className="rounded-md px-2.5 py-1 text-[12.5px] text-ink-2 hover:bg-black/5 dark:hover:bg-white/10"
           >
             Clear filters

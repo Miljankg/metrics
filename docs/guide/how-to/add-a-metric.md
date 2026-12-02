@@ -40,7 +40,7 @@ aggregate: median
 unit: hours
 direction: lower_is_better
 grains: [day, week]
-dimensions: [repo, label]
+dimensions: [repo, pr_label]
 ```
 
 The `fact` query returns **one row per item** with exactly these columns:
@@ -51,7 +51,7 @@ The `fact` query returns **one row per item** with exactly these columns:
 | `ts`       | When the item counts (UTC); it decides which period and bucket it is in |
 | `value`    | The item's number: hours, lines, 1/0 for a share, 1 for a frequency     |
 | `repo`     | Repository, `owner/name`; used by the repository filter                 |
-| `labels`   | List of label names (`[]::VARCHAR[]` when the item has none)            |
+| `labels`   | The PR's label names, for the PR label filter (`[]::VARCHAR[]` if none) |
 | `actor_id` | GitHub user ID of the person behind the item                            |
 
 Pick `aggregate`, `unit` and `direction` from [Metric definition](../reference/metric-definition.md).

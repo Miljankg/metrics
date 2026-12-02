@@ -11,7 +11,8 @@ The terms this guide uses, in alphabetical order.
 | Cycle time        | First commit to production release of a PR; LinearB's term, equal to DORA's change lead time per PR     |
 | Data as of        | The oldest last completed collection among the tracked repositories                                     |
 | Deployment        | A published, non-prerelease, main-line GitHub release (bursts within 15 minutes count once)             |
-| Dimension         | Something a metric can be filtered by: repository or label                                              |
+| Dimension         | Something a metric can be filtered by: repository or PR label                                           |
+| PR label          | A label on a pull request in GitHub, such as `bug`; the **PR label** filter matches any selected one    |
 | Direction         | Whether lower or higher is better, or neither (neutral)                                                 |
 | DORA              | Google's DevOps Research and Assessment program and its software delivery metrics                       |
 | Fact              | One row per item for one metric (one PR, one deployment), before aggregation                            |

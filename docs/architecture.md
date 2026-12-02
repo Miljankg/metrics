@@ -11,7 +11,7 @@
 
 Show engineering metrics about **PR reviews (human and bot), delivery (DORA), cycle time
 (LinearB-style) and CI pipelines**, as numbers for a chosen period with history charts, filterable by
-repository, label and (later) team.
+repository, pull request label and (later) team.
 
 | Constraint                                           | Consequence                                          |
 | ---------------------------------------------------- | ---------------------------------------------------- |
@@ -85,7 +85,7 @@ aggregate: median # count | sum | mean | median | p75 | p90 | ratio | per_day
 unit: hours # count | percent | hours | minutes | lines | per_day
 direction: lower_is_better # higher_is_better | lower_is_better | neutral
 grains: [day, week, item]
-dimensions: [repo, label]
+dimensions: [repo, pr_label]
 tiers: # optional benchmark scale (ADR-0015)
   aggregate: p75 # statistic it rates; default: the metric's aggregate
   reference: { framework: LinearB, name: 2026 Software Engineering Benchmarks, url: … }
@@ -115,9 +115,9 @@ One uniform table shape for every metric: `metric_id, item_key, ts (UTC), value 
 
 ### Filters
 
-Multi-select on every dimension (`repo IN (…)`, `label` via `EXISTS` on the label list so a PR with two
-selected labels counts once). Selecting several labels means _any of_. A breakdown by label can sum to
-more than the total; the UI says so.
+Multi-select on every dimension (`repo IN (…)`, `pr_label` via `EXISTS` on the fact's label list so a PR
+with two selected labels counts once). Selecting several labels means _any of_. A breakdown by label can
+sum to more than the total; the UI says so.
 
 ### Time
 

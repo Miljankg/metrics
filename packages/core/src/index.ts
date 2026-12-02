@@ -30,7 +30,7 @@ export {
   filterFacts,
   ignoredFilters,
   NO_FILTERS,
-  NO_LABEL,
+  NO_PR_LABEL,
 } from './filter.ts';
 export { type FormattedValue, formatValue } from './format.ts';
 export { type Fact, factSchema, type Manifest, manifestSchema } from './manifest.ts';

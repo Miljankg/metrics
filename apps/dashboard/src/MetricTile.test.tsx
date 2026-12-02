@@ -12,7 +12,7 @@ const metric: ManifestMetric = {
   unit: 'hours',
   direction: 'lower_is_better',
   grains: ['day', 'week', 'item'],
-  dimensions: ['repo', 'label'],
+  dimensions: ['repo', 'pr_label'],
   facts: 'facts/pickup_time.json',
 };
 

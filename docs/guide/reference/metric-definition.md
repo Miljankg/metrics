@@ -18,7 +18,7 @@ dashboard can show it. This page lists every field and the tables a fact query c
 | `unit`        | `hours`, `lines`, `count`, `ratio`                      | yes      | How values are stored and shown                                                 |
 | `direction`   | `lower_is_better`, `higher_is_better`, `neutral`        | yes      | Colors the comparison; neutral metrics are never green or red and have no tiers |
 | `grains`      | list of `day`, `week`, `item`                           | yes      | History chart options (`item` is reserved for a per-item view)                  |
-| `dimensions`  | list of `repo`, `label`                                 | yes      | Filters that apply; others are ignored with a note on the tile                  |
+| `dimensions`  | list of `repo`, `pr_label`                              | yes      | Filters that apply; others are ignored with a note on the tile                  |
 | `references`  | list of `{ framework, name, url }`                      | no       | Frameworks that define the metric; the first one picks the tile's group         |
 | `tiers`       | object                                                  | no       | Benchmark scale (see [Tiers](#tiers))                                           |
 
@@ -68,7 +68,7 @@ week for `per_week`.
 | `ts`       | timestamp    | When the item counts (UTC)                           |
 | `value`    | number       | The item's value                                     |
 | `repo`     | text         | `owner/name`                                         |
-| `labels`   | list of text | Label names; `[]::VARCHAR[]` when not applicable     |
+| `labels`   | list of text | PR label names; `[]::VARCHAR[]` when not applicable  |
 | `actor_id` | text         | GitHub user ID behind the item                       |
 
 ## Generic model tables

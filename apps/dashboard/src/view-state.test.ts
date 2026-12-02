@@ -9,7 +9,7 @@ describe('view state in the URL', () => {
       period: 90,
       range: null,
       repos: [],
-      labels: [],
+      prLabels: [],
     };
     expect(serializeView(view)).toBe('?period=90&metric=pickup_time&grain=week');
     expect(parseView('?period=90&metric=pickup_time&grain=week')).toEqual(view);
@@ -22,19 +22,33 @@ describe('view state in the URL', () => {
       period: 30,
       range: null,
       repos: [],
-      labels: [],
+      prLabels: [],
     });
     expect(
-      serializeView({ metric: null, grain: null, period: 30, range: null, repos: [], labels: [] }),
+      serializeView({
+        metric: null,
+        grain: null,
+        period: 30,
+        range: null,
+        repos: [],
+        prLabels: [],
+      }),
     ).toBe('');
   });
 
-  it('keeps several repositories and labels, including names that need escaping', () => {
-    const search = '?repo=acme%2Fweb&repo=acme%2Fapi&label=good+first+issue&label=%28no+label%29';
+  it('keeps several repositories and PR labels, including names that need escaping', () => {
+    const search =
+      '?repo=acme%2Fweb&repo=acme%2Fapi&pr_label=good+first+issue&pr_label=%28no+label%29';
     const view = parseView(search);
     expect(view.repos).toEqual(['acme/web', 'acme/api']);
-    expect(view.labels).toEqual(['good first issue', '(no label)']);
-    expect(parseView(serializeView(view))).toEqual(view);
+    expect(view.prLabels).toEqual(['good first issue', '(no label)']);
+    expect(serializeView(view)).toBe(search);
+  });
+
+  it('reads PR labels from links made before the parameter was renamed', () => {
+    const view = parseView('?label=bug&label=%28no+label%29');
+    expect(view.prLabels).toEqual(['bug', '(no label)']);
+    expect(serializeView(view)).toBe('?pr_label=bug&pr_label=%28no+label%29');
   });
 
   it('keeps a custom date range instead of the period, in order', () => {

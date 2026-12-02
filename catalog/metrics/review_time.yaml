@@ -18,7 +18,7 @@ aggregate: median
 unit: hours
 direction: lower_is_better
 grains: [day, week, item]
-dimensions: [repo, label]
+dimensions: [repo, pr_label]
 references:
   - framework: LinearB
     name: Review time
