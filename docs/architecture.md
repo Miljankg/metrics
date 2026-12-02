@@ -139,6 +139,11 @@ Two workflows (contract: `specs/002-ship-it/contracts/workflows.md`):
       definition or the installation config is invalid.
    3. Build portal and dashboard (base path from the Pages settings) and deploy.
 
+A third workflow keeps the user guide current (ADR-0016): **Docs refresh** runs weekly (Mondays
+06:23 UTC) or by hand. Claude Code audits `docs/guide/` against `main` following
+`.claude/skills/docs-refresh/`, the workflow checks the change stays in the guide and passes
+`pnpm check` and `pnpm build`, then opens a pull request for review.
+
 The manifest records "data as of" (the oldest last completed collection among the tracked
 repositories); the dashboard shows it so stale data is visible. It also records `coverageStart`,
 since when every tracked repository's history is collected; the dashboard never compares against,
@@ -165,7 +170,8 @@ See [`adr/`](adr/README.md). Key ones: static hosting (0002), TypeScript monorep
 definitions over a generic model (0004), storage layout (0005), DuckDB in the pipeline (0006; browser aggregation in TypeScript, 0013),
 scheduled pull collection (0007), UTC storage / local display (0008), frontend and tooling stack (0009),
 conventional commits (0010), site layout and docs portal (0011), installation config separate from
-the product (0012), deployments and failures from GitHub releases and reverts (0014).
+the product (0012), deployments and failures from GitHub releases and reverts (0014), benchmark tiers in definitions
+(0015), a weekly agent refresh of the user guide (0016).
 
 ## 8. Risks and open questions
 

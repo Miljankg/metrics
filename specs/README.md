@@ -14,3 +14,4 @@ spec (what and why), and later the plan (how) and tasks. Specs are reviewed befo
 | [007-date-range](007-date-range/spec.md)               | M4 follow-up — custom date range next to the period presets          | Done                                          |
 | [008-tiers](008-tiers/spec.md)                         | M8 — LinearB and DORA benchmark tiers on tiles, P75 aggregate        | Done                                          |
 | [009-user-guide](009-user-guide/spec.md)               | User guide: Diátaxis structure, generated metric reference, llms.txt | Done                                          |
+| [010-docs-refresh](010-docs-refresh/spec.md)           | Weekly agent refresh of the user guide, as a reviewed pull request   | Done                                          |
