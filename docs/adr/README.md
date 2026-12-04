@@ -22,3 +22,4 @@ a changed decision gets a new ADR that supersedes the old one. Template: [`templ
 | [0015](0015-benchmark-tiers-in-definitions.md)            | Rate metrics against published benchmark tiers in their definitions         | Accepted                                   |
 | [0016](0016-agent-refreshes-the-user-guide.md)            | Let an agent refresh the user guide weekly, through a reviewed pull request | Accepted                                   |
 | [0017](0017-pluggable-team-sources.md)                    | Read team membership through pluggable sources and keep its history         | Accepted                                   |
+| [0018](0018-shadcn-ui-components.md)                      | Build dashboard controls from shadcn/ui                                     | Accepted                                   |
