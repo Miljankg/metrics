@@ -1,46 +1,113 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
 
-/* Design tokens from the approved mockup. Dark values switch on the OS setting. */
+/*
+ * Design tokens from the approved mockup, under the names shadcn/ui components read (ADR-0018).
+ * Dark values switch on the OS setting, so the `dark:` variant stays Tailwind's media query.
+ * Hover and selected fills are translucent ink, so they work on the page and on a card.
+ */
+:root {
+  --background: #f6f6f3;
+  --foreground: #0b0b0b;
+  --card: #ffffff;
+  --card-foreground: #0b0b0b;
+  --popover: #ffffff;
+  --popover-foreground: #0b0b0b;
+  --primary: #2a78d6;
+  --primary-foreground: #ffffff;
+  --secondary: rgb(0 0 0 / 5%);
+  --secondary-foreground: #0b0b0b;
+  --muted: rgb(0 0 0 / 5%);
+  --muted-foreground: #6b6a65;
+  --accent: rgb(0 0 0 / 5%);
+  --accent-foreground: #0b0b0b;
+  --destructive: #c22f2f;
+  --border: rgb(0 0 0 / 10%);
+  --input: rgb(0 0 0 / 10%);
+  --ring: #2a78d6;
+  --radius: 0.5rem;
+  /* Not in shadcn/ui: secondary text, chart grid, comparison verdicts. */
+  --ink-2: #52514e;
+  --grid: #e8e7e1;
+  --good: #006300;
+  --bad: #c22f2f;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #0d0d0d;
+    --foreground: #f0efec;
+    --card: #1a1a19;
+    --card-foreground: #f0efec;
+    --popover: #1a1a19;
+    --popover-foreground: #f0efec;
+    --primary: #3987e5;
+    --primary-foreground: #0d0d0d;
+    --secondary: rgb(255 255 255 / 10%);
+    --secondary-foreground: #f0efec;
+    --muted: rgb(255 255 255 / 10%);
+    --muted-foreground: #a19f97;
+    --accent: rgb(255 255 255 / 10%);
+    --accent-foreground: #f0efec;
+    --destructive: #ef7676;
+    --border: rgb(255 255 255 / 10%);
+    --input: rgb(255 255 255 / 15%);
+    --ring: #3987e5;
+    --ink-2: #c3c2b7;
+    --grid: #2c2c2a;
+    --good: #3dbb3d;
+    --bad: #ef7676;
+  }
+}
+
 @theme {
   --font-sans: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --color-page: #f6f6f3;
-  --color-card: #ffffff;
-  --color-ink: #0b0b0b;
-  --color-ink-2: #52514e;
-  --color-muted: #6b6a65;
-  --color-grid: #e8e7e1;
-  --color-accent: #2a78d6;
-  --color-good: #006300;
-  --color-bad: #c22f2f;
   /* Status steps for tiers (dataviz status palette): the same in both modes, always with a label. */
   --color-status-good: #0ca30c;
   --color-status-warn: #fab219;
   --color-status-critical: #d03b3b;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --color-page: #0d0d0d;
-    --color-card: #1a1a19;
-    --color-ink: #f0efec;
-    --color-ink-2: #c3c2b7;
-    --color-muted: #a19f97;
-    --color-grid: #2c2c2a;
-    --color-accent: #3987e5;
-    --color-good: #3dbb3d;
-    --color-bad: #ef7676;
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-ink-2: var(--ink-2);
+  --color-grid: var(--grid);
+  --color-good: var(--good);
+  --color-bad: var(--bad);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.5);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
   }
-}
-
-/* Keep room for the scrollbar, so the layout doesn't shift when the page starts to scroll. */
-html {
-  scrollbar-gutter: stable;
-}
-
-body {
-  margin: 0;
-  background: var(--color-page);
-  color: var(--color-ink);
-  font-family: var(--font-sans);
-  -webkit-font-smoothing: antialiased;
+  /* Keep room for the scrollbar, so the layout doesn't shift when the page starts to scroll. */
+  html {
+    scrollbar-gutter: stable;
+    @apply font-sans;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+  }
 }

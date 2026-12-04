@@ -45,12 +45,12 @@ test('scopes tiles to the chosen period and compares with the previous one', asy
   await page.goto('./');
 
   const tile = page.getByRole('article', { name: 'Pickup time' });
-  await page.getByRole('button', { name: 'Last 7 days' }).click();
+  await page.getByRole('radio', { name: 'Last 7 days' }).click();
   await expect(page).toHaveURL(/period=7/);
   await expect(tile).toContainText(/10\s*h/);
   await expect(tile).toContainText('Down 50% vs previous 7 days, better');
 
-  await page.getByRole('button', { name: 'Last 90 days' }).click();
+  await page.getByRole('radio', { name: 'Last 90 days' }).click();
   await expect(tile).toContainText('No comparison: data starts');
 });
 
@@ -68,8 +68,8 @@ test('scopes tiles to a custom date range', async ({ page }) => {
   await page.goto(`./?from=${localDay(12)}&to=${localDay(5)}`);
 
   const tile = page.getByRole('article', { name: 'Pickup time' });
-  await expect(page.getByRole('button', { name: 'Custom date range' })).toHaveAttribute(
-    'aria-pressed',
+  await expect(page.getByRole('radio', { name: 'Custom date range' })).toHaveAttribute(
+    'aria-checked',
     'true',
   );
   await expect(tile).toContainText(/20\s*h/);

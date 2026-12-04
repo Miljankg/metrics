@@ -105,13 +105,13 @@ describe('App', () => {
   it('changes the period from the filter row and keeps it in the URL', async () => {
     serve({ 'data/manifest.json': manifest, 'data/facts/pickup_time.json': [] });
     render(<App />);
-    const ninety = await screen.findByRole('button', { name: 'Last 90 days' });
-    expect(screen.getByRole('button', { name: 'Last 30 days' })).toHaveAttribute(
-      'aria-pressed',
+    const ninety = await screen.findByRole('radio', { name: 'Last 90 days' });
+    expect(screen.getByRole('radio', { name: 'Last 30 days' })).toHaveAttribute(
+      'aria-checked',
       'true',
     );
     await userEvent.click(ninety);
-    expect(ninety).toHaveAttribute('aria-pressed', 'true');
+    expect(ninety).toHaveAttribute('aria-checked', 'true');
     expect(screen.getByRole('article', { name: 'Pickup time' })).toHaveTextContent('last 90 days');
     expect(window.location.search).toBe('?period=90');
   });
@@ -141,14 +141,14 @@ describe('App', () => {
     const tile = await screen.findByRole('article', { name: 'Pickup time' });
     expect(tile).toHaveTextContent('based on 3 PRs');
 
-    await userEvent.click(screen.getByRole('button', { name: 'Custom date range' }));
+    await userEvent.click(screen.getByRole('radio', { name: 'Custom date range' }));
     const from = screen.getByLabelText('From');
     const to = screen.getByLabelText('To');
     // Opens on the period that was on screen: the last 30 days.
     expect(from).toHaveValue(iso(day(30)));
     expect(to).toHaveValue(iso(day(0)));
-    expect(screen.getByRole('button', { name: 'Last 30 days' })).toHaveAttribute(
-      'aria-pressed',
+    expect(screen.getByRole('radio', { name: 'Last 30 days' })).toHaveAttribute(
+      'aria-checked',
       'false',
     );
 
@@ -158,7 +158,7 @@ describe('App', () => {
     expect(tile).not.toHaveTextContent('last 30 days');
     expect(window.location.search).toBe(`?from=${iso(day(12))}&to=${iso(day(5))}`);
 
-    await userEvent.click(screen.getByRole('button', { name: 'Last 7 days' }));
+    await userEvent.click(screen.getByRole('radio', { name: 'Last 7 days' }));
     expect(screen.queryByLabelText('From')).toBeNull();
     expect(tile).toHaveTextContent('last 7 days');
     expect(window.location.search).toBe('?period=7');

@@ -1,4 +1,10 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { ChevronDownIcon } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { Button } from '@/components/ui/button.tsx';
+import { Checkbox } from '@/components/ui/checkbox.tsx';
+import { Input } from '@/components/ui/input.tsx';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover.tsx';
+import { cn } from '@/lib/utils.ts';
 
 export interface MultiSelectOption {
   value: string;
@@ -14,6 +20,10 @@ export interface MultiSelectProps {
   searchable?: boolean;
 }
 
+/**
+ * A filter menu: a button that opens a popover of checkboxes, with a search box for long lists.
+ * The popover (Radix, via shadcn/ui) closes on Escape or an outside click and returns focus.
+ */
 export function MultiSelect({
   label,
   options,
@@ -23,34 +33,6 @@ export function MultiSelect({
 }: MultiSelectProps) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
-  const rootRef = useRef<HTMLDivElement>(null);
-  const triggerRef = useRef<HTMLButtonElement>(null);
-  const searchRef = useRef<HTMLInputElement>(null);
-  const panelId = useId();
-
-  useEffect(() => {
-    if (!open) return;
-    if (searchable) searchRef.current?.focus();
-    const onPointerDown = (event: MouseEvent) => {
-      if (rootRef.current && !rootRef.current.contains(event.target as Node)) {
-        setOpen(false);
-        setQuery('');
-      }
-    };
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setOpen(false);
-        setQuery('');
-        triggerRef.current?.focus();
-      }
-    };
-    document.addEventListener('mousedown', onPointerDown);
-    document.addEventListener('keydown', onKeyDown);
-    return () => {
-      document.removeEventListener('mousedown', onPointerDown);
-      document.removeEventListener('keydown', onKeyDown);
-    };
-  }, [open, searchable]);
 
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -65,11 +47,6 @@ export function MultiSelect({
         ? (options.find((o) => o.value === selected[0])?.label ?? selected[0])
         : `${selected.length} selected`;
 
-  function close() {
-    setOpen(false);
-    setQuery('');
-  }
-
   function toggle(value: string) {
     const next = new Set(selectedSet);
     if (next.has(value)) next.delete(value);
@@ -81,88 +58,72 @@ export function MultiSelect({
   }
 
   return (
-    <div ref={rootRef} className="relative inline-block">
-      <button
-        ref={triggerRef}
-        type="button"
-        aria-haspopup="dialog"
-        aria-expanded={open}
-        aria-controls={open ? panelId : undefined}
-        onClick={() => (open ? close() : setOpen(true))}
-        className={`inline-flex items-center gap-1.5 rounded-lg border bg-card px-3 py-1.5 text-[13px] text-ink-2 hover:text-ink ${
-          selected.length > 0
-            ? 'border-[var(--color-accent)]'
-            : 'border-black/10 dark:border-white/10'
-        }`}
-      >
-        <span>{`${label}: ${summary}`}</span>
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 12 12"
-          className="h-3 w-3"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.5"
-        >
-          <path d="M3 4.5 6 7.5 9 4.5" />
-        </svg>
-      </button>
-      {open && (
-        <div
-          id={panelId}
-          role="dialog"
-          aria-label={label}
-          className="absolute left-0 top-full z-50 mt-1 w-64 rounded-lg border border-black/10 bg-card p-2 text-[13px] shadow-lg dark:border-white/10"
-        >
-          {searchable && (
-            <input
-              ref={searchRef}
-              type="search"
-              aria-label={`Search ${label.toLowerCase()}`}
-              placeholder="Search…"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              className="mb-2 w-full rounded-lg border border-black/10 bg-card px-3 py-1.5 text-[13px] text-ink dark:border-white/10"
-            />
+    <Popover
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next);
+        if (!next) setQuery('');
+      }}
+    >
+      <PopoverTrigger asChild>
+        <Button
+          variant="outline"
+          className={cn(
+            'h-8 bg-card px-3 text-[13px] font-normal text-ink-2 hover:text-foreground dark:bg-card',
+            selected.length > 0 && 'border-primary dark:border-primary',
           )}
-          <div className="max-h-[280px] overflow-y-auto">
-            {visible.length === 0 ? (
-              <p className="px-1 py-1.5 text-muted">No matches</p>
-            ) : (
-              visible.map((option) => (
-                <label
-                  key={option.value}
-                  className="flex cursor-pointer items-center gap-2 rounded px-1 py-1 text-ink hover:bg-black/5 dark:hover:bg-white/5"
-                >
-                  <input
-                    type="checkbox"
-                    className="accent-[var(--color-accent)]"
-                    checked={selectedSet.has(option.value)}
-                    onChange={() => toggle(option.value)}
-                  />
-                  <span className="min-w-0 flex-1 truncate">{option.label}</span>
-                  {option.count !== undefined && (
-                    <span aria-hidden="true" className="text-muted tabular-nums">
-                      {option.count.toLocaleString()}
-                    </span>
-                  )}
-                </label>
-              ))
-            )}
-          </div>
-          {selected.length > 0 && (
-            <div className="mt-2 border-t border-black/10 pt-2 dark:border-white/10">
-              <button
-                type="button"
-                onClick={() => onChange([])}
-                className="rounded-lg px-2 py-1 text-ink-2 hover:text-ink"
+        >
+          {`${label}: ${summary}`}
+          <ChevronDownIcon aria-hidden="true" className="size-3.5" />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent align="start" aria-label={label} className="w-64 gap-2 p-2 text-[13px]">
+        {searchable && (
+          <Input
+            type="search"
+            aria-label={`Search ${label.toLowerCase()}`}
+            placeholder="Search…"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            className="text-[13px] md:text-[13px]"
+          />
+        )}
+        <div className="max-h-[280px] overflow-y-auto">
+          {visible.length === 0 ? (
+            <p className="m-0 px-1.5 py-1.5 text-muted-foreground">No matches</p>
+          ) : (
+            visible.map((option) => (
+              <label
+                key={option.value}
+                className="flex cursor-pointer items-center gap-2 rounded-md px-1.5 py-1 hover:bg-muted"
               >
-                Clear
-              </button>
-            </div>
+                <Checkbox
+                  checked={selectedSet.has(option.value)}
+                  onCheckedChange={() => toggle(option.value)}
+                />
+                <span className="min-w-0 flex-1 truncate">{option.label}</span>
+                {option.count !== undefined && (
+                  <span aria-hidden="true" className="text-muted-foreground tabular-nums">
+                    {option.count.toLocaleString()}
+                  </span>
+                )}
+              </label>
+            ))
           )}
         </div>
-      )}
-    </div>
+        {selected.length > 0 && (
+          <div className="border-t pt-2">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => onChange([])}
+              className="font-normal text-ink-2"
+            >
+              Clear
+            </Button>
+          </div>
+        )}
+      </PopoverContent>
+    </Popover>
   );
 }

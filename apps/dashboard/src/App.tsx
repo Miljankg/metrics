@@ -10,6 +10,7 @@ import {
   type Period,
 } from '@metrics/core';
 import { useEffect, useMemo, useState } from 'react';
+import { Button } from '@/components/ui/button.tsx';
 import { loadSiteData, type SiteData } from './data.ts';
 import { filterOptions } from './filter-options.ts';
 import { defaultGrain } from './history.ts';
@@ -55,13 +56,13 @@ export function App() {
           )}
         </div>
         {state.status === 'ready' && (
-          <p className="m-0 text-[12.5px] text-muted">
+          <p className="m-0 text-[12.5px] text-muted-foreground">
             Data as of {localTime.format(new Date(state.data.manifest.dataAsOf))}
           </p>
         )}
       </header>
 
-      {state.status === 'loading' && <p className="text-sm text-muted">Loading…</p>}
+      {state.status === 'loading' && <p className="text-sm text-muted-foreground">Loading…</p>}
       {state.status === 'error' && (
         <p role="alert" className="text-sm text-bad">
           {state.message}
@@ -138,13 +139,14 @@ function Dashboard({ data }: { data: SiteData }) {
           />
         ))}
         {filtered && (
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="sm"
             onClick={() => setView({ filters: NO_SELECTION })}
-            className="rounded-md px-2.5 py-1 text-[12.5px] text-ink-2 hover:bg-black/5 dark:hover:bg-white/10"
+            className="text-[12.5px] font-normal text-ink-2"
           >
             Clear filters
-          </button>
+          </Button>
         )}
       </fieldset>
       <Metrics

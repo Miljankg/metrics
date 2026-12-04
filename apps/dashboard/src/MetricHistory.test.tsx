@@ -72,9 +72,9 @@ describe('MetricHistory', () => {
 
   it('offers only the time grains the metric supports and reports a change', async () => {
     const { onGrainChange } = renderHistory();
-    expect(screen.getByRole('button', { name: 'Day' })).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.queryByRole('button', { name: 'Item' })).toBeNull();
-    await userEvent.click(screen.getByRole('button', { name: 'Week' }));
+    expect(screen.getByRole('radio', { name: 'Day' })).toHaveAttribute('aria-checked', 'true');
+    expect(screen.queryByRole('radio', { name: 'Item' })).toBeNull();
+    await userEvent.click(screen.getByRole('radio', { name: 'Week' }));
     expect(onGrainChange).toHaveBeenCalledWith('week');
   });
 

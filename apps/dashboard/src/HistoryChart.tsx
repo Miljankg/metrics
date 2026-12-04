@@ -12,13 +12,13 @@ echarts.use([LineChart, GridComponent, TooltipComponent, SVGRenderer]);
 function readColors(): ChartColors {
   const css = getComputedStyle(document.documentElement);
   const token = (name: string, fallback: string) =>
-    css.getPropertyValue(`--color-${name}`).trim() || fallback;
+    css.getPropertyValue(`--${name}`).trim() || fallback;
   return {
-    accent: token('accent', '#2a78d6'),
+    accent: token('primary', '#2a78d6'),
     surface: token('card', '#ffffff'),
     grid: token('grid', '#e8e7e1'),
-    muted: token('muted', '#6b6a65'),
-    ink: token('ink', '#0b0b0b'),
+    muted: token('muted-foreground', '#6b6a65'),
+    ink: token('foreground', '#0b0b0b'),
   };
 }
 

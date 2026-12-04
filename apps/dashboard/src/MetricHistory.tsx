@@ -10,6 +10,8 @@ import {
   useRef,
   useState,
 } from 'react';
+import { Segmented } from '@/components/Segmented.tsx';
+import { Button } from '@/components/ui/button.tsx';
 import { aggregateLabel, bucketLabel, formatPoint, timeGrains } from './history.ts';
 import { type SnappedTab, snapTab, tabOutline } from './tab-outline.ts';
 
@@ -66,7 +68,7 @@ export function MetricHistory({
       id={id}
       aria-labelledby={titleId}
       className={`relative col-span-full flex flex-col gap-3 rounded-xl border bg-card px-4 pt-3.5 pb-3 ${
-        tab ? 'border-transparent bg-clip-padding' : 'border-accent'
+        tab ? 'border-transparent bg-clip-padding' : 'border-primary'
       }`}
     >
       {tab && (
@@ -75,7 +77,7 @@ export function MetricHistory({
         // stroke sits above them, so a card's background never covers part of it.
         <>
           <TabLayer tab={tab} className="-z-10 fill-card stroke-none" />
-          <TabLayer tab={tab} className="z-10 fill-none stroke-accent" />
+          <TabLayer tab={tab} className="z-10 fill-none stroke-primary" />
         </>
       )}
       <header className="flex flex-wrap items-center justify-between gap-2">
@@ -83,34 +85,29 @@ export function MetricHistory({
           <h2 id={titleId} className="m-0 text-[15px] font-semibold">
             {metric.name} history
           </h2>
-          <p className="m-0 text-[12.5px] text-muted">{summary}</p>
+          <p className="m-0 text-[12.5px] text-muted-foreground">{summary}</p>
         </div>
         <div className="flex items-center gap-2">
-          <fieldset className="m-0 flex rounded-lg border border-black/10 p-0.5 dark:border-white/10">
-            <legend className="sr-only">Grain</legend>
-            {timeGrains(metric).map((g) => (
-              <button
-                key={g}
-                type="button"
-                aria-pressed={g === grain}
-                onClick={() => onGrainChange(g)}
-                className="rounded-md px-2.5 py-1 text-[12.5px] text-ink-2 aria-pressed:bg-black/5 aria-pressed:font-semibold aria-pressed:text-ink dark:aria-pressed:bg-white/10"
-              >
-                {GRAIN_LABEL[g]}
-              </button>
-            ))}
-          </fieldset>
-          <button
-            type="button"
+          <Segmented
+            label="Grain"
+            value={grain}
+            options={timeGrains(metric).map((g) => ({ value: g, text: GRAIN_LABEL[g] }))}
+            onChange={onGrainChange}
+          />
+          <Button
+            variant="ghost"
+            size="sm"
             onClick={onClose}
-            className="rounded-md px-2.5 py-1 text-[12.5px] text-ink-2 hover:bg-black/5 dark:hover:bg-white/10"
+            className="text-[12.5px] font-normal text-ink-2"
           >
             Close
-          </button>
+          </Button>
         </div>
       </header>
 
-      <Suspense fallback={<div className="h-64 text-[12.5px] text-muted">Loading chart…</div>}>
+      <Suspense
+        fallback={<div className="h-64 text-[12.5px] text-muted-foreground">Loading chart…</div>}
+      >
         <HistoryChart
           points={points}
           metric={metric}
@@ -126,7 +123,7 @@ export function MetricHistory({
             {metric.name}: {summary}
           </caption>
           <thead>
-            <tr className="text-left text-muted">
+            <tr className="text-left text-muted-foreground">
               <th scope="col" className="py-1 font-medium">
                 {GRAIN_LABEL[grain]}
               </th>
