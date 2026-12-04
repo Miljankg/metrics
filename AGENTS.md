@@ -20,7 +20,7 @@ per-item metric facts, and serves a static React dashboard on GitHub Pages. Read
 ## Repository map
 
 ```
-apps/dashboard      React 19 + Vite 8 static app (Tailwind 4, Vitest + Testing Library, Playwright e2e)
+apps/dashboard      React 19 + Vite 8 static app (Tailwind 4, shadcn/ui, Vitest + Testing Library, Playwright e2e)
 apps/portal         Docusaurus 3 site: home page + renders docs/ and specs/ (no content of its own)
 packages/core       generic-model types, metric-definition schema, aggregation (shared)
 packages/pipeline   CLI: `collect` (source adapters → raw) and `process` (raw → model → facts)

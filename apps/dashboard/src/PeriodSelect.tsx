@@ -1,5 +1,7 @@
 import { parseLocalDate } from '@metrics/core';
 import type { ChangeEvent } from 'react';
+import { Segmented } from '@/components/Segmented.tsx';
+import { Input } from '@/components/ui/input.tsx';
 import { type DateRange, orderedRange, PERIOD_OPTIONS } from './view-state.ts';
 
 interface PeriodSelectProps {
@@ -15,10 +17,7 @@ interface PeriodSelectProps {
   onRange: (range: DateRange) => void;
 }
 
-const SEGMENT =
-  'rounded-md px-2.5 py-1 text-[12.5px] text-ink-2 aria-pressed:bg-black/5 aria-pressed:font-semibold aria-pressed:text-ink dark:aria-pressed:bg-white/10';
-const DATE_FIELD =
-  'rounded-md border border-black/10 bg-card px-2 py-1 text-[12.5px] text-ink dark:border-white/10 dark:[color-scheme:dark]';
+const DATE_FIELD = 'h-7 w-auto px-2 text-[12.5px] md:text-[12.5px] dark:[color-scheme:dark]';
 
 /**
  * Period presets and a custom range as a segmented control, the first control in the filter row.
@@ -42,37 +41,27 @@ export function PeriodSelect({
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <fieldset className="m-0 flex rounded-lg border border-black/10 bg-card p-0.5 dark:border-white/10">
-        <legend className="sr-only">Period</legend>
-        {PERIOD_OPTIONS.map((option) => (
-          <button
-            key={option}
-            type="button"
-            aria-pressed={range === null && option === days}
-            aria-label={`Last ${option} days`}
-            onClick={() => onPreset(option)}
-            className={SEGMENT}
-          >
-            {option} d
-          </button>
-        ))}
-        <button
-          type="button"
-          aria-pressed={range !== null}
-          aria-label="Custom date range"
-          onClick={() => {
-            if (!range) onRange(initialRange);
-          }}
-          className={SEGMENT}
-        >
-          Custom
-        </button>
-      </fieldset>
+      <Segmented
+        label="Period"
+        value={range ? 'custom' : String(days)}
+        options={[
+          ...PERIOD_OPTIONS.map((option) => ({
+            value: String(option),
+            text: `${option} d`,
+            label: `Last ${option} days`,
+          })),
+          { value: 'custom', text: 'Custom', label: 'Custom date range' },
+        ]}
+        onChange={(value) => {
+          if (value !== 'custom') onPreset(Number(value));
+          else if (!range) onRange(initialRange);
+        }}
+      />
       {range && (
         <div className="flex items-center gap-2 text-[12.5px] text-ink-2">
           <label className="flex items-center gap-1">
             From
-            <input
+            <Input
               type="date"
               value={range.from}
               min={min}
@@ -83,7 +72,7 @@ export function PeriodSelect({
           </label>
           <label className="flex items-center gap-1">
             To
-            <input
+            <Input
               type="date"
               value={range.to}
               min={min}

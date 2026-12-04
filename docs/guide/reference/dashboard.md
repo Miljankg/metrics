@@ -22,6 +22,13 @@ guided first look, see [Get started](../get-started.md).
 
 Tiles are grouped by the framework that defines them: **LinearB**, then **DORA**.
 
+### Keyboard
+
+| Control                                | Keys                                                                                           |
+| -------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| Period, and **Day** / **Week**         | **Tab** to the group, arrow keys to move, **Space** or **Enter** to choose                     |
+| **Repository**, **PR label**, **Team** | **Enter** opens the menu; **Tab** through the options, **Space** to tick; **Escape** closes it |
+
 ## Tile
 
 | Element                             | Example                                  | Meaning                                                                                                   |

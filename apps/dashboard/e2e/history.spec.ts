@@ -45,7 +45,7 @@ test('opens the history chart from a tile, switches grain and restores it from t
   await expect(panel.getByRole('img', { name: /Median per day · last 30 days/ })).toBeVisible();
   await expect(panel.locator('svg path').first()).toBeAttached(); // ECharts drew the line
 
-  await panel.getByRole('button', { name: 'Week' }).click();
+  await panel.getByRole('radio', { name: 'Week' }).click();
   await expect(page).toHaveURL(/metric=pickup_time&grain=week/);
   await panel.getByText('Table').click();
   await expect(panel.getByRole('columnheader', { name: 'Week' })).toBeVisible();

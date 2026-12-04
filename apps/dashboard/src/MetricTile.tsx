@@ -8,6 +8,7 @@ import {
   type Verdict,
 } from '@metrics/core';
 import { useId } from 'react';
+import { Button } from '@/components/ui/button.tsx';
 import { describeComparison, partialNote, valuesIn } from './comparison.ts';
 import { aggregateLabel } from './history.ts';
 import { describeScale, describeTier, scaleSource, type TierTone } from './tier.ts';
@@ -21,7 +22,7 @@ const TONE_FILL: Record<TierTone, string> = {
 const VERDICT_COLOR: Record<Verdict, string> = {
   better: 'text-good',
   worse: 'text-bad',
-  unchanged: 'text-muted',
+  unchanged: 'text-muted-foreground',
   neutral: 'text-ink-2',
 };
 
@@ -77,7 +78,7 @@ export function MetricTile({
       id={tileId(metric.id)}
       aria-labelledby={titleId}
       className={`relative flex flex-col gap-2 rounded-xl border bg-card px-4 pt-3.5 pb-3 ${
-        historyOpen ? OPEN_TILE : 'border-black/10 dark:border-white/10'
+        historyOpen ? OPEN_TILE : 'border-border'
       }`}
     >
       <h3 id={titleId} className="m-0 text-[13px] font-medium text-ink-2">
@@ -102,17 +103,17 @@ export function MetricTile({
               />
             ))}
           </span>
-          <span className="font-medium text-ink">{tier.label}</span>
+          <span className="font-medium text-foreground">{tier.label}</span>
           <span className="sr-only">
             , level {tier.index + 1} of {tier.count}
           </span>
-          <span className="whitespace-nowrap text-muted">
+          <span className="whitespace-nowrap text-muted-foreground">
             {tier.framework}
             {tier.basis && ` · ${tier.basis}`}
           </span>
         </p>
       )}
-      <p className="m-0 text-[12.5px] text-muted">
+      <p className="m-0 text-[12.5px] text-muted-foreground">
         {aggregateLabel(metric)} · {periodLabel} ·{' '}
         {values.length === 0
           ? `No ${metric.itemNoun} in period`
@@ -124,17 +125,17 @@ export function MetricTile({
           <span aria-hidden="true" className={`font-semibold ${VERDICT_COLOR[comparison.verdict]}`}>
             {comparison.arrow} {comparison.amount}
           </span>{' '}
-          <span aria-hidden="true" className="text-muted">
+          <span aria-hidden="true" className="text-muted-foreground">
             vs previous {period.days} days
           </span>
         </p>
       )}
       {comparison?.kind === 'note' && (
-        <p className="m-0 text-[12.5px] text-muted">{comparison.text}</p>
+        <p className="m-0 text-[12.5px] text-muted-foreground">{comparison.text}</p>
       )}
-      {partial && <p className="m-0 text-[12.5px] text-muted">{partial}</p>}
-      {note && <p className="m-0 text-[12.5px] text-muted">{note}</p>}
-      <details className="text-[12.5px] text-muted">
+      {partial && <p className="m-0 text-[12.5px] text-muted-foreground">{partial}</p>}
+      {note && <p className="m-0 text-[12.5px] text-muted-foreground">{note}</p>}
+      <details className="text-[12.5px] text-muted-foreground">
         <summary className="cursor-pointer text-ink-2">Definition</summary>
         <p className="m-0 mt-1">{metric.description}</p>
         {scale && metric.tiers && (
@@ -152,7 +153,7 @@ export function MetricTile({
         )}
       </details>
       {metric.references && (
-        <p className="m-0 flex flex-wrap gap-x-2 text-[12px] text-muted">
+        <p className="m-0 flex flex-wrap gap-x-2 text-[12px] text-muted-foreground">
           {metric.references.map((ref) => (
             <a
               key={ref.url + ref.name}
@@ -167,15 +168,15 @@ export function MetricTile({
         </p>
       )}
       {historyId && onToggleHistory && (
-        <button
-          type="button"
+        <Button
+          variant="link"
           aria-expanded={historyOpen}
           aria-controls={historyOpen ? historyId : undefined}
           onClick={onToggleHistory}
-          className="mt-1 self-start rounded-md px-0 text-[12.5px] font-medium text-accent hover:underline"
+          className="mt-1 h-auto self-start px-0 py-0 text-[12.5px] underline-offset-2"
         >
           {historyOpen ? 'Hide history' : 'Show history'}
-        </button>
+        </Button>
       )}
     </article>
   );

@@ -185,7 +185,7 @@ scheduled pull collection (0007), UTC storage / local display (0008), frontend a
 conventional commits (0010), site layout and docs portal (0011), installation config separate from
 the product (0012), deployments and failures from GitHub releases and reverts (0014), benchmark tiers in definitions
 (0015), a weekly agent refresh of the user guide (0016), pluggable team sources with recorded
-membership history (0017).
+membership history (0017), dashboard controls from shadcn/ui (0018).
 
 ## 8. Risks and open questions
 
