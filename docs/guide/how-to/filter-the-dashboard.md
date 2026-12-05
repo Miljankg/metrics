@@ -1,6 +1,6 @@
 # Filter the dashboard
 
-Use this guide to show numbers for some repositories, pull request labels or teams only.
+Use this guide to show numbers for some repositories, pull request labels, teams or pipeline triggers only.
 
 ## Filter by repository
 
@@ -30,6 +30,29 @@ pull request counts for the teams its author was in when it counts.
 
 Someone in two selected teams counts once.
 
+## Filter pipelines by trigger and branch
+
+Pipeline tiles can be filtered by what started a run, and then by the branch it was about. The two
+menus work together: the **Branch** menu lists only the branches of the triggers you picked.
+
+1. Open **Trigger: All** and select, for example, **Pull request**.
+2. Open **Branch: All**. For pull requests it lists the branches they target (`main`, `next`, …);
+   type to search a long list. Select one or more.
+3. Close the menu.
+
+| Trigger                 | Branch means                     |
+| ----------------------- | -------------------------------- |
+| Merge to default branch | the default branch               |
+| Pull request            | the branch the PR targets        |
+| Merge queue             | the branch the queue merges into |
+| Push to other branch    | the branch pushed to             |
+| Release                 | the tag                          |
+| Scheduled, Manual       | the branch it ran on             |
+
+Until you pick a trigger, a pipeline tile shows its default trigger (usually **Merge to default
+branch**) and says so, for example **Trigger: Merge to default branch (default)**. A selected value
+that has no items under your other filters stays in its menu, so you can untick it.
+
 ## Clear a filter
 
 Open the menu and select **Clear**.
@@ -37,7 +60,7 @@ Open the menu and select **Clear**.
 ## When a tile ignores a filter
 
 Some metrics cannot be split by every filter. Deployments, for example, have no PR labels or authors. Such a
-tile shows all its items and says **Not filtered by PR label** (or **by team**, or **by repository**). The
+tile shows all its items and says **Not filtered by PR label** (or **by team**, **by trigger**, …). The
 [Metrics reference](../reference/metrics.md) lists the filters of every metric.
 
 ## Related

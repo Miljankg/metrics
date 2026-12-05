@@ -21,7 +21,7 @@ its jobs. It is for whoever runs this installation. You add the pipeline to
      - name: Vite CI # the tile's name
        repo: vitejs/vite
        workflows: [ci.yml]
-       branch: main # optional: only runs on this branch count
+       triggers: [merge] # optional: what the tile shows by default
    ```
 
 3. Make sure `pipeline_duration` is in the `metrics` list, if the file has one.
@@ -35,18 +35,24 @@ The next scheduled collection fetches the pipeline's runs of the last `initialRu
 
 ## Choose which runs count
 
-| Setting             | Effect                                                                                                  |
-| ------------------- | ------------------------------------------------------------------------------------------------------- |
-| `branch: main`      | Recommended. Only runs on the default branch: the full pipeline, as it runs after every merge           |
-| No `branch`         | Runs on every branch, pull request runs included. These often skip work, which pulls the numbers down   |
-| Several `workflows` | One run per commit: from the first workflow's start to the last one's end, counted once all of them ran |
+Collection fetches every run of the workflow; the dashboard's **Trigger** and **Branch** filters
+pick which ones a tile counts
+([Filter the dashboard](filter-the-dashboard.md#filter-pipelines-by-trigger-and-branch)).
+
+| Setting             | Effect                                                                                                      |
+| ------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `triggers: [merge]` | Recommended. The tile shows runs after a merge to the default branch until a viewer picks other triggers    |
+| No `triggers`       | The tile mixes every trigger. Pull request runs often skip work, which pulls the numbers down               |
+| `branch: main`      | Collects only that branch's own runs: fewer API requests, but no pull request runs to filter by             |
+| Several `workflows` | One run per commit and trigger: from the first workflow's start to the last one's end, counted once all ran |
 
 Only successful runs count for the duration, because failed and cancelled runs stop early.
 
 ## Choose how far back to collect
 
 `sources.github.initialRunSinceDays` sets how many days of runs the first collection fetches. Every
-run costs one GitHub API request for its jobs. The workflow token allows about 1,000 requests an hour
+run costs one GitHub API request for its jobs; a busy repository runs CI about 1,000 times a month
+across its branches and pull requests. The workflow token allows about 1,000 requests an hour
 per repository, so a busy pipeline with a long history can take more than one collection. Collection
 stops before the limit, keeps what it fetched and continues on the next run.
 
