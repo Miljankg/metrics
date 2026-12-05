@@ -2,6 +2,18 @@
 
 Use this guide to show numbers for some repositories, pull request labels, teams or pipeline triggers only.
 
+## Where the filters are
+
+| Filters                 | Where                                                | Apply to                        |
+| ----------------------- | ---------------------------------------------------- | ------------------------------- |
+| Period, **Repository**  | The header, labelled **All sections**; stays in view | Every tile                      |
+| **PR label**, **Team**  | The **Delivery** section's header (**This section**) | Pull request and delivery tiles |
+| **Trigger**, **Branch** | The **CI pipelines** section's header                | Pipeline tiles                  |
+
+A tile counts what the header's filters and its own section's filters allow. **Clear** next to a row
+of filters resets that row only. The header's links jump to a section; the one you are reading is
+highlighted.
+
 ## Filter by repository
 
 1. Open **Repository: All**.
@@ -49,8 +61,8 @@ menus work together: the **Branch** menu lists only the branches of the triggers
 | Release                 | the tag                          |
 | Scheduled, Manual       | the branch it ran on             |
 
-Until you pick a trigger, a pipeline tile shows its default trigger (usually **Merge to default
-branch**) and says so, for example **Trigger: Merge to default branch (default)**. A selected value
+Until you pick a trigger, the pipelines show their default trigger, and the menu says so: **Trigger:
+Merge to default branch (default)**. A selected value
 that has no items under your other filters stays in its menu, so you can untick it.
 
 ## Clear a filter

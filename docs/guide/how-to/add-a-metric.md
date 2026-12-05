@@ -66,7 +66,8 @@ Typical shapes:
 
 ## 2. Show it
 
-Add the ID to `metrics` in `config/installation.yaml` (see [Choose metrics](choose-metrics.md)).
+Add the ID to a section under `dashboard.sections` in `config/installation.yaml` (see
+[Choose metrics](choose-metrics.md)).
 
 ## 3. Try it with real data
 

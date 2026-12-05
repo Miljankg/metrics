@@ -21,11 +21,14 @@ pipelines:
     repo: vitejs/vite
     workflows: [ci.yml]
     triggers: [merge]
-metrics:
-  - cycle_time
-  - pickup_time
-  - deployment_frequency
-  - pipeline_duration
+dashboard:
+  filters: [repo]
+  sections:
+    - name: Delivery
+      description: How changes move from first commit to production.
+      metrics: [cycle_time, pickup_time, deployment_frequency]
+    - name: CI pipelines
+      metrics: [pipeline_duration]
 teams:
   from: file
   file: teams.yaml
@@ -45,7 +48,12 @@ teams:
 | `pipelines[].workflows`              | list of file names      | yes      | GitHub Actions workflow files in `.github/workflows/`, e.g. `ci.yml`. Several make one run per commit                                                                                       |
 | `pipelines[].branch`                 | branch name             | no       | Collect only runs of this branch (pushes, schedules, manual runs; not pull requests); every run when omitted. Saves API requests, but the Trigger filter then has little to show            |
 | `pipelines[].triggers`               | list of trigger codes   | no       | What the tile shows until you pick triggers in the **Trigger** filter: `merge`, `pull_request`, `merge_queue`, `push`, `release`, `schedule`, `manual`, `other`. Every trigger when omitted |
-| `metrics`                            | list of metric IDs      | no       | Which [metrics](metrics.md) to show, in this order within their group; no duplicates. Omit to show all                                                                                      |
+| `dashboard.filters`                  | list of dimension IDs   | no       | Filters for every section, in the page header next to the period; default `[repo]`. Other filters go to the sections whose metrics have them                                                |
+| `dashboard.sections`                 | list                    | no       | The page's sections, in order; names must be unique                                                                                                                                         |
+| `dashboard.sections[].name`          | string                  | yes      | Section title                                                                                                                                                                               |
+| `dashboard.sections[].description`   | string                  | no       | A line under the title                                                                                                                                                                      |
+| `dashboard.sections[].metrics`       | list of metric IDs      | yes      | Which [metrics](metrics.md) the section shows, in order; a metric in one section only. A split metric shows one tile per value                                                              |
+| `metrics`                            | list of metric IDs      | no       | Without `dashboard`: which metrics to show, grouped by framework; no duplicates. Omit both to show all. Not together with `dashboard`                                                       |
 | `teams.from`                         | `github` or `file`      | no       | Where team membership comes from; omit for no **Team** filter                                                                                                                               |
 | `teams.org`                          | organization login      | `github` | The organization whose teams to read                                                                                                                                                        |
 | `teams.only`                         | list of team names      | no       | `github` only: these teams (name or slug); every visible team when omitted                                                                                                                  |

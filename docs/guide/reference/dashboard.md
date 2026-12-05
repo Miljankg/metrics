@@ -3,29 +3,48 @@
 Every control, element and message of the dashboard, and the URL parameters that store a view. For a
 guided first look, see [Get started](../get-started.md).
 
-## Page header
+## Page layout
+
+The page has a header with the filters for every section, then one section per group of metrics,
+each with its own filters. Sections and their metrics come from `dashboard.sections` in the
+installation config ([Choose metrics](../how-to/choose-metrics.md)).
+
+| Part             | What it holds                                                                                                                                        |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Header           | Title, tracked repositories, **Data as of**, the filters for **All sections**, links to the sections. Stays in view while you scroll (wider screens) |
+| Section title    | Name and a line about the section                                                                                                                    |
+| **This section** | The section's own filters, for what its metrics can be split by beyond the header's                                                                  |
+| Tiles            | The section's metrics; a tile opens its history below its row                                                                                        |
 
 | Element               | Meaning                                                                                |
 | --------------------- | -------------------------------------------------------------------------------------- |
 | Repository list       | The repositories this installation tracks (`config/installation.yaml`)                 |
 | **Data as of** _time_ | The oldest last completed collection among the tracked repositories, in your time zone |
+| Section links         | Jump to a section; the section you are reading is highlighted                          |
 
 ## Controls
 
-| Control             | Options                                                                  | Effect                                                                                                        |
-| ------------------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
-| Period              | **7 d**, **30 d** (default), **90 d**, **180 d**                         | The last N days up to now, starting at local midnight N days ago                                              |
-| **Custom**          | **From** and **To** dates                                                | Whole local days, both included; replaces the preset                                                          |
-| **Repository: All** | Any tracked repositories; search; **Clear**                              | Only items from the selected repositories                                                                     |
-| **PR label: All**   | Any PR label, or **No label**; search; **Clear**                         | Only pull requests with any of the selected labels                                                            |
-| **Team: All**       | Any team, or **No team**; search; **Clear**                              | Only pull requests whose author was in a selected team when they count; shown when the installation has teams |
-| **Trigger: All**    | What started a pipeline run, or **No trigger**; search; **Clear**        | Only pipeline runs with a selected trigger; overrides a tile's default trigger                                |
-| **Branch: All**     | The branches of the runs left after the other filters; search; **Clear** | Only runs about a selected branch: a pull request's target, the pushed branch, or the tag                     |
+Header (**All sections**):
 
-Menus after **Team** come from the metrics shown (**Trigger** and **Branch** from **Pipeline
-duration**). Each menu's options and counts respect the other menus' selections.
+| Control             | Options                                          | Effect                                                           |
+| ------------------- | ------------------------------------------------ | ---------------------------------------------------------------- |
+| Period              | **7 d**, **30 d** (default), **90 d**, **180 d** | The last N days up to now, starting at local midnight N days ago |
+| **Custom**          | **From** and **To** dates                        | Whole local days, both included; replaces the preset             |
+| **Repository: All** | Any tracked repositories; search; **Clear**      | Only items from the selected repositories, in every section      |
+| **Clear**           | —                                                | Resets the repository filter                                     |
 
-Tiles are grouped by the framework that defines them: **LinearB**, then **DORA**.
+Section headers (**This section**), in this installation:
+
+| Control           | Section      | Options                                                                  | Effect                                                                                                                      |
+| ----------------- | ------------ | ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------- |
+| **PR label: All** | Delivery     | Any PR label, or **No label**; search; **Clear**                         | Only pull requests with any of the selected labels                                                                          |
+| **Team: All**     | Delivery     | Any team, or **No team**; search; **Clear**                              | Only pull requests whose author was in a selected team when they count; with teams only                                     |
+| **Trigger**       | CI pipelines | What started a run; search; **Clear**                                    | Only runs with a selected trigger. Shows the pipelines' default, e.g. **Merge to default branch (default)**, until you pick |
+| **Branch: All**   | CI pipelines | The branches of the runs left after the other filters; search; **Clear** | Only runs about a selected branch: a pull request's target, the pushed branch, or the tag                                   |
+| **Clear**         | each         | —                                                                        | Resets that section's filters                                                                                               |
+
+A section's menus are the dimensions its metrics have beyond the header's. Each menu's options and
+counts respect the other menus' selections; "No _label_" appears only when some items have none.
 
 ### Motion
 
