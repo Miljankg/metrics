@@ -15,18 +15,19 @@ sources:
     # The first collection of a pipeline's workflow runs goes back this many days (one API request
     # per run, so less than the pull request history).
     initialRunSinceDays: 30
-# CI pipelines to measure: a name for the tile, a tracked repository, its GitHub Actions workflow
-# file(s) and, optionally, the branch whose runs count. Several workflows make one run per commit.
-# See docs/guide/how-to/track-a-ci-pipeline.md
+# CI pipelines to measure: a name for the tile, a tracked repository and its GitHub Actions workflow
+# file(s). Several workflows make one run per commit. Optional: `branch` collects only that branch's
+# runs; `triggers` is what the tile shows until you pick triggers in the filter (merge, pull_request,
+# merge_queue, push, release, schedule, manual, other). See docs/guide/how-to/track-a-ci-pipeline.md
 pipelines:
   - name: Vite CI
     repo: vitejs/vite
     workflows: [ci.yml]
-    branch: main
+    triggers: [merge]
   - name: Astro CI
     repo: withastro/astro
     workflows: [ci.yml]
-    branch: main
+    triggers: [merge]
 # Metrics to show, in this order, by id from catalog/metrics/. Omit to show every catalog metric.
 metrics:
   # LinearB cycle time and its phases
