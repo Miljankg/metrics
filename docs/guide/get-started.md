@@ -50,9 +50,11 @@ same values as numbers. Select **Close** when you are done.
 
 ## 5. Filter by repository and PR label
 
-Open **Repository: All** and select one repository. Every tile now counts only that repository. Then
-open **PR label: All** and pick a label: the DORA tiles say **Not filtered by PR label**, because
-deployments have no pull request labels. Select **Clear** in each menu to see everything again.
+The filters at the top, next to the period, apply to every section. Open **Repository: All** and
+select one repository: every tile now counts only that repository. Filters for one section sit in its
+header. In **Delivery**, open **PR label: All** and pick a label: the DORA deployment tiles say **Not
+filtered by PR label**, because deployments have no pull request labels. **Clear** next to each row of
+filters resets that row.
 
 ## 6. Share what you see
 

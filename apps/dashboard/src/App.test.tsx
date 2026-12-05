@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { App, defaultNotes, groupByFramework } from './App.tsx';
+import { App, defaultNotes } from './App.tsx';
 
 vi.mock('./HistoryChart.tsx', () => ({
   default: ({ label }: { label: string }) => <div role="img" aria-label={label} />,
@@ -200,7 +200,11 @@ describe('App', () => {
     expect(tile).toHaveTextContent('1 PRs');
     expect(window.location.search).toBe('?repo=vitejs%2Fvite&pr_label=bug');
 
-    await userEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
+    // Each scope clears on its own: the repository (all sections), then the section's label.
+    await userEvent.click(screen.getByRole('button', { name: 'Clear filters for all sections' }));
+    expect(tile).toHaveTextContent('2 PRs');
+    expect(window.location.search).toBe('?pr_label=bug');
+    await userEvent.click(screen.getByRole('button', { name: 'Clear Metrics filters' }));
     expect(tile).toHaveTextContent('3 PRs');
     expect(window.location.search).toBe('');
   });
@@ -247,50 +251,27 @@ describe('App', () => {
     expect(tile).toHaveTextContent('1 PRs');
   });
 
-  it('says when a metric cannot be filtered by a selected dimension', async () => {
+  it('says when a tile cannot be filtered by its section’s selected dimension', async () => {
     window.history.replaceState(null, '', '/?pr_label=bug');
-    serve({ 'data/manifest.json': manifest, 'data/facts/pickup_time.json': [] });
+    const base = manifest.metrics[0] as (typeof manifest.metrics)[0];
+    serve({
+      'data/manifest.json': {
+        ...manifest,
+        metrics: [
+          { ...base, dimensions: ['repo', 'pr_label'] },
+          { ...base, id: 'deploys', name: 'Deploys', facts: 'facts/deploys.json' },
+        ],
+      },
+      'data/facts/pickup_time.json': [],
+      'data/facts/deploys.json': [],
+    });
     render(<App />);
-    expect(await screen.findByRole('article', { name: 'Pickup time' })).toHaveTextContent(
+    expect(await screen.findByRole('article', { name: 'Deploys' })).toHaveTextContent(
       'Not filtered by PR label',
     );
-  });
-});
-
-describe('groupByFramework', () => {
-  const base = manifest.metrics[0] as unknown as Parameters<typeof groupByFramework>[0][number];
-  const ref = (framework: 'LinearB' | 'DORA') => [
-    { framework, name: 'x', url: 'https://x.example' },
-  ];
-
-  it('keeps one unnamed group when no metric has references', () => {
-    expect(groupByFramework([base]).map((g) => g.name)).toEqual(['Metrics']);
-  });
-
-  it('groups by the first reference, in manifest order', () => {
-    const groups = groupByFramework([
-      { ...base, id: 'a', references: ref('LinearB') },
-      { ...base, id: 'b', references: ref('DORA') },
-      { ...base, id: 'c', references: ref('LinearB') },
-      { ...base, id: 'd' },
-    ]);
-    expect(groups.map((g) => [g.name, g.metrics.map((m) => m.id)])).toEqual([
-      ['LinearB', ['a', 'c']],
-      ['DORA', ['b']],
-      ['Other', ['d']],
-    ]);
-  });
-
-  it('puts a metric with a group in that group, before falling back to its framework', () => {
-    const groups = groupByFramework([
-      { ...base, id: 'a', references: ref('LinearB') },
-      { ...base, id: 'p1', group: 'CI pipelines', references: ref('DORA') },
-      { ...base, id: 'p2', group: 'CI pipelines' },
-    ]);
-    expect(groups.map((g) => [g.name, g.metrics.map((m) => m.id)])).toEqual([
-      ['LinearB', ['a']],
-      ['CI pipelines', ['p1', 'p2']],
-    ]);
+    expect(screen.getByRole('article', { name: 'Pickup time' })).not.toHaveTextContent(
+      'Not filtered',
+    );
   });
 });
 

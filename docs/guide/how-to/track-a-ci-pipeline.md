@@ -24,7 +24,8 @@ its jobs. It is for whoever runs this installation. You add the pipeline to
        triggers: [merge] # optional: what the tile shows by default
    ```
 
-3. Make sure `pipeline_duration` is in the `metrics` list, if the file has one.
+3. Make sure `pipeline_duration` is in a section under `dashboard.sections` (the **CI pipelines**
+   section in this installation).
 4. Run `pnpm check`. It fails with the field named if the repository is not tracked, a workflow is not
    a file name, or two pipelines share a name.
 5. Merge the change to `main`.

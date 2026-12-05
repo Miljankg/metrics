@@ -18,6 +18,10 @@ export interface MultiSelectProps {
   selected: readonly string[];
   onChange: (next: string[]) => void;
   searchable?: boolean;
+  /** What the button says with nothing selected; "All" unless a default applies (018). */
+  allLabel?: string;
+  /** A line above the options, e.g. what applies while nothing is selected. */
+  hint?: string;
 }
 
 /**
@@ -30,6 +34,8 @@ export function MultiSelect({
   selected,
   onChange,
   searchable = options.length > 8,
+  allLabel = 'All',
+  hint,
 }: MultiSelectProps) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -42,7 +48,7 @@ export function MultiSelect({
   const selectedSet = new Set(selected);
   const summary =
     selected.length === 0
-      ? 'All'
+      ? allLabel
       : selected.length === 1
         ? (options.find((o) => o.value === selected[0])?.label ?? selected[0])
         : `${selected.length} selected`;
@@ -78,6 +84,9 @@ export function MultiSelect({
         </Button>
       </PopoverTrigger>
       <PopoverContent align="start" aria-label={label} className="w-64 gap-2 p-2 text-[13px]">
+        {hint && selected.length === 0 && (
+          <p className="m-0 rounded-md bg-muted px-2 py-1.5 text-[12px] text-ink-2">{hint}</p>
+        )}
         {searchable && (
           <Input
             type="search"

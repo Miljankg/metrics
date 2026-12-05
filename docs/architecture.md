@@ -193,7 +193,8 @@ conventional commits (0010), site layout and docs portal (0011), installation co
 the product (0012), deployments and failures from GitHub releases and reverts (0014), benchmark tiers in definitions
 (0015), a weekly agent refresh of the user guide (0016), pluggable team sources with recorded
 membership history (0017), dashboard controls from shadcn/ui (0018), motion from transitions.dev (0019),
-one tile per value and timed parts in definitions (0020), filters declared by definitions (0021).
+one tile per value and timed parts in definitions (0020), filters declared by definitions (0021),
+global and section filters on a configured page layout (0022).
 
 ## 8. Risks and open questions
 

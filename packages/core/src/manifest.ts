@@ -43,6 +43,28 @@ export const itemPartsSchema = z.strictObject({
 export type ItemParts = z.infer<typeof itemPartsSchema>;
 export type Part = ItemParts['parts'][number];
 
+/**
+ * How the dashboard page is laid out (018): filters that apply to every section, then sections of
+ * tiles. Each section gets its own filters for the dimensions its metrics have beyond the global ones.
+ */
+export const layoutSchema = z.strictObject({
+  /** Dimension ids filtered once for the whole page, e.g. ["repo"]. */
+  filters: z.array(z.string().min(1)),
+  sections: z.array(
+    z.strictObject({
+      /** URL-safe, e.g. "delivery"; scopes the section's filters in the URL. */
+      id: z.string().regex(/^[a-z][a-z0-9_]*$/),
+      name: z.string().min(1),
+      description: z.string().min(1).optional(),
+      /** Manifest metric ids, in tile order. */
+      metrics: z.array(z.string().min(1)),
+    }),
+  ),
+});
+
+export type Layout = z.infer<typeof layoutSchema>;
+export type LayoutSection = Layout['sections'][number];
+
 export const manifestSchema = z.strictObject({
   schemaVersion: z.literal(1),
   /** Most recent collection time across all raw records (UTC). */
@@ -53,6 +75,8 @@ export const manifestSchema = z.strictObject({
   metrics: z.array(manifestMetricSchema),
   /** Every team name in the recorded membership; absent when the installation has no teams. */
   teams: z.array(z.string()).optional(),
+  /** Page layout; absent in manifests from before 018 (the dashboard then groups by framework). */
+  layout: layoutSchema.optional(),
 });
 
 export type Manifest = z.infer<typeof manifestSchema>;

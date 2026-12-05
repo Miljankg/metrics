@@ -100,7 +100,11 @@ test('filters tiles by repository and PR label, persists them in the URL and cle
   await expect(repoTrigger).toHaveText('Repository: acme/api');
   await expect(labelTrigger).toHaveText('PR label: bug');
 
-  await page.getByRole('button', { name: 'Clear filters' }).click();
+  // Each scope clears on its own: the repository applies to all sections, the PR label to its own.
+  await page.getByRole('button', { name: 'Clear filters for all sections' }).click();
+  await expect(pickup).toContainText('2 PRs');
+  await expect(repoTrigger).toHaveText('Repository: All');
+  await page.getByRole('button', { name: 'Clear Metrics filters', exact: true }).click();
   await expect(pickup).toContainText('4 PRs');
   await expect(repoTrigger).toHaveText('Repository: All');
   await expect(labelTrigger).toHaveText('PR label: All');

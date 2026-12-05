@@ -26,3 +26,4 @@ a changed decision gets a new ADR that supersedes the old one. Template: [`templ
 | [0019](0019-motion-from-transitions-dev.md)               | Take dashboard motion from transitions.dev                                  | Accepted                                   |
 | [0020](0020-split-and-breakdown-in-definitions.md)        | One tile per value and timed parts as definition fields                     | Accepted                                   |
 | [0021](0021-dimensions-declared-by-definitions.md)        | Filters declared by definitions, with per-tile defaults                     | Accepted                                   |
+| [0022](0022-global-and-section-filters.md)                | Global filters in the header, section filters in each section               | Accepted                                   |

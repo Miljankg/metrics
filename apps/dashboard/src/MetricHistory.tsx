@@ -69,7 +69,7 @@ export function MetricHistory({
       ref={panel}
       id={id}
       aria-labelledby={titleId}
-      className={`relative col-span-full flex flex-col gap-3 rounded-xl border bg-card px-4 pt-3.5 pb-3 ${
+      className={`relative col-span-full flex scroll-mt-40 flex-col gap-3 rounded-xl border bg-card px-4 pt-3.5 pb-3 ${
         tab ? 'border-transparent bg-clip-padding' : 'border-primary'
       }`}
     >

@@ -1,13 +1,14 @@
 import {
   type Fact,
   type ItemParts,
+  type Layout,
   type Manifest,
   type ManifestMetric,
   type MetricDefinition,
   manifestSchema,
   toManifestMetric,
 } from '@metrics/core';
-import { type ConfigPaths, loadConfig } from '../config.ts';
+import { type Config, type ConfigPaths, loadConfig } from '../config.ts';
 import { RawStore } from '../raw-store.ts';
 import {
   mapWorkflowRun,
@@ -116,6 +117,8 @@ export async function runProcess(options: ProcessOptions): Promise<Manifest> {
   const factsById = new Map<string, Fact[]>();
   const partsById = new Map<string, ItemParts[]>();
   const metrics: ManifestMetric[] = [];
+  /** Manifest ids per definition: one, or one per split value. */
+  const tilesOf = new Map<string, string[]>();
   for (const definition of config.metrics) {
     const { facts, splitValues } = await computeFacts(connection, definition, {
       teams: teamNames !== undefined && definition.dimensions.includes('team'),
@@ -139,6 +142,7 @@ export async function runProcess(options: ProcessOptions): Promise<Manifest> {
         );
       }
       metrics.push(metric);
+      tilesOf.set(definition.id, [...(tilesOf.get(definition.id) ?? []), metric.id]);
       options.log?.(`${metric.id}: ${own.length} facts`);
     };
     if (splitValues) {
@@ -169,12 +173,59 @@ export async function runProcess(options: ProcessOptions): Promise<Manifest> {
     sources: [{ source: 'github', repos: config.github.repos }],
     metrics,
     ...(teamNames ? { teams: teamNames } : {}),
+    layout: pageLayout(config, metrics, tilesOf),
   });
   await writeSiteData(options.outDir, manifest, factsById, partsById);
   options.log?.(
     `model: ${rows.pull_request.length} pull requests, ${rows.review.length} reviews, ${rows.pr_comment.length} comments, ${rows.deployment.length} deployments, ${runs.length} workflow runs, ${teamNames?.length ?? 0} teams → ${options.outDir}`,
   );
   return manifest;
+}
+
+/**
+ * The page layout (018): the configured sections, with split definitions expanded to their tiles;
+ * without any, one section per definition group or framework of the first reference, as before.
+ */
+export function pageLayout(
+  config: Pick<Config, 'dashboard'>,
+  metrics: readonly ManifestMetric[],
+  tilesOf: ReadonlyMap<string, readonly string[]>,
+): Layout {
+  const filters = config.dashboard?.filters ?? ['repo'];
+  const ids = new Set<string>();
+  const sectionId = (name: string) => {
+    const base =
+      name
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '_')
+        .replace(/^_+|_+$/g, '')
+        .replace(/^(?=[0-9_])/, 's_') || 'section';
+    let id = base;
+    for (let n = 2; ids.has(id); n++) id = `${base}_${n}`;
+    ids.add(id);
+    return id;
+  };
+  if (config.dashboard) {
+    return {
+      filters,
+      sections: config.dashboard.sections.map((s) => ({
+        id: sectionId(s.name),
+        name: s.name,
+        ...(s.description ? { description: s.description } : {}),
+        metrics: s.metrics.flatMap((id) => tilesOf.get(id) ?? []),
+      })),
+    };
+  }
+  const groups = new Map<string, string[]>();
+  const grouped = metrics.some((m) => m.group || m.references);
+  for (const m of metrics) {
+    const name = grouped ? (m.group ?? m.references?.[0]?.framework ?? 'Other') : 'Metrics';
+    groups.set(name, [...(groups.get(name) ?? []), m.id]);
+  }
+  return {
+    filters,
+    sections: [...groups].map(([name, list]) => ({ id: sectionId(name), name, metrics: list })),
+  };
 }
 
 /** Whether a definition reads the pipeline entities, whose history starts with the run collection. */

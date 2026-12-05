@@ -72,6 +72,26 @@ export const pipelineConfigSchema = z.strictObject({
 });
 export type PipelineConfig = z.infer<typeof pipelineConfigSchema>;
 
+/** A section of the dashboard page (018): a name, an optional line about it, its metrics. */
+export const sectionConfigSchema = z.strictObject({
+  name: z.string().min(1),
+  description: z.string().min(1).optional(),
+  /** Catalog metric ids, in tile order; a split metric gives one tile per value here. */
+  metrics: z.array(z.string()).min(1),
+});
+export type SectionConfig = z.infer<typeof sectionConfigSchema>;
+
+/** The dashboard page (018): filters for every section, then the sections. */
+export const dashboardConfigSchema = z.strictObject({
+  /** Dimensions filtered once for the whole page; default [repo]. */
+  filters: z.array(z.string().min(1)).refine(unique, 'must not contain duplicates').optional(),
+  sections: z
+    .array(sectionConfigSchema)
+    .min(1)
+    .refine((list) => unique(list.map((s) => s.name)), 'section names must be unique'),
+});
+export type DashboardConfig = z.infer<typeof dashboardConfigSchema>;
+
 export const installationSchema = z.strictObject({
   sources: z.strictObject({
     github: z.strictObject({
@@ -95,6 +115,8 @@ export const installationSchema = z.strictObject({
     .refine((list) => unique(list.map((p) => p.name)), 'pipeline names must be unique')
     .optional(),
   metrics: z.array(z.string()).min(1).refine(unique, 'must not contain duplicates').optional(),
+  /** Sections and global filters of the dashboard page; replaces `metrics` (018). */
+  dashboard: dashboardConfigSchema.optional(),
   /** Team membership for the team filter; no team filter when absent. */
   teams: teamsConfigSchema.optional(),
 });
@@ -110,6 +132,8 @@ export interface Config {
   teams?: TeamsConfig;
   /** CI pipelines, in display order; empty when none are configured. */
   pipelines: PipelineConfig[];
+  /** Sections and global filters; absent = tiles grouped by definition group or framework. */
+  dashboard?: DashboardConfig;
 }
 
 export interface ConfigPaths {
@@ -176,26 +200,49 @@ export async function loadConfig({ configFile, catalogDir }: ConfigPaths): Promi
     installation.teams?.from === 'file'
       ? { ...installation.teams, file: resolve(dirname(configFile), installation.teams.file) }
       : installation.teams;
+  const { dashboard } = installation;
+  if (dashboard && installation.metrics) {
+    throw new ConfigError(
+      `${configFile}: metrics: list the metrics under dashboard.sections instead (not both)`,
+    );
+  }
   const base = {
     github: installation.sources.github,
     pipelines: installation.pipelines ?? [],
     ...(teams ? { teams } : {}),
+    ...(dashboard ? { dashboard } : {}),
   };
   const catalog = await loadCatalog(catalogDir);
-  if (!installation.metrics) return { ...base, metrics: catalog };
-
   const byId = new Map(catalog.map((m) => [m.id, m]));
-  const metrics = installation.metrics.map((id, i) => {
+  const known = () => [...byId.keys()].join(', ');
+  const lookup = (id: string, field: string) => {
     const definition = byId.get(id);
     if (!definition) {
-      const known = [...byId.keys()].join(', ');
       throw new ConfigError(
-        `${configFile}: metrics.${i}: unknown metric "${id}" (catalog: ${known})`,
+        `${configFile}: ${field}: unknown metric "${id}" (catalog: ${known()})`,
       );
     }
     return definition;
-  });
-  return { ...base, metrics };
+  };
+
+  if (dashboard) {
+    const seen = new Set<string>();
+    const metrics = dashboard.sections.flatMap((section, s) =>
+      section.metrics.map((id, i) => {
+        const field = `dashboard.sections.${s}.metrics.${i}`;
+        if (seen.has(id))
+          throw new ConfigError(`${configFile}: ${field}: "${id}" is in two places`);
+        seen.add(id);
+        return lookup(id, field);
+      }),
+    );
+    return { ...base, metrics };
+  }
+  if (!installation.metrics) return { ...base, metrics: catalog };
+  return {
+    ...base,
+    metrics: installation.metrics.map((id, i) => lookup(id, `metrics.${i}`)),
+  };
 }
 
 /** Reads and validates a team file (`teams.from: file`). */
