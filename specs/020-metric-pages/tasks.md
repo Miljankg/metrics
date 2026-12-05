@@ -6,4 +6,5 @@
 - [x] T004 [US1] Chart options: benchmark bands, trend, items on a log axis (+ tests)
 - [x] T005 [US1] [US3] Metric page: numbers, trend, stages, items, breakdown, about (+ tests, e2e)
 - [x] T006 [US2] History panel links to the page; breakdown moved; breadcrumb and Back (+ e2e)
+- [x] T008 [US3] Keep the breakdown in the history panel as well as on the page (+ e2e)
 - [x] T007 Docs: ADR-0025, architecture, dashboard reference, bottleneck and pipeline how-tos, roadmap

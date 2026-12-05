@@ -57,7 +57,9 @@ const parts = minutes.map((m, i) => ({
   ],
 }));
 
-test('shows a tile per pipeline and the typical run’s jobs on its page', async ({ page }) => {
+test('shows a tile per pipeline and the typical run’s jobs in its history and on its page', async ({
+  page,
+}) => {
   await page.route('**/data/manifest.json', (route) => route.fulfill({ json: manifest }));
   await page.route('**/data/facts/pipeline_duration__web_ci.json', (route) =>
     route.fulfill({ json: facts }),
@@ -79,9 +81,6 @@ test('shows a tile per pipeline and the typical run’s jobs on its page', async
 
   await tile.getByRole('button', { name: 'Show history' }).click();
   await expect(page).toHaveURL(/metric=pipeline_duration__web_ci/);
-  // The jobs are on the pipeline's page (020); the history panel links to it.
-  await page.getByRole('link', { name: 'Open page' }).click();
-  await expect(page).toHaveURL(/page=pipeline_duration__web_ci/);
   const waterfall = page.getByRole('figure', { name: 'Typical run: 5 m 30 s' });
   await expect(waterfall).toBeVisible();
   await expect(waterfall.getByRole('link', { name: /Open on GitHub/ })).toHaveAttribute(
@@ -91,6 +90,11 @@ test('shows a tile per pipeline and the typical run’s jobs on its page', async
   await expect(waterfall.getByText(/Test: node-24, ubuntu-latest: .*critical path/)).toBeAttached();
   const table = page.getByRole('table', { name: /All jobs in the period/ });
   await expect(table.getByRole('rowheader').first()).toHaveText('Test: node-24, ubuntu-latest');
+
+  // The pipeline's page has the same jobs (020).
+  await page.getByRole('link', { name: 'Open page' }).click();
+  await expect(page).toHaveURL(/page=pipeline_duration__web_ci/);
+  await expect(page.getByRole('figure', { name: 'Typical run: 5 m 30 s' })).toBeVisible();
 });
 
 test('filters a pipeline by trigger, then by branch, starting from its default trigger', async ({

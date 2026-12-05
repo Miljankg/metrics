@@ -20,8 +20,10 @@ a per-item view (M8) open. Facts are already large, so naming and linking items 
   - every metric: the period's numbers, the weekly trend over its benchmark bands, and what it means;
   - with `stages`: the stage bar, linking each stage's page;
   - with an `item` grain: every item as a dot and as a sortable table, worst first;
-  - with a `breakdown`: the timed parts, moved from the history panel.
-- **The history panel stays light** (trend, grain, chart / table) and links to the page.
+  - with a `breakdown`: the timed parts, which also stay in the history panel so a pipeline's jobs
+    are one click away.
+- **The history panel stays light** (trend, grain, chart / table, and a breakdown where there is one)
+  and links to the page.
 - **Items are named and linked by patterns in the manifest.** The source adapter writes
   `sources[].itemLinks: [{ pattern, label, url }]`; the dashboard fills `{group}`s from the pattern's
   named groups. A fact's own `url` wins.
