@@ -13,6 +13,16 @@ import {
 import { PanelReveal } from '@/components/PanelReveal.tsx';
 import { Segmented } from '@/components/Segmented.tsx';
 import { Button } from '@/components/ui/button.tsx';
+import {
+  Table,
+  TableBody,
+  TableCaption,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table.tsx';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs.tsx';
 import { Breakdown } from './Breakdown.tsx';
 import { aggregateLabel, bucketLabel, formatPoint, timeGrains } from './history.ts';
 import { type SnappedTab, snapTab, tabOutline } from './tab-outline.ts';
@@ -20,6 +30,9 @@ import { type SnappedTab, snapTab, tabOutline } from './tab-outline.ts';
 const HistoryChart = lazy(() => import('./HistoryChart.tsx'));
 
 const GRAIN_LABEL: Record<TimeGrain, string> = { day: 'Day', week: 'Week' };
+
+/** Most space between a tile and its panel for the two to be joined into one outline (px). */
+const MAX_TAB_GAP = 24;
 
 interface MetricHistoryProps {
   id: string;
@@ -85,10 +98,10 @@ export function MetricHistory({
       <PanelReveal key={metric.id} className="flex flex-col gap-3">
         <header className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 id={titleId} className="m-0 text-[15px] font-semibold">
+            <h2 id={titleId} className="m-0 text-lg font-semibold">
               {metric.name} history
             </h2>
-            <p className="m-0 text-[12.5px] text-muted-foreground">{summary}</p>
+            <p className="m-0 text-xs text-muted-foreground">{summary}</p>
           </div>
           <div className="flex items-center gap-2">
             <Segmented
@@ -101,59 +114,64 @@ export function MetricHistory({
               variant="ghost"
               size="sm"
               onClick={onClose}
-              className="text-[12.5px] font-normal text-ink-2"
+              className="text-xs font-normal text-ink-2"
             >
               Close
             </Button>
           </div>
         </header>
 
-        <Suspense
-          fallback={<div className="h-64 text-[12.5px] text-muted-foreground">Loading chart…</div>}
-        >
-          <HistoryChart
-            points={points}
-            metric={metric}
-            grain={grain}
-            label={`${metric.name}: ${summary}`}
-          />
-        </Suspense>
-
-        <details className="text-[12.5px]">
-          <summary className="cursor-pointer text-ink-2">Table</summary>
-          <table className="mt-2 w-full border-collapse tabular-nums">
-            <caption className="sr-only">
-              {metric.name}: {summary}
-            </caption>
-            <thead>
-              <tr className="text-left text-muted-foreground">
-                <th scope="col" className="py-1 font-medium">
-                  {GRAIN_LABEL[grain]}
-                </th>
-                <th scope="col" className="py-1 text-right font-medium">
-                  {aggregateLabel(metric)}
-                </th>
-                <th scope="col" className="py-1 text-right font-medium">
-                  {metric.itemNoun}
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {points.map((p) => (
-                <tr
-                  key={p.start.getTime()}
-                  className="border-t border-black/5 dark:border-white/10"
-                >
-                  <th scope="row" className="py-1 text-left font-normal">
-                    {bucketLabel(p.start, grain)}
-                  </th>
-                  <td className="py-1 text-right">{formatPoint(p, metric)}</td>
-                  <td className="py-1 text-right">{p.count.toLocaleString()}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </details>
+        <Tabs defaultValue="chart" className="gap-3">
+          <TabsList aria-label="View" className="h-7">
+            <TabsTrigger value="chart" className="px-2.5 text-xs">
+              Chart
+            </TabsTrigger>
+            <TabsTrigger value="table" className="px-2.5 text-xs">
+              Table
+            </TabsTrigger>
+          </TabsList>
+          <TabsContent value="chart">
+            <Suspense
+              fallback={<div className="h-64 text-xs text-muted-foreground">Loading chart…</div>}
+            >
+              <HistoryChart
+                points={points}
+                metric={metric}
+                grain={grain}
+                label={`${metric.name}: ${summary}`}
+              />
+            </Suspense>
+          </TabsContent>
+          <TabsContent value="table">
+            <Table className="text-xs tabular-nums">
+              <TableCaption className="sr-only">
+                {metric.name}: {summary}
+              </TableCaption>
+              <TableHeader>
+                <TableRow>
+                  <TableHead scope="col">{GRAIN_LABEL[grain]}</TableHead>
+                  <TableHead scope="col" className="text-right">
+                    {aggregateLabel(metric)}
+                  </TableHead>
+                  <TableHead scope="col" className="text-right">
+                    {metric.itemNoun}
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {points.map((p) => (
+                  <TableRow key={p.start.getTime()}>
+                    <TableHead scope="row" className="font-normal text-foreground">
+                      {bucketLabel(p.start, grain)}
+                    </TableHead>
+                    <TableCell className="text-right">{formatPoint(p, metric)}</TableCell>
+                    <TableCell className="text-right">{p.count.toLocaleString()}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </TabsContent>
+        </Tabs>
 
         {metric.breakdown && (
           <section
@@ -203,11 +221,15 @@ function useTabGeometry(
     const anchor = anchorId ? document.getElementById(anchorId) : null;
     if (!element || !anchor) return;
     const measure = () => {
-      const next = snapTab(
-        element.getBoundingClientRect(),
-        anchor.getBoundingClientRect(),
-        window.devicePixelRatio || 1,
-      );
+      const box = element.getBoundingClientRect();
+      const tile = anchor.getBoundingClientRect();
+      // Joined only when the panel opens right below its tile's row; below a headline tile that
+      // spans two rows (019) it opens further down, with its own border.
+      if (box.top - tile.bottom > MAX_TAB_GAP) {
+        setGeometry(null);
+        return;
+      }
+      const next = snapTab(box, tile, window.devicePixelRatio || 1);
       setGeometry((current) =>
         current && JSON.stringify(current) === JSON.stringify(next) ? current : next,
       );

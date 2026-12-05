@@ -64,4 +64,47 @@ describe('pageLayout', () => {
       { id: 'metrics', name: 'Metrics', metrics: ['x'] },
     ]);
   });
+
+  it('lays out headed groups: tiles of split definitions expanded, the headline as its tile', () => {
+    const layout = pageLayout(
+      {
+        dashboard: {
+          sections: [
+            {
+              name: 'Delivery',
+              groups: [
+                {
+                  name: 'Cycle time',
+                  metrics: ['cycle_time', 'coding_time'],
+                  headline: 'cycle_time',
+                },
+                { name: 'CI', description: 'Per pipeline.', metrics: ['pipeline_duration'] },
+              ],
+            },
+          ],
+        },
+      },
+      [],
+      new Map([
+        ['cycle_time', ['cycle_time']],
+        ['coding_time', ['coding_time']],
+        ['pipeline_duration', ['pipeline_duration__a', 'pipeline_duration__b']],
+      ]),
+    );
+    expect(layout.sections).toEqual([
+      {
+        id: 'delivery',
+        name: 'Delivery',
+        metrics: ['cycle_time', 'coding_time', 'pipeline_duration__a', 'pipeline_duration__b'],
+        groups: [
+          { name: 'Cycle time', metrics: ['cycle_time', 'coding_time'], headline: 'cycle_time' },
+          {
+            name: 'CI',
+            description: 'Per pipeline.',
+            metrics: ['pipeline_duration__a', 'pipeline_duration__b'],
+          },
+        ],
+      },
+    ]);
+  });
 });

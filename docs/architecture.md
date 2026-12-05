@@ -103,7 +103,10 @@ column, expanded by the pipeline into ordinary manifest metrics), `breakdown` (S
 parts of each item, e.g. a run's jobs, written to `facts/<id>.parts.json` and loaded when a history
 opens) and `group` (its dashboard section). Since 017 (ADR-0021) it can declare its own filter
 dimensions (`{ id: trigger, label: Trigger }`, read from a fact column into `attributes`), and a
-split tile can carry default filters.
+split tile can carry default filters. Since 019 (ADR-0024) it can name its `stages`: metrics that add
+up to it per item (cycle time = coding + pickup + review + deploy); the dashboard averages each
+stage's share per item. The installation can put a section's tiles in headed groups, each with a
+headline metric shown large.
 
 ### Metric fact (the pre-processing boundary)
 
@@ -194,7 +197,8 @@ the product (0012), deployments and failures from GitHub releases and reverts (0
 (0015), a weekly agent refresh of the user guide (0016), pluggable team sources with recorded
 membership history (0017), dashboard controls from shadcn/ui (0018), motion from transitions.dev (0019),
 one tile per value and timed parts in definitions (0020), filters declared by definitions (0021),
-global and section filters on a configured page layout (0022).
+global and section filters on a configured page layout (0022), a colour scheme the viewer picks
+(0023), headed groups with a headline tile and metric stages (0024).
 
 ## 8. Risks and open questions
 

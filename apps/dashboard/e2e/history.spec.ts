@@ -42,16 +42,17 @@ test('opens the history chart from a tile, switches grain and restores it from t
 
   await page.getByRole('button', { name: 'Show history' }).click();
   const panel = page.getByRole('region', { name: 'Pickup time history' });
-  await expect(panel.getByRole('img', { name: /Median per day · last 30 days/ })).toBeVisible();
+  // Six values on six of 30 days: mostly gaps by day, so the history opens by week (#28).
+  await expect(panel.getByRole('img', { name: /Median per week · last 30 days/ })).toBeVisible();
   await expect(panel.locator('svg path').first()).toBeAttached(); // ECharts drew the line
 
-  await panel.getByRole('radio', { name: 'Week' }).click();
-  await expect(page).toHaveURL(/metric=pickup_time&grain=week/);
+  await panel.getByRole('radio', { name: 'Day' }).click();
+  await expect(page).toHaveURL(/metric=pickup_time&grain=day/);
   await panel.getByText('Table').click();
-  await expect(panel.getByRole('columnheader', { name: 'Week' })).toBeVisible();
+  await expect(panel.getByRole('columnheader', { name: 'Day' })).toBeVisible();
 
   await page.reload();
-  await expect(page.getByRole('img', { name: /Median per week/ })).toBeVisible();
+  await expect(page.getByRole('img', { name: /Median per day/ })).toBeVisible();
 
   // The whole tile toggles the history: a click near its title closes it again.
   await page.getByRole('article', { name: 'Pickup time' }).click({ position: { x: 60, y: 20 } });

@@ -83,7 +83,7 @@ export function Segmented<T extends string>({
           key={option.value}
           value={option.value}
           aria-label={option.label}
-          className="t-tab h-6 rounded-md px-2.5 text-[12.5px] font-normal text-ink-2 hover:bg-transparent hover:text-foreground data-[state=on]:bg-transparent data-[state=on]:font-semibold data-[state=on]:text-foreground"
+          className="t-tab h-6 rounded-md px-2.5 text-xs font-normal text-ink-2 hover:bg-transparent hover:text-foreground data-[state=on]:bg-transparent data-[state=on]:font-semibold data-[state=on]:text-foreground"
         >
           {option.text}
         </ToggleGroupItem>

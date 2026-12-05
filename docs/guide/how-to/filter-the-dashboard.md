@@ -17,7 +17,8 @@ highlighted.
 ## Filter by repository
 
 1. Open **Repository: All**.
-2. Select one or more repositories. Type in the search field to find one in a long list.
+2. Select one or more repositories. Type in the search field to find one in a long list, or use
+   **↑** / **↓** and **Enter**. **Select all** picks every repository the search shows.
 3. Close the menu. Every tile counts only items from the selected repositories.
 
 ## Filter by PR label

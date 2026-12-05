@@ -232,6 +232,60 @@ dashboard:
     expect(String(both)).toMatch(/not both/);
   });
 
+  it('reads headed groups of a section and checks their headline', async () => {
+    const catalog = {
+      'a.yaml': definition('a'),
+      'b.yaml': definition('b'),
+      'c.yaml': definition('c'),
+      's.yaml': `${definition('s')}split: { by: name }\n`,
+    };
+    const grouped = (groups: string) =>
+      setup(
+        `${installation}dashboard:\n  sections:\n    - name: Delivery\n      groups:\n${groups}`,
+        catalog,
+      );
+    const config = await loadConfig(
+      await grouped(`        - { name: Cycle time, metrics: [b, a], headline: b }
+        - { name: DORA, description: Lead time is cycle time., metrics: [c] }
+`),
+    );
+    expect(config.metrics.map((m) => m.id)).toEqual(['b', 'a', 'c']);
+    expect(config.dashboard?.sections[0]?.groups?.map((g) => g.headline)).toEqual(['b', undefined]);
+
+    const outside = await errorOf(
+      await grouped('        - { name: G, metrics: [a], headline: b }\n'),
+    );
+    expect(String(outside)).toMatch(/groups\.0\.headline: "b" is not one of the group's metrics/);
+    const split = await errorOf(
+      await grouped('        - { name: G, metrics: [s], headline: s }\n'),
+    );
+    expect(String(split)).toMatch(/groups\.0\.headline: "s" has a tile per value/);
+    const twice = await errorOf(
+      await grouped('        - { name: G, metrics: [a] }\n        - { name: H, metrics: [a] }\n'),
+    );
+    expect(String(twice)).toMatch(/groups\.1\.metrics\.0: "a" is in two places/);
+    const neither = await errorOf(
+      await setup(`${installation}dashboard:\n  sections:\n    - { name: A }\n`, catalog),
+    );
+    expect(String(neither)).toMatch(/list either metrics or groups/);
+  });
+
+  it('requires the stages of a definition to be catalog metrics', async () => {
+    const stages = `${definition('total')}stages: [a, b]\n`;
+    const config = await loadConfig(
+      await setup(installation, {
+        'a.yaml': definition('a'),
+        'b.yaml': definition('b'),
+        'total.yaml': stages,
+      }),
+    );
+    expect(config.metrics.find((m) => m.id === 'total')?.stages).toEqual(['a', 'b']);
+    const unknown = await errorOf(
+      await setup(installation, { 'a.yaml': definition('a'), 'total.yaml': stages }),
+    );
+    expect(String(unknown)).toMatch(/total\.yaml: stages\.1: unknown metric "b"/);
+  });
+
   it('rejects an unknown team source', async () => {
     const error = await errorOf(
       await setup(

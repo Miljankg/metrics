@@ -77,18 +77,15 @@ test('filters tiles by repository and PR label, persists them in the URL and cle
   await repoTrigger.click();
   await page
     .getByRole('dialog', { name: 'Repository' })
-    .getByRole('checkbox', { name: 'acme/api' })
-    .check();
+    .getByRole('option', { name: 'acme/api' })
+    .click();
   await page.keyboard.press('Escape');
   await expect(pickup).toContainText('2 PRs');
   await expect(page).toHaveURL(/repo=acme%2Fapi/);
   await expect(repoTrigger).toHaveText('Repository: acme/api');
 
   await labelTrigger.click();
-  await page
-    .getByRole('dialog', { name: 'PR label' })
-    .getByRole('checkbox', { name: 'bug' })
-    .check();
+  await page.getByRole('dialog', { name: 'PR label' }).getByRole('option', { name: 'bug' }).click();
   await page.keyboard.press('Escape');
   await expect(pickup).toContainText('1 PRs');
   await expect(page).toHaveURL(/pr_label=bug/);
@@ -124,8 +121,8 @@ test('"No label" matches only pull requests without labels', async ({ page }) =>
   await page.getByRole('button', { name: /^PR label:/ }).click();
   await page
     .getByRole('dialog', { name: 'PR label' })
-    .getByRole('checkbox', { name: 'No label' })
-    .check();
+    .getByRole('option', { name: 'No label' })
+    .click();
   await expect(page.getByRole('article', { name: 'Pickup time' })).toContainText('1 PRs');
   await expect(page.getByRole('button', { name: /^PR label:/ })).toHaveText('PR label: No label');
 });
@@ -159,8 +156,8 @@ test('filters tiles by team and keeps the team in the URL', async ({ page }) => 
   await page.getByRole('button', { name: 'Team: All' }).click();
   await page
     .getByRole('dialog', { name: 'Team' })
-    .getByRole('checkbox', { name: 'Platform' })
-    .check();
+    .getByRole('option', { name: 'Platform' })
+    .click();
   await page.keyboard.press('Escape');
   await expect(pickup).toContainText('2 PRs');
   await expect(merged).toContainText('Not filtered by team');

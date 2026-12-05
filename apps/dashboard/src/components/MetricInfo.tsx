@@ -25,7 +25,7 @@ export function MetricInfo({ metric }: { metric: ManifestMetric }) {
       <PopoverContent
         align="end"
         aria-label={`About ${metric.name}`}
-        className="w-80 gap-2 p-3 text-[12.5px] text-ink-2"
+        className="w-80 gap-2 p-3 text-xs text-ink-2"
       >
         <p className="m-0 text-foreground">{metric.description}</p>
         {scale && metric.tiers && (
@@ -37,7 +37,7 @@ export function MetricInfo({ metric }: { metric: ManifestMetric }) {
           </p>
         )}
         {metric.references && (
-          <p className="m-0 flex flex-wrap gap-x-2 text-[12px]">
+          <p className="m-0 flex flex-wrap gap-x-2 text-xs">
             {metric.references.map((ref) => (
               <a
                 key={ref.url + ref.name}

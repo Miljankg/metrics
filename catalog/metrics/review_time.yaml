@@ -6,11 +6,14 @@ description: >-
   separate metric. Bot-authored PRs are left out.
 itemNoun: PRs
 inputs: [pull_request, review, pr_comment]
-# One row per merged, reviewed PR; ts = merge time.
+# One row per merged, reviewed PR; ts = merge time. Boundaries as in coding_time (#27): from the
+# first review (never before the first commit) to the merge.
 fact: |
   select key as item_key,
          merged_at as ts,
-         greatest(0, epoch(merged_at - first_review_activity_at) / 3600.0) as value,
+         greatest(0, epoch(merged_at
+                           - greatest(first_commit_at, least(first_review_activity_at, merged_at)))
+                     / 3600.0) as value,
          repo, labels, author_id as actor_id
   from pull_request
   where not author_is_bot and merged_at is not null and first_review_activity_at is not null

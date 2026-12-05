@@ -31,28 +31,27 @@ pipelines:
 # The dashboard page: filters for every section (default [repo]; the period always applies), then
 # sections of tiles by metric id from catalog/metrics/, in order. Each section gets its own filters for
 # what its metrics can be split by beyond the global ones (PR label, team, trigger, branch).
+# A section lists `metrics`, or `groups` of them under a heading; a group's `headline` metric is shown
+# large, first. See docs/guide/reference/installation-config.md
 dashboard:
   filters: [repo]
   sections:
     - name: Delivery
       description: How changes move from first commit to production, with LinearB's cycle time and pull request health and DORA's delivery performance.
-      metrics:
-        # LinearB cycle time and its phases (cycle time is DORA's change lead time)
-        - cycle_time
-        - coding_time
-        - pickup_time
-        - review_time
-        - deploy_time
-        # LinearB pull request health
-        - pr_size
-        - merge_frequency
-        - review_depth
-        - prs_merged_without_review
-        # DORA software delivery performance
-        - deployment_frequency
-        - change_fail_rate
-        - failed_deployment_recovery_time
-        - deployment_rework_rate
+      groups:
+        - name: Cycle time
+          description: From first commit to production, and the four stages it splits into.
+          headline: cycle_time
+          metrics: [cycle_time, coding_time, pickup_time, review_time, deploy_time]
+        - name: DORA delivery performance
+          description: Change lead time is cycle time, above.
+          metrics:
+            - deployment_frequency
+            - change_fail_rate
+            - failed_deployment_recovery_time
+            - deployment_rework_rate
+        - name: Pull request health
+          metrics: [pr_size, merge_frequency, review_depth, prs_merged_without_review]
     - name: CI pipelines
       description: How long CI takes, per pipeline, and which jobs hold it up.
       metrics:

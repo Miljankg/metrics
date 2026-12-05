@@ -3,16 +3,20 @@ name: Pickup time
 description: >-
   LinearB pickup time: how long a pull request waits for review, from opened (or marked ready for
   review) to the first review or comment by someone other than the author. Only PRs that got
-  reviewed; PRs merged without review are a separate metric. Bot authors and bot reviewers are
-  left out.
+  reviewed; PRs merged without review are a separate metric. Review that starts before the PR is
+  marked ready, or after the merge, counts no pickup time, so the cycle-time stages never overlap.
+  Bot authors and bot reviewers are left out.
 itemNoun: PRs
 inputs: [pull_request, review, pr_comment]
-# One row per PR whose review started; ts = when pickup ended.
+# One row per PR whose review started; ts = when pickup ended. Boundaries as in coding_time (#27):
+# from the end of coding to the first review, capped at the merge.
 fact: |
   select key as item_key,
          first_review_activity_at as ts,
-         greatest(0, epoch(first_review_activity_at
-                           - coalesce(ready_for_review_at, created_at)) / 3600.0) as value,
+         greatest(0, epoch(least(first_review_activity_at, merged_at)
+                           - greatest(first_commit_at,
+                                      least(coalesce(ready_for_review_at, created_at),
+                                            first_review_activity_at, merged_at))) / 3600.0) as value,
          repo, labels, author_id as actor_id
   from pull_request
   where not author_is_bot and not is_draft and first_review_activity_at is not null

@@ -74,7 +74,7 @@ test('shows a tile per pipeline and the typical run’s jobs in its history', as
   const tile = group.getByRole('article', { name: 'Web CI · Pipeline duration' });
   await expect(tile).toContainText('5.5min');
   await expect(group.getByRole('article', { name: 'Docs CI · Pipeline duration' })).toContainText(
-    'No runs in period',
+    'No runs in this period',
   );
 
   await tile.getByRole('button', { name: 'Show history' }).click();
@@ -121,8 +121,8 @@ test('filters a pipeline by trigger, then by branch, starting from its default t
   await page.getByRole('button', { name: /^Trigger:/ }).click();
   await page
     .getByRole('dialog', { name: 'Trigger' })
-    .getByRole('checkbox', { name: 'Pull request' })
-    .check();
+    .getByRole('option', { name: 'Pull request' })
+    .click();
   await page.keyboard.press('Escape');
   await expect(tile).toContainText('4 runs');
   await expect(tile).toContainText('2min');
@@ -132,8 +132,8 @@ test('filters a pipeline by trigger, then by branch, starting from its default t
   // The Branch menu lists the branches of the picked trigger: pull requests target main and next.
   await page.getByRole('button', { name: /^Branch:/ }).click();
   const branches = page.getByRole('dialog', { name: 'Branch' });
-  await expect(branches.getByRole('checkbox')).toHaveCount(2); // main, next (no run lacks a branch: no "No branch")
-  await branches.getByRole('checkbox', { name: 'next' }).check();
+  await expect(branches.getByRole('option')).toHaveCount(2); // main, next (no run lacks a branch: no "No branch")
+  await branches.getByRole('option', { name: 'next' }).click();
   await page.keyboard.press('Escape');
   await expect(tile).toContainText('1 runs');
   await expect(tile).toContainText('3min');

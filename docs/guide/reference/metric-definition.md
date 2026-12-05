@@ -6,24 +6,25 @@ dashboard can show it. This page lists every field and the tables a fact query c
 
 ## Fields
 
-| Field         | Type                                                    | Required | Meaning                                                                                                        |
-| ------------- | ------------------------------------------------------- | -------- | -------------------------------------------------------------------------------------------------------------- |
-| `id`          | `snake_case` string                                     | yes      | Stable ID, used in URLs and config; must equal the file name                                                   |
-| `name`        | string                                                  | yes      | Name on the tile                                                                                               |
-| `description` | string                                                  | yes      | Exact definition, shown behind the tile's **ⓘ**                                                                |
-| `itemNoun`    | string                                                  | yes      | Plural noun for the items: "42 **PRs**"                                                                        |
-| `inputs`      | list of entity types                                    | yes      | Generic-model tables the query reads (see below)                                                               |
-| `fact`        | SQL (DuckDB)                                            | yes      | Query returning one row per item (see [Fact query](#fact-query))                                               |
-| `aggregate`   | `count`, `median`, `mean`, `p75`, `per_day`, `per_week` | yes      | How the items of a period become the headline                                                                  |
-| `unit`        | `hours`, `lines`, `count`, `ratio`                      | yes      | How values are stored and shown                                                                                |
-| `direction`   | `lower_is_better`, `higher_is_better`, `neutral`        | yes      | Colors the comparison; neutral metrics are never green or red and have no tiers                                |
-| `grains`      | list of `day`, `week`, `item`                           | yes      | History chart options (`item` is reserved for a per-item view)                                                 |
-| `dimensions`  | list of `repo`, `pr_label`, `team` or `{ id, label }`   | yes      | Filters that apply; others are ignored with a note on the tile (see [Dimensions](#dimensions))                 |
-| `references`  | list of `{ framework, name, url }`                      | no       | Frameworks that define the metric; the first one picks the tile's group                                        |
-| `group`       | string                                                  | no       | The tile's group when the installation has no `dashboard.sections`, instead of the first reference's framework |
-| `tiers`       | object                                                  | no       | Benchmark scale (see [Tiers](#tiers))                                                                          |
-| `split`       | object                                                  | no       | One tile per value of a fact column (see [Split](#split))                                                      |
-| `breakdown`   | object                                                  | no       | Timed parts of each item, shown in the history (see [Breakdown](#breakdown))                                   |
+| Field         | Type                                                    | Required | Meaning                                                                                                                                                      |
+| ------------- | ------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `id`          | `snake_case` string                                     | yes      | Stable ID, used in URLs and config; must equal the file name                                                                                                 |
+| `name`        | string                                                  | yes      | Name on the tile                                                                                                                                             |
+| `description` | string                                                  | yes      | Exact definition, shown behind the tile's **ⓘ**                                                                                                              |
+| `itemNoun`    | string                                                  | yes      | Plural noun for the items: "42 **PRs**"                                                                                                                      |
+| `inputs`      | list of entity types                                    | yes      | Generic-model tables the query reads (see below)                                                                                                             |
+| `fact`        | SQL (DuckDB)                                            | yes      | Query returning one row per item (see [Fact query](#fact-query))                                                                                             |
+| `aggregate`   | `count`, `median`, `mean`, `p75`, `per_day`, `per_week` | yes      | How the items of a period become the headline                                                                                                                |
+| `unit`        | `hours`, `lines`, `count`, `ratio`                      | yes      | How values are stored and shown                                                                                                                              |
+| `direction`   | `lower_is_better`, `higher_is_better`, `neutral`        | yes      | Colors the comparison; neutral metrics are never green or red and have no tiers                                                                              |
+| `grains`      | list of `day`, `week`, `item`                           | yes      | History chart options (`item` is reserved for a per-item view)                                                                                               |
+| `dimensions`  | list of `repo`, `pr_label`, `team` or `{ id, label }`   | yes      | Filters that apply; others are ignored with a note on the tile (see [Dimensions](#dimensions))                                                               |
+| `references`  | list of `{ framework, name, url }`                      | no       | Frameworks that define the metric; the first one picks the tile's group                                                                                      |
+| `group`       | string                                                  | no       | The tile's group when the installation has no `dashboard.sections`, instead of the first reference's framework                                               |
+| `tiers`       | object                                                  | no       | Benchmark scale (see [Tiers](#tiers))                                                                                                                        |
+| `split`       | object                                                  | no       | One tile per value of a fact column (see [Split](#split))                                                                                                    |
+| `breakdown`   | object                                                  | no       | Timed parts of each item, shown in the history (see [Breakdown](#breakdown))                                                                                 |
+| `stages`      | list of metric IDs                                      | no       | Metrics that add up to this one per item, in order, e.g. cycle time's coding, pickup, review and deploy time. A headline tile shows each one's average share |
 
 `framework` is `LinearB`, `DORA` or `CircleCI`.
 

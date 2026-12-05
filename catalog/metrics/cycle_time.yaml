@@ -26,6 +26,8 @@ references:
   - framework: DORA
     name: Change lead time
     url: https://dora.dev/guides/dora-metrics/
+# The four LinearB stages add up to a PR's cycle time; the dashboard shows each one's share.
+stages: [coding_time, pickup_time, review_time, deploy_time]
 # LinearB 2026 bands at P75: < 25 h, 25-72 h, 73-161 h, > 161 h.
 tiers:
   aggregate: p75

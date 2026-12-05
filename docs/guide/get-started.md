@@ -12,35 +12,40 @@ At the top you see which repositories are tracked (here `vitejs/vite` and `witha
 on the right, **Data as of** with the time of the last collection in your time zone. Data is
 collected twice a day, so it is at most about 12 hours old.
 
-Below are two groups of tiles: **LinearB** (pull requests and cycle time) and **DORA** (software
-delivery).
+Below are two sections: **Delivery** (cycle time, DORA delivery performance and pull request
+health, each under its own heading) and **CI pipelines**. The header says which period the tiles show
+and what they are compared with, for example "Last 30 days, compared with the previous 30". Under
+each section's title, a line says how many tiles got worse or better and how many are in the lowest
+benchmark level.
 
 ## 2. Read one tile
 
 Find the **Pickup time** tile. It answers "how long does a pull request wait for its first review?"
 The numbers below are an example; yours will differ, since data refreshes twice a day.
 
-![The Pickup time tile: 33 h with a red "↑ 62%" badge and "vs previous 30 days"; a weekly trend line, grey for earlier weeks and blue for the last 30 days; a four-band tier track with the last band red and a marker near its end; "Needs improvement · LinearB · P75 10.2 d"; and at the bottom "Median · last 30 days · 226 PRs" and "History".](img/tile-pickup-time.png)
+![The Pickup time tile: a blue square before the name, 29 h with a red "↑ 72%" badge; a weekly trend line, grey for earlier weeks and blue for the last 30 days; a four-band tier track with the last band red and a marker near its end; "Needs improvement · LinearB · P75 7.6 d"; and at the bottom "Median · 236 PRs" and "History".](img/tile-pickup-time.png)
 
 Read it from top to bottom:
 
-1. **33 h** is the headline: the median pickup time of the last 30 days.
-2. **↑ 62% vs previous 30 days** compares with the 30 days before. Red means worse, green better.
+1. **29 h** is the headline: the median pickup time of the last 30 days.
+2. **↑ 72%** compares with the 30 days before. Red means worse, green better. Point at the badge for
+   the full sentence.
 3. The **trend line** shows the median per week. The blue part is the period you chose, the grey
    part the weeks before it. Point at a week to see its value and how many pull requests it has.
-4. The **tier track** and **Needs improvement · LinearB · P75 10.2 d** rate the number. LinearB
-   rates the 75th percentile of pickup time, here 10.2 days, against its benchmark scale. The
+4. The **tier track** and **Needs improvement · LinearB · P75 7.6 d** rate the number. LinearB
+   rates the 75th percentile of pickup time, here 7.6 days, against its benchmark scale. The
    coloured band is the level, best on the left, and the marker shows how deep into it the value
    is; see [Benchmark tiers](concepts/tiers.md).
-5. **Median · last 30 days · 226 PRs** says how the number is computed and from how many pull
-   requests.
-6. The **ⓘ** button opens the exact definition, the whole tier scale and LinearB's own definition.
+5. **Median · 236 PRs** says how the number is computed and from how many pull requests.
+6. The **blue square** before the name is pickup time's colour in the **Cycle time** headline tile,
+   whose **Where the time goes** bar shows how much of a pull request's cycle time each phase takes.
+7. The **ⓘ** button opens the exact definition, the whole tier scale and LinearB's own definition.
 
 ## 3. Change the period
 
 Above the tiles, choose **90 d**. Every tile now covers the last 90 days and compares with the 90
-days before. Then choose **Custom** and pick, for example, the first and last day of last month: the
-tiles follow the range. Choose **30 d** to go back.
+days before. Then choose **Custom**: a calendar opens. Pick, for example, the first and the last day of last
+month and choose **Apply**: the tiles follow the range. Choose **30 d** to go back.
 
 ## 4. Open a history chart
 

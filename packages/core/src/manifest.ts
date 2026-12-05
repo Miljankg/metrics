@@ -56,14 +56,28 @@ export const layoutSchema = z.strictObject({
       id: z.string().regex(/^[a-z][a-z0-9_]*$/),
       name: z.string().min(1),
       description: z.string().min(1).optional(),
-      /** Manifest metric ids, in tile order. */
+      /** Manifest metric ids, in tile order (every group's, when there are groups). */
       metrics: z.array(z.string().min(1)),
+      /** Headed groups of the section's tiles (019); absent = one group without a heading. */
+      groups: z
+        .array(
+          z.strictObject({
+            name: z.string().min(1),
+            description: z.string().min(1).optional(),
+            /** Manifest metric ids, in tile order. */
+            metrics: z.array(z.string().min(1)),
+            /** One of the group's metrics, shown as a large tile at the group's start. */
+            headline: z.string().min(1).optional(),
+          }),
+        )
+        .optional(),
     }),
   ),
 });
 
 export type Layout = z.infer<typeof layoutSchema>;
 export type LayoutSection = Layout['sections'][number];
+export type LayoutGroup = NonNullable<LayoutSection['groups']>[number];
 
 export const manifestSchema = z.strictObject({
   schemaVersion: z.literal(1),
