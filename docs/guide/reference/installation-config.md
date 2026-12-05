@@ -26,7 +26,13 @@ dashboard:
   sections:
     - name: Delivery
       description: How changes move from first commit to production.
-      metrics: [cycle_time, pickup_time, deployment_frequency]
+      groups:
+        - name: Cycle time
+          headline: cycle_time
+          metrics: [cycle_time, coding_time, pickup_time, review_time, deploy_time]
+        - name: DORA delivery performance
+          description: Change lead time is cycle time, above.
+          metrics: [deployment_frequency, change_fail_rate]
     - name: CI pipelines
       metrics: [pipeline_duration]
 teams:
@@ -52,7 +58,12 @@ teams:
 | `dashboard.sections`                 | list                    | no       | The page's sections, in order; names must be unique                                                                                                                                         |
 | `dashboard.sections[].name`          | string                  | yes      | Section title                                                                                                                                                                               |
 | `dashboard.sections[].description`   | string                  | no       | A line under the title                                                                                                                                                                      |
-| `dashboard.sections[].metrics`       | list of metric IDs      | yes      | Which [metrics](metrics.md) the section shows, in order; a metric in one section only. A split metric shows one tile per value                                                              |
+| `dashboard.sections[].metrics`       | list of metric IDs      | one of   | Which [metrics](metrics.md) the section shows, in order; a metric in one place only. A split metric shows one tile per value. Use `metrics` or `groups`, not both                           |
+| `dashboard.sections[].groups`        | list                    | one of   | The section's tiles under headings, in order; group names unique within the section                                                                                                         |
+| `…groups[].name`                     | string                  | yes      | Group heading, e.g. `Cycle time`                                                                                                                                                            |
+| `…groups[].description`              | string                  | no       | A line under the heading                                                                                                                                                                    |
+| `…groups[].metrics`                  | list of metric IDs      | yes      | The group's metrics, in order (same rules as a section's `metrics`)                                                                                                                         |
+| `…groups[].headline`                 | metric ID               | no       | One of the group's metrics, shown as a large tile first; with [stages](metric-definition.md#fields), it shows where the time goes. Not a split metric                                       |
 | `metrics`                            | list of metric IDs      | no       | Without `dashboard`: which metrics to show, grouped by framework; no duplicates. Omit both to show all. Not together with `dashboard`                                                       |
 | `teams.from`                         | `github` or `file`      | no       | Where team membership comes from; omit for no **Team** filter                                                                                                                               |
 | `teams.org`                          | organization login      | `github` | The organization whose teams to read                                                                                                                                                        |

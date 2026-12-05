@@ -6,32 +6,39 @@ guided first look, see [Get started](../get-started.md).
 ## Page layout
 
 The page has a header with the filters for every section, then one section per group of metrics,
-each with its own filters. Sections and their metrics come from `dashboard.sections` in the
+each with its own filters. Inside a section, tiles can sit in headed groups, each starting with a
+large headline tile. Sections, groups and their metrics come from `dashboard.sections` in the
 installation config ([Choose metrics](../how-to/choose-metrics.md)).
 
-| Part             | What it holds                                                                                                                                        |
-| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Header           | Title, tracked repositories, **Data as of**, the filters for **All sections**, links to the sections. Stays in view while you scroll (wider screens) |
-| Section title    | Name and a line about the section                                                                                                                    |
-| **This section** | The section's own filters, for what its metrics can be split by beyond the header's                                                                  |
-| Tiles            | The section's metrics; a tile opens its history below its row                                                                                        |
+| Part             | What it holds                                                                                                                                                                                |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Header           | Title, tracked repositories, **Data as of**, the colour scheme, the filters for **All sections**, the period in words, links to the sections. Stays in view while you scroll (wider screens) |
+| Section title    | Name, a line about the section, and what needs attention                                                                                                                                     |
+| **This section** | The section's own filters, for what its metrics can be split by beyond the header's                                                                                                          |
+| Group heading    | Name and a line about a group of tiles, e.g. **Cycle time**                                                                                                                                  |
+| Headline tile    | A group's main metric: two columns wide, with a larger trend and **Where the time goes**                                                                                                     |
+| Tiles            | The section's metrics; a tile opens its history below its row                                                                                                                                |
 
-| Element               | Meaning                                                                                |
-| --------------------- | -------------------------------------------------------------------------------------- |
-| Repository list       | The repositories this installation tracks (`config/installation.yaml`)                 |
-| **Data as of** _time_ | The oldest last completed collection among the tracked repositories, in your time zone |
-| Section links         | Jump to a section; the section you are reading is highlighted                          |
+| Element               | Meaning                                                                                                                                      |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Repository list       | The repositories this installation tracks (`config/installation.yaml`)                                                                       |
+| **Data as of** _time_ | The oldest last completed collection among the tracked repositories, in your time zone, and how long ago that was                            |
+| ⚠ in red before it    | The data is more than 36 hours old: scheduled collection (twice a day) has missed runs                                                       |
+| Period in words       | e.g. "Last 30 days, compared with the previous 30": the period every tile shows and what its change badge compares with                      |
+| Section links         | Jump to a section; the section you are reading is highlighted                                                                                |
+| Attention line        | Under a section's title: how many tiles got **worse** or **better** than the previous period, and how many are in the lowest benchmark level |
+| Colour scheme         | ☀ **Light**, ☾ **Dark** or 🖥 **System** (follows your operating system, the default). Kept in this browser                                   |
 
 ## Controls
 
 Header (**All sections**):
 
-| Control             | Options                                          | Effect                                                           |
-| ------------------- | ------------------------------------------------ | ---------------------------------------------------------------- |
-| Period              | **7 d**, **30 d** (default), **90 d**, **180 d** | The last N days up to now, starting at local midnight N days ago |
-| **Custom**          | **From** and **To** dates                        | Whole local days, both included; replaces the preset             |
-| **Repository: All** | Any tracked repositories; search; **Clear**      | Only items from the selected repositories, in every section      |
-| **Clear**           | —                                                | Resets the repository filter                                     |
+| Control             | Options                                                     | Effect                                                                                               |
+| ------------------- | ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| Period              | **7 d**, **30 d** (default), **90 d**, **180 d**            | The last N days up to now, starting at local midnight N days ago                                     |
+| **Custom**          | A calendar: pick the first and the last day, then **Apply** | Whole local days, both included; replaces the preset. The button with the dates reopens the calendar |
+| **Repository: All** | Any tracked repositories; search; **Select all**; **Clear** | Only items from the selected repositories, in every section                                          |
+| **Clear**           | —                                                           | Resets the repository filter                                                                         |
 
 Section headers (**This section**), in this installation:
 
@@ -54,36 +61,51 @@ nothing moves: values change at once.
 
 ### Keyboard
 
-| Control                                   | Keys                                                                                           |
-| ----------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| Period, and **Day** / **Week**            | **Tab** to the group, arrow keys to move, **Space** or **Enter** to choose                     |
-| **Repository**, **PR label**, **Team**, … | **Enter** opens the menu; **Tab** through the options, **Space** to tick; **Escape** closes it |
+| Control                                   | Keys                                                                                                                            |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| Period, and **Day** / **Week**            | **Tab** to the group, arrow keys to move, **Space** or **Enter** to choose                                                      |
+| **Repository**, **PR label**, **Team**, … | **Enter** opens the menu; type to search; **↑** / **↓** to move, **Enter** to tick or untick; **Escape** closes it              |
+| Calendar                                  | Arrow keys move by day and week, **Page Up** / **Page Down** by month, **Enter** picks a day; **Escape** closes without changes |
+| Colour scheme                             | **Tab** to the group, arrow keys to move, **Space** or **Enter** to choose                                                      |
 
 ## Tile
 
 Click anywhere on a tile to open or close its history chart.
 
-| Element                        | Example                                  | Meaning                                                                                                                       |
-| ------------------------------ | ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| Name                           | Pickup time                              | The metric. A tile per pipeline shows the pipeline and the metric: "Vite CI · Pipeline duration"                              |
-| Info button (ⓘ)                | —                                        | Opens the definition, the full tier scale with a **Source** link, and the framework's own definition of the metric            |
-| Headline                       | 38 h                                     | The metric's aggregate over the period. Durations show as s, min, h or d (one decimal under 10 min); shares as %              |
-| Change badge                   | ↑ 87% vs previous 30 days                | Change against the same number of days right before; green better, red worse. From 1000% up, the absolute change (e.g. +16 h) |
-| Trend line                     | —                                        | The aggregate per week: at least the last 12 weeks, the weeks of the period in blue. Hover a week for its value and items     |
-| Tier track                     | ▬▬▬▮▬                                    | One band per benchmark level, best on the left; the coloured band is the level, the marker where the value sits inside it     |
-| Tier                           | Needs improvement · LinearB · P75 10.7 d | Level on the benchmark scale, the scale's source and, if different from the headline, the rated statistic                     |
-| Basis                          | Median · last 30 days · 238 PRs          | Aggregate, period and number of items                                                                                         |
-| **History** / **Hide history** | —                                        | Opens or closes the history chart, like a click on the tile                                                                   |
+| Element                        | Example                                  | Meaning                                                                                                                                                                                            |
+| ------------------------------ | ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Name                           | Pickup time                              | The metric. A tile per pipeline shows the pipeline and the metric: "Vite CI · Pipeline duration". A square before the name is the metric's colour in its group's **Where the time goes** bar       |
+| Info button (ⓘ)                | —                                        | Opens the definition, the full tier scale with a **Source** link, and the framework's own definition of the metric                                                                                 |
+| Headline                       | 38 h                                     | The metric's aggregate over the period. Durations show as s, min, h or d (one decimal under 10 min); shares as %                                                                                   |
+| Change badge                   | ↑ 87%                                    | Change against the same number of days right before (see the period in words in the header); green better, red worse. From 1000% up, the absolute change (e.g. +16 h). Hover for the full sentence |
+| Trend line                     | —                                        | The aggregate per week: at least the last 12 weeks, the weeks of the period in blue. Hover a week for its value and items                                                                          |
+| Tier track                     | ▬▬▬▮▬                                    | One band per benchmark level, best on the left; the coloured band is the level, the marker where the value sits inside it                                                                          |
+| Tier                           | Needs improvement · LinearB · P75 10.7 d | Level on the benchmark scale, the scale's source and, if different from the headline, the rated statistic                                                                                          |
+| Basis                          | Median · 238 PRs                         | Aggregate and number of items in the period                                                                                                                                                        |
+| **History** / **Hide history** | —                                        | Opens or closes the history chart, like a click on the tile                                                                                                                                        |
 
 The trend line starts at the first full week of collected data, so a partly collected week doesn't
-look like a dip.
+look like a dip. Tiles in a row line up: values, trend lines and tier tracks sit at the same height.
+
+### Headline tile
+
+The first tile of a group can be its headline: the group's main metric, two columns wide, with the
+elements of a tile plus **Where the time goes** when the metric splits into stages (cycle time:
+coding, pickup, review, deploy).
+
+| Element             | Example                            | Meaning                                                                                                    |
+| ------------------- | ---------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Bar                 | ▬▬▬▬▬▬▬▬                           | One segment per stage, in order, light to dark; its length is the stage's share                            |
+| Legend              | Coding time 6% · Pickup time 31% … | Each stage's average share of an item's total: each PR's stages as shares of its cycle time, then averaged |
+| Average share basis | Average share per item · 166 PRs   | The items of the period that have every stage                                                              |
+
+Shares are averaged per item, not taken from the stage medians: medians don't add up.
 
 ### Tile messages
 
 | Message                                      | Cause                                                                                           |
 | -------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| **—** as headline                            | No items in the period                                                                          |
-| No _items_ in period                         | Same, in the basis line                                                                         |
+| No _items_ in this period                    | Nothing to show for the period (instead of a value)                                             |
 | → No change                                  | The change is under 0.5%                                                                        |
 | No comparison: data starts _date_            | The previous period starts before the collected history                                         |
 | No _items_ in the previous _N_ days          | Nothing to compare with                                                                         |
@@ -95,13 +117,13 @@ look like a dip.
 
 Opens right below its tile, joined to it by the outline.
 
-| Element            | Meaning                                                                                                                        |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
-| Title and summary  | e.g. "Pickup time history · Median per day · last 30 days"                                                                     |
-| **Day** / **Week** | Bucket size. Default: daily up to 31 days, weekly beyond. Weeks start on Monday, in your time zone                             |
-| Chart              | One point per bucket; hover a point for its value and item count. Rates are per day of the bucket that falls inside the period |
-| **Table**          | The same values as a table                                                                                                     |
-| **Close**          | Closes the chart                                                                                                               |
+| Element            | Meaning                                                                                                                                                                               |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Title and summary  | e.g. "Pickup time history · Median per day · last 30 days"                                                                                                                            |
+| **Day** / **Week** | Bucket size. Default: daily up to 31 days, weekly beyond, and weekly when fewer than half the days have a value (PRs that ship in releases). Weeks start on Monday, in your time zone |
+| **Chart**          | One point per bucket; hover a point for its value and item count. Rates are per day of the bucket that falls inside the period                                                        |
+| **Table**          | The same values as a table                                                                                                                                                            |
+| **Close**          | Closes the chart                                                                                                                                                                      |
 
 ### Breakdown
 
@@ -111,7 +133,7 @@ chart, for the period and filters you chose.
 | Element        | Meaning                                                                                                                                                                                                |
 | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Typical run    | The run with the median duration in the period (the lower middle one for an even count), with its duration and end time. **Open on GitHub** opens it                                                   |
-| Waterfall      | One row per job, on the run's own timeline from 0. Hatched: waiting for a runner. Grey: running. Blue: the critical path. Hover a row for its wait, running time and end                               |
+| Waterfall      | One row per job, on the run's own timeline from 0. Hatched: waiting for a runner. Grey: running. Blue: the critical path. Hover a row's bar for its wait, running time and end                         |
 | Critical path  | The jobs the run waited for: from the job that ended last, back through the job that ended as each one was queued. Inferred from times, because GitHub doesn't return job dependencies                 |
 | Lanes          | For a pipeline of several workflows, the jobs are grouped under their workflow                                                                                                                         |
 | All jobs table | Every job of the period's runs, slowest first: median and slowest-10% running time, median wait, how often it was on the critical path, the change of its median against the previous period, and runs |
@@ -131,7 +153,7 @@ The view is kept in the address, so a link reproduces it.
 | `trigger`, `branch`, … | A dimension a metric declares; `(none)` for no value; repeat | `trigger=Pull+request`              | the tile's default, else all |
 | `metric`               | Metric ID whose history is open                              | `metric=pickup_time`                | none                         |
 |                        | A pipeline tile: `<id>__<pipeline>`                          | `metric=pipeline_duration__vite_ci` |                              |
-| `grain`                | `day` or `week`                                              | `grain=week`                        | by period length             |
+| `grain`                | `day` or `week`                                              | `grain=week`                        | by period length and data    |
 
 `from` and `to` replace `period` when both are valid dates. Invalid values are ignored.
 

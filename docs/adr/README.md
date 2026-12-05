@@ -27,3 +27,5 @@ a changed decision gets a new ADR that supersedes the old one. Template: [`templ
 | [0020](0020-split-and-breakdown-in-definitions.md)        | One tile per value and timed parts as definition fields                     | Accepted                                   |
 | [0021](0021-dimensions-declared-by-definitions.md)        | Filters declared by definitions, with per-tile defaults                     | Accepted                                   |
 | [0022](0022-global-and-section-filters.md)                | Global filters in the header, section filters in each section               | Accepted                                   |
+| [0023](0023-colour-scheme-switch.md)                      | Let the viewer pick light, dark or the system colour scheme                 | Accepted (amends 0018)                     |
+| [0024](0024-groups-headlines-and-stages.md)               | Headed groups with a headline tile; stages in definitions                   | Accepted                                   |

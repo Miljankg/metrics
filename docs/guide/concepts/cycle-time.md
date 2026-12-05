@@ -18,11 +18,27 @@ down so you can see where time goes.
 
 Pull requests by bots are left out of every phase.
 
+For one pull request the four phases add up to its cycle time. When events come in an unusual order,
+each boundary is kept between its neighbours so no time is counted twice:
+
+| Unusual order                                                  | How it counts                                                      |
+| -------------------------------------------------------------- | ------------------------------------------------------------------ |
+| Reviewed while still a draft, then marked ready for review     | Coding ends at the first review; pickup is 0; review runs to merge |
+| First review comes after the merge                             | Pickup ends at the merge; review is 0                              |
+| First commit dated after the PR was opened (rewritten history) | No phase counts time before the first commit                       |
+
+## Where the time goes
+
+The cycle time headline tile shows each phase's share of a pull request's cycle time, averaged over
+the pull requests of the period that have all four phases. It answers "what do our PRs wait for?"
+better than comparing the phase medians: for vite and astro in November 2026, pickup and deploy were
+about three quarters of the time.
+
 ## Things that surprise people
 
 - **The phases' medians don't add up to the cycle-time median.** Each phase counts a different set of
   pull requests (an unreviewed PR has no pickup or review time) and a median of parts is not the
-  median of the whole.
+  median of the whole. That is why **Where the time goes** uses each PR's shares, not the medians.
 - **Unreviewed pull requests are separate.** They have no pickup or review time; their share is
   [PRs merged without review](../reference/metrics.md#prs-merged-without-review). Mixing them in would
   pull the timings down, because they are mostly quick self-merges.

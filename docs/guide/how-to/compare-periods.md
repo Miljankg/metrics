@@ -10,17 +10,19 @@ Use this guide to look at a different stretch of time and read how it compares w
 
 ## Pick a date range
 
-1. Choose **Custom**. Two date fields, **From** and **To**, open on the period you were looking at.
-2. Set both dates. Both days are included; a range that reaches today ends now.
-3. To return to a preset, choose it again.
+1. Choose **Custom**. A calendar opens on the period you were looking at.
+2. Pick the first day, then the last day, and choose **Apply**. Both days are included; a range that
+   reaches today ends now.
+3. To change the range, choose the button with its dates. To return to a preset, choose it again.
 
-Dates after today count as today, and if **From** is after **To** the two are swapped. The fields offer
-dates from the start of the collected history to today.
+The calendar offers dates from the start of the collected history to today. **Escape** closes it
+without changing anything.
 
 ## Read the comparison
 
-Each tile compares its period with the same number of days right before it, for example
-"↑ 12% vs previous 30 days".
+Each tile compares its period with the same number of days right before it. The header says so
+once, for example "Last 30 days, compared with the previous 30", and each tile shows the change as
+a badge, for example "↑ 12%". Point at a badge for the full sentence.
 
 | You see                            | It means                                                         |
 | ---------------------------------- | ---------------------------------------------------------------- |
