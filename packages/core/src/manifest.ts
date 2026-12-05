@@ -13,9 +13,33 @@ export const factSchema = z.strictObject({
   actor_id: z.string(),
   /** Teams of the person behind the item (`actor_id`) at `ts`; added by the pipeline (M10). */
   teams: z.array(z.string()).optional(),
+  /** Link to the item, e.g. the pipeline run on GitHub (M9). */
+  url: z.url().optional(),
 });
 
 export type Fact = z.infer<typeof factSchema>;
+
+/**
+ * The timed parts of one item (M9), e.g. a pipeline run's jobs. Times are seconds from the item's
+ * `start` (the earliest part's queue time), so the file stays small.
+ */
+export const itemPartsSchema = z.strictObject({
+  item_key: z.string().min(1),
+  start: z.iso.datetime(),
+  parts: z.array(
+    z.strictObject({
+      name: z.string(),
+      /** A group of parts, e.g. the workflow in a pipeline of several. */
+      lane: z.string().optional(),
+      queued: z.number(),
+      started: z.number(),
+      ended: z.number(),
+    }),
+  ),
+});
+
+export type ItemParts = z.infer<typeof itemPartsSchema>;
+export type Part = ItemParts['parts'][number];
 
 export const manifestSchema = z.strictObject({
   schemaVersion: z.literal(1),

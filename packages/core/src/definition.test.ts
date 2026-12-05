@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { metricDefinitionSchema, toManifestMetric } from './definition.ts';
+import {
+  manifestMetricSchema,
+  metricDefinitionSchema,
+  splitMetricId,
+  toManifestMetric,
+} from './definition.ts';
 
 const valid = {
   id: 'pickup_time',
@@ -105,5 +110,37 @@ describe('toManifestMetric', () => {
     expect(metric).toMatchObject({ id: 'pickup_time', facts: 'facts/pickup_time.json' });
     expect(metric).not.toHaveProperty('fact');
     expect(metric).not.toHaveProperty('inputs');
+  });
+
+  it('names one tile of a split definition after its value, with its own id and files', () => {
+    const definition = metricDefinitionSchema.parse({
+      ...valid,
+      group: 'CI pipelines',
+      split: { by: 'pipeline' },
+      breakdown: { noun: 'jobs', parts: 'select 1' },
+    });
+    const metric = toManifestMetric(definition, {
+      value: 'Vite CI',
+      coverageStart: '2026-11-05T00:00:00.000Z',
+    });
+    expect(metric).toMatchObject({
+      id: 'pickup_time__vite_ci',
+      name: 'Vite CI',
+      group: 'CI pipelines',
+      split: { metric: definition.name, value: 'Vite CI' },
+      facts: 'facts/pickup_time__vite_ci.json',
+      breakdown: { noun: 'jobs', parts: 'facts/pickup_time__vite_ci.parts.json' },
+      coverageStart: '2026-11-05T00:00:00.000Z',
+    });
+    expect(manifestMetricSchema.parse(metric)).toEqual(metric);
+  });
+});
+
+describe('splitMetricId', () => {
+  it('turns any value into a snake_case suffix', () => {
+    expect(splitMetricId('pipeline_duration', 'Astro CI / E2E')).toBe(
+      'pipeline_duration__astro_ci_e2e',
+    );
+    expect(splitMetricId('m', '***')).toBe('m__none');
   });
 });
