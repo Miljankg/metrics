@@ -15,6 +15,8 @@ export const ACTIONS_SCHEMA_VERSION = 2;
 export const RUNS_OVERLAP_MS = 24 * 60 * 60 * 1000;
 /** REST requests left untouched for the rest of the collection (teams, other tools). */
 export const RATE_RESERVE = 100;
+/** Job requests in flight at once: about 5× faster than one by one, well within GitHub's limits. */
+export const JOBS_CONCURRENCY = 5;
 /** The runs endpoint returns at most this many results for a filtered search. */
 const SEARCH_CAP = 1000;
 const WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
@@ -119,6 +121,8 @@ export interface RunsCollectOptions {
   now?: () => Date;
   log?: (line: string) => void;
   reserve?: number;
+  /** Job requests in flight at once (default JOBS_CONCURRENCY). */
+  concurrency?: number;
 }
 
 export interface RunsResult {
@@ -159,6 +163,7 @@ export async function collectWorkflowRuns(
 ): Promise<RunsResult[]> {
   const now = options.now ?? (() => new Date());
   const reserve = options.reserve ?? RATE_RESERVE;
+  const concurrency = Math.max(1, options.concurrency ?? JOBS_CONCURRENCY);
   const known = new Map<string, number>();
   for (const record of await store.readLatest<WorkflowRunPayload>(SOURCE, RUNS_STREAM)) {
     if (record.schemaVersion === ACTIONS_SCHEMA_VERSION) {
@@ -168,7 +173,16 @@ export async function collectWorkflowRuns(
   const results: RunsResult[] = [];
   // One workflow after another: they share one rate limit.
   for (const target of runTargets(options.pipelines)) {
-    const result = await collectTarget(client, store, target, known, options, now, reserve);
+    const result = await collectTarget(
+      client,
+      store,
+      target,
+      known,
+      options,
+      now,
+      reserve,
+      concurrency,
+    );
     results.push(result);
     // Stopped by the limit: leave the rest for the next collection.
     if (!result.complete) break;
@@ -184,6 +198,7 @@ async function collectTarget(
   options: RunsCollectOptions,
   now: () => Date,
   reserve: number,
+  concurrency: number,
 ): Promise<RunsResult> {
   const { repo, workflow, branch } = target;
   const key = targetKey(target);
@@ -225,29 +240,42 @@ async function collectTarget(
           `${subject}: ${total} runs in one hour from ${stamp(from)}; the newest ${SEARCH_CAP} kept`,
         );
       }
-      for (const run of list.data.workflow_runs) {
-        const id = runRecordId(repo, workflow, run.id);
-        const attempt = run.run_attempt ?? 1;
-        if (known.get(id) === attempt) continue;
-        if (remaining < reserve) {
+      const fresh = list.data.workflow_runs.filter(
+        (run) => known.get(runRecordId(repo, workflow, run.id)) !== (run.run_attempt ?? 1),
+      );
+      // A few job requests at a time: each takes a second or two, and runs add up to hundreds.
+      for (let i = 0; i < fresh.length; i += concurrency) {
+        if (remaining < reserve + concurrency) {
           complete = false;
           break listing;
         }
-        const jobs = await fetchJobs(client, repo, run.id, subject);
-        remaining = jobs.remaining;
+        const batch = fresh.slice(i, i + concurrency);
+        const results = await Promise.all(
+          batch.map((run) => fetchJobs(client, repo, run.id, subject)),
+        );
+        remaining = Math.min(...results.map((r) => r.remaining));
         const fetchedAt = now().toISOString();
-        const record: RawRecord<WorkflowRunPayload> = {
-          source: SOURCE,
-          stream: RUNS_STREAM,
-          id,
-          fetchedAt,
-          schemaVersion: ACTIONS_SCHEMA_VERSION,
-          payload: { repo, workflow, run: pickRun(run), jobs: jobs.jobs.map(pickJob) },
-        };
-        await store.append([record]);
-        known.set(id, attempt);
-        fetched += 1;
-        if (run.created_at > watermark) watermark = run.created_at;
+        const records = batch.map(
+          (run, j): RawRecord<WorkflowRunPayload> => ({
+            source: SOURCE,
+            stream: RUNS_STREAM,
+            id: runRecordId(repo, workflow, run.id),
+            fetchedAt,
+            schemaVersion: ACTIONS_SCHEMA_VERSION,
+            payload: {
+              repo,
+              workflow,
+              run: pickRun(run),
+              jobs: (results[j]?.jobs ?? []).map(pickJob),
+            },
+          }),
+        );
+        await store.append(records);
+        for (const run of batch) {
+          known.set(runRecordId(repo, workflow, run.id), run.run_attempt ?? 1);
+          if (run.created_at > watermark) watermark = run.created_at;
+        }
+        fetched += batch.length;
       }
       if (list.data.workflow_runs.length < 100 || page * 100 >= Math.min(total, SEARCH_CAP)) break;
     }

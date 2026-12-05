@@ -151,11 +151,13 @@ describe('collectWorkflowRuns', () => {
 
   it('stops at the rate-limit reserve and resumes from the start next time', async () => {
     const raw = await store();
-    // 101 requests left, reserve 100: a list call and one jobs call, the next list call, then it stops.
-    const first = await collectWorkflowRuns(fakeClient(RUNS, 101), raw, {
+    // One job request at a time, 102 requests left, reserve 100: a list call and one jobs call, the
+    // next list call, then it stops (a batch must fit above the reserve).
+    const first = await collectWorkflowRuns(fakeClient(RUNS, 102), raw, {
       pipelines: [PIPELINE],
       since,
       now,
+      concurrency: 1,
     });
     expect(first[0]).toMatchObject({ fetched: 1, complete: false });
     expect(await stateOf(raw)).toMatchObject({ complete: false, since: since.toISOString() });
@@ -184,6 +186,24 @@ describe('collectWorkflowRuns', () => {
       '2026-11-25T17:00:00Z..2026-11-29T05:00:00Z',
       '2026-11-22T05:00:00Z..2026-11-25T17:00:00Z',
     ]);
+  });
+
+  it('fetches the jobs of several runs at once, keeping every run', async () => {
+    const raw = await store();
+    const many = Array.from({ length: 12 }, (_, i) =>
+      run(100 + i, `2026-11-28T${String(10 + i).padStart(2, '0')}:00:00Z`),
+    );
+    const client = fakeClient(many);
+    const [result] = await collectWorkflowRuns(client, raw, {
+      pipelines: [PIPELINE],
+      since: new Date('2026-11-28T00:00:00Z'),
+      now,
+      concurrency: 5,
+    });
+    expect(result).toMatchObject({ fetched: 12, complete: true });
+    const records = await raw.readLatest<WorkflowRunPayload>('github', RUNS_STREAM);
+    expect(records).toHaveLength(12);
+    expect(records.every((r) => r.payload.jobs.length === 2)).toBe(true);
   });
 
   it('collects each workflow of the pipelines once', () => {
