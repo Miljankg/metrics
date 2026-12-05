@@ -75,14 +75,12 @@ describe('filterOptions', () => {
       period,
     );
     // "bug" has no items within the other selections but stays listed: it is selected and must be
-    // possible to untick.
+    // possible to untick. "No label" and "No team" have none either, and are not selected: hidden.
     expect(pairs(options.pr_label)).toEqual([
-      ['No label', 0],
       ['docs', 1],
       ['bug', 0],
     ]);
     expect(pairs(options.team)).toEqual([
-      ['No team', 0],
       ['Idle', 0],
       ['Platform', 0],
       ['Web', 0],

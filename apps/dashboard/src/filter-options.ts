@@ -82,9 +82,13 @@ export function filterOptions(
     const sorted = [...values]
       .map(option)
       .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
-    return none !== null && noneLabel !== null
-      ? [{ value: none, label: noneLabel, count: counts.get(none) ?? 0 }, ...sorted]
-      : sorted;
+    // "No label" and the like only when something has no value, or it is selected.
+    const noneCount = counts.get(none ?? '') ?? 0;
+    const showNone =
+      none !== null &&
+      noneLabel !== null &&
+      (noneCount > 0 || (filters[dimension] ?? []).includes(none));
+    return showNone ? [{ value: none, label: noneLabel, count: noneCount }, ...sorted] : sorted;
   };
 
   const all = Object.fromEntries(

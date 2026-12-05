@@ -103,9 +103,20 @@ test('filters a pipeline by trigger, then by branch, starting from its default t
   await page.goto('./');
 
   const tile = page.getByRole('article', { name: 'Web CI · Pipeline duration' });
-  // The pipeline's default trigger until one is picked.
+  // The pipelines' shared default trigger shows on the section's Trigger menu until one is picked.
   await expect(tile).toContainText('5 runs');
-  await expect(tile).toContainText('Trigger: Merge to default branch (default)');
+  await expect(page.getByRole('button', { name: /^Trigger:/ })).toHaveText(
+    'Trigger: Merge to default branch (default)',
+  );
+  await expect(tile).not.toContainText('(default)');
+  // The filters sit in the section they apply to; the repository applies to all sections.
+  const section = page.getByRole('region', { name: 'CI pipelines' });
+  await expect(section.getByRole('group', { name: 'Filters for CI pipelines' })).toBeVisible();
+  await expect(
+    page.getByRole('group', { name: 'Filters for all sections' }).getByRole('button', {
+      name: /^Repository:/,
+    }),
+  ).toBeVisible();
 
   await page.getByRole('button', { name: /^Trigger:/ }).click();
   await page
@@ -115,13 +126,13 @@ test('filters a pipeline by trigger, then by branch, starting from its default t
   await page.keyboard.press('Escape');
   await expect(tile).toContainText('4 runs');
   await expect(tile).toContainText('2min');
-  await expect(tile).not.toContainText('(default)');
+  await expect(page.getByRole('button', { name: /^Trigger:/ })).toHaveText('Trigger: Pull request');
   await expect(page).toHaveURL(/trigger=Pull\+request/);
 
   // The Branch menu lists the branches of the picked trigger: pull requests target main and next.
   await page.getByRole('button', { name: /^Branch:/ }).click();
   const branches = page.getByRole('dialog', { name: 'Branch' });
-  await expect(branches.getByRole('checkbox')).toHaveCount(3); // No branch, main, next
+  await expect(branches.getByRole('checkbox')).toHaveCount(2); // main, next (no run lacks a branch: no "No branch")
   await branches.getByRole('checkbox', { name: 'next' }).check();
   await page.keyboard.press('Escape');
   await expect(tile).toContainText('1 runs');
