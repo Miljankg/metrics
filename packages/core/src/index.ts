@@ -59,6 +59,7 @@ export {
   type ItemParts,
   itemPartsSchema,
   type Layout,
+  type LayoutGroup,
   type LayoutSection,
   layoutSchema,
   type Manifest,

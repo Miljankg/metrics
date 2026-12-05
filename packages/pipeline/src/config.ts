@@ -72,14 +72,43 @@ export const pipelineConfigSchema = z.strictObject({
 });
 export type PipelineConfig = z.infer<typeof pipelineConfigSchema>;
 
-/** A section of the dashboard page (018): a name, an optional line about it, its metrics. */
-export const sectionConfigSchema = z.strictObject({
+/**
+ * A headed group of tiles in a section (019), e.g. "Cycle time" or "DORA delivery performance";
+ * `headline` names the group's main metric, shown as a large tile first.
+ */
+export const groupConfigSchema = z.strictObject({
   name: z.string().min(1),
   description: z.string().min(1).optional(),
   /** Catalog metric ids, in tile order; a split metric gives one tile per value here. */
   metrics: z.array(z.string()).min(1),
+  headline: z.string().min(1).optional(),
 });
+export type GroupConfig = z.infer<typeof groupConfigSchema>;
+
+/**
+ * A section of the dashboard page (018): a name, an optional line about it, and its metrics — as a
+ * plain list or in headed groups (019).
+ */
+export const sectionConfigSchema = z
+  .strictObject({
+    name: z.string().min(1),
+    description: z.string().min(1).optional(),
+    /** Catalog metric ids, in tile order; a split metric gives one tile per value here. */
+    metrics: z.array(z.string()).min(1).optional(),
+    groups: z
+      .array(groupConfigSchema)
+      .min(1)
+      .refine((list) => unique(list.map((g) => g.name)), 'group names must be unique')
+      .optional(),
+  })
+  .refine((s) => (s.metrics === undefined) !== (s.groups === undefined), {
+    message: 'list either metrics or groups',
+  });
 export type SectionConfig = z.infer<typeof sectionConfigSchema>;
+
+/** A section's metric ids in tile order, across its groups. */
+export const sectionMetricIds = (section: SectionConfig): string[] =>
+  section.metrics ?? section.groups?.flatMap((g) => g.metrics) ?? [];
 
 /** The dashboard page (018): filters for every section, then the sections. */
 export const dashboardConfigSchema = z.strictObject({
@@ -175,6 +204,15 @@ export async function loadCatalog(catalogDir: string): Promise<MetricDefinition[
     }
     metrics.push(definition);
   }
+  const ids = new Set(metrics.map((m) => m.id));
+  for (const definition of metrics) {
+    definition.stages?.forEach((id, i) => {
+      if (!ids.has(id)) {
+        const file = join(catalogDir, `${definition.id}.yaml`);
+        throw new ConfigError(`${file}: stages.${i}: unknown metric "${id}"`);
+      }
+    });
+  }
   return metrics;
 }
 
@@ -227,15 +265,29 @@ export async function loadConfig({ configFile, catalogDir }: ConfigPaths): Promi
 
   if (dashboard) {
     const seen = new Set<string>();
-    const metrics = dashboard.sections.flatMap((section, s) =>
-      section.metrics.map((id, i) => {
-        const field = `dashboard.sections.${s}.metrics.${i}`;
-        if (seen.has(id))
-          throw new ConfigError(`${configFile}: ${field}: "${id}" is in two places`);
-        seen.add(id);
-        return lookup(id, field);
-      }),
-    );
+    const take = (id: string, field: string) => {
+      if (seen.has(id)) throw new ConfigError(`${configFile}: ${field}: "${id}" is in two places`);
+      seen.add(id);
+      return lookup(id, field);
+    };
+    const metrics = dashboard.sections.flatMap((section, s) => {
+      const at = `dashboard.sections.${s}`;
+      if (section.metrics) return section.metrics.map((id, i) => take(id, `${at}.metrics.${i}`));
+      return (section.groups ?? []).flatMap((group, g) => {
+        const list = group.metrics.map((id, i) => take(id, `${at}.groups.${g}.metrics.${i}`));
+        const { headline } = group;
+        if (headline !== undefined) {
+          const field = `${configFile}: ${at}.groups.${g}.headline`;
+          if (!group.metrics.includes(headline)) {
+            throw new ConfigError(`${field}: "${headline}" is not one of the group's metrics`);
+          }
+          if (byId.get(headline)?.split) {
+            throw new ConfigError(`${field}: "${headline}" has a tile per value, not one tile`);
+          }
+        }
+        return list;
+      });
+    });
     return { ...base, metrics };
   }
   if (!installation.metrics) return { ...base, metrics: catalog };

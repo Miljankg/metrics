@@ -8,7 +8,7 @@ import {
   manifestSchema,
   toManifestMetric,
 } from '@metrics/core';
-import { type Config, type ConfigPaths, loadConfig } from '../config.ts';
+import { type Config, type ConfigPaths, loadConfig, sectionMetricIds } from '../config.ts';
 import { RawStore } from '../raw-store.ts';
 import {
   mapWorkflowRun,
@@ -206,13 +206,27 @@ export function pageLayout(
     return id;
   };
   if (config.dashboard) {
+    const tiles = (ids: readonly string[]) => ids.flatMap((id) => tilesOf.get(id) ?? []);
     return {
       filters,
       sections: config.dashboard.sections.map((s) => ({
         id: sectionId(s.name),
         name: s.name,
         ...(s.description ? { description: s.description } : {}),
-        metrics: s.metrics.flatMap((id) => tilesOf.get(id) ?? []),
+        metrics: tiles(sectionMetricIds(s)),
+        ...(s.groups
+          ? {
+              groups: s.groups.map((g) => {
+                const headline = g.headline && tilesOf.get(g.headline)?.[0];
+                return {
+                  name: g.name,
+                  ...(g.description ? { description: g.description } : {}),
+                  metrics: tiles(g.metrics),
+                  ...(headline ? { headline } : {}),
+                };
+              }),
+            }
+          : {}),
       })),
     };
   }

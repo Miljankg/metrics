@@ -156,6 +156,16 @@ const metricBaseSchema = z.strictObject({
   group: z.string().min(1).optional(),
   split: splitSchema.optional(),
   breakdown: breakdownSchema.optional(),
+  /**
+   * Metric ids that split this one into consecutive stages per item (019), e.g. cycle time into
+   * coding, pickup, review and deploy time: for an item that has every stage, the stage values add
+   * up to this metric's value. The dashboard shows each stage's share of the time.
+   */
+  stages: z
+    .array(z.string().regex(/^[a-z][a-z0-9_]*$/, 'must be a metric id'))
+    .min(2)
+    .refine((list) => new Set(list).size === list.length, 'must not contain the same metric twice')
+    .optional(),
 });
 
 export const metricDefinitionSchema = metricBaseSchema.superRefine((metric, ctx) => {
