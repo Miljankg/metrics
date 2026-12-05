@@ -10,6 +10,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { PanelReveal } from '@/components/PanelReveal.tsx';
 import { Segmented } from '@/components/Segmented.tsx';
 import { Button } from '@/components/ui/button.tsx';
 import { aggregateLabel, bucketLabel, formatPoint, timeGrains } from './history.ts';
@@ -80,74 +81,79 @@ export function MetricHistory({
           <TabLayer tab={tab} className="z-10 fill-none stroke-primary" />
         </>
       )}
-      <header className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h2 id={titleId} className="m-0 text-[15px] font-semibold">
-            {metric.name} history
-          </h2>
-          <p className="m-0 text-[12.5px] text-muted-foreground">{summary}</p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Segmented
-            label="Grain"
-            value={grain}
-            options={timeGrains(metric).map((g) => ({ value: g, text: GRAIN_LABEL[g] }))}
-            onChange={onGrainChange}
+      <PanelReveal key={metric.id} className="flex flex-col gap-3">
+        <header className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 id={titleId} className="m-0 text-[15px] font-semibold">
+              {metric.name} history
+            </h2>
+            <p className="m-0 text-[12.5px] text-muted-foreground">{summary}</p>
+          </div>
+          <div className="flex items-center gap-2">
+            <Segmented
+              label="Grain"
+              value={grain}
+              options={timeGrains(metric).map((g) => ({ value: g, text: GRAIN_LABEL[g] }))}
+              onChange={onGrainChange}
+            />
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={onClose}
+              className="text-[12.5px] font-normal text-ink-2"
+            >
+              Close
+            </Button>
+          </div>
+        </header>
+
+        <Suspense
+          fallback={<div className="h-64 text-[12.5px] text-muted-foreground">Loading chart…</div>}
+        >
+          <HistoryChart
+            points={points}
+            metric={metric}
+            grain={grain}
+            label={`${metric.name}: ${summary}`}
           />
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={onClose}
-            className="text-[12.5px] font-normal text-ink-2"
-          >
-            Close
-          </Button>
-        </div>
-      </header>
+        </Suspense>
 
-      <Suspense
-        fallback={<div className="h-64 text-[12.5px] text-muted-foreground">Loading chart…</div>}
-      >
-        <HistoryChart
-          points={points}
-          metric={metric}
-          grain={grain}
-          label={`${metric.name}: ${summary}`}
-        />
-      </Suspense>
-
-      <details className="text-[12.5px]">
-        <summary className="cursor-pointer text-ink-2">Table</summary>
-        <table className="mt-2 w-full border-collapse tabular-nums">
-          <caption className="sr-only">
-            {metric.name}: {summary}
-          </caption>
-          <thead>
-            <tr className="text-left text-muted-foreground">
-              <th scope="col" className="py-1 font-medium">
-                {GRAIN_LABEL[grain]}
-              </th>
-              <th scope="col" className="py-1 text-right font-medium">
-                {aggregateLabel(metric)}
-              </th>
-              <th scope="col" className="py-1 text-right font-medium">
-                {metric.itemNoun}
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {points.map((p) => (
-              <tr key={p.start.getTime()} className="border-t border-black/5 dark:border-white/10">
-                <th scope="row" className="py-1 text-left font-normal">
-                  {bucketLabel(p.start, grain)}
+        <details className="text-[12.5px]">
+          <summary className="cursor-pointer text-ink-2">Table</summary>
+          <table className="mt-2 w-full border-collapse tabular-nums">
+            <caption className="sr-only">
+              {metric.name}: {summary}
+            </caption>
+            <thead>
+              <tr className="text-left text-muted-foreground">
+                <th scope="col" className="py-1 font-medium">
+                  {GRAIN_LABEL[grain]}
                 </th>
-                <td className="py-1 text-right">{formatPoint(p, metric)}</td>
-                <td className="py-1 text-right">{p.count.toLocaleString()}</td>
+                <th scope="col" className="py-1 text-right font-medium">
+                  {aggregateLabel(metric)}
+                </th>
+                <th scope="col" className="py-1 text-right font-medium">
+                  {metric.itemNoun}
+                </th>
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </details>
+            </thead>
+            <tbody>
+              {points.map((p) => (
+                <tr
+                  key={p.start.getTime()}
+                  className="border-t border-black/5 dark:border-white/10"
+                >
+                  <th scope="row" className="py-1 text-left font-normal">
+                    {bucketLabel(p.start, grain)}
+                  </th>
+                  <td className="py-1 text-right">{formatPoint(p, metric)}</td>
+                  <td className="py-1 text-right">{p.count.toLocaleString()}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </details>
+      </PanelReveal>
     </section>
   );
 }

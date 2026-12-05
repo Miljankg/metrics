@@ -52,6 +52,16 @@ test('scopes tiles to the chosen period and compares with the previous one', asy
 
   await page.getByRole('radio', { name: 'Last 90 days' }).click();
   await expect(tile).toContainText('No comparison: data starts');
+
+  // The selection pill slides under the chosen segment (transitions.dev "Tabs sliding").
+  const pill = page.getByRole('radiogroup', { name: 'Period' }).locator('.t-tabs-pill');
+  const segment = page.getByRole('radio', { name: 'Last 90 days' });
+  await expect
+    .poll(async () => {
+      const [a, b] = [await pill.boundingBox(), await segment.boundingBox()];
+      return a && b ? Math.round(Math.abs(a.x - b.x) + Math.abs(a.width - b.width)) : -1;
+    })
+    .toBe(0);
 });
 
 // 007: a custom date range scopes the tile, compares with the same number of days before it, and is
