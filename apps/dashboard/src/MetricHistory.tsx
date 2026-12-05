@@ -24,6 +24,7 @@ import {
   TableRow,
 } from '@/components/ui/table.tsx';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs.tsx';
+import { Breakdown } from './Breakdown.tsx';
 import { aggregateLabel, bucketLabel, formatPoint, timeGrains } from './history.ts';
 import { type SnappedTab, snapTab, tabOutline } from './tab-outline.ts';
 
@@ -192,11 +193,18 @@ export function MetricHistory({
           </TabsContent>
         </Tabs>
 
+        {/* A metric with timed parts (a pipeline's jobs) shows them right here too, as before 020. */}
         {metric.breakdown && (
-          <p className="m-0 border-t border-border/60 pt-3 text-xs text-muted-foreground">
-            The {metric.breakdown.noun} of the typical {metric.itemNoun.replace(/s$/, '')} and of
-            every one in the period are on the metric's page.
-          </p>
+          <section
+            aria-label={`${metric.name}: ${metric.breakdown.noun}`}
+            className="flex flex-col gap-3 border-t border-border/60 pt-3"
+          >
+            <Breakdown
+              metric={{ ...metric, breakdown: metric.breakdown }}
+              facts={facts}
+              period={period}
+            />
+          </section>
         )}
       </PanelReveal>
     </section>

@@ -145,8 +145,8 @@ filters of the dashboard. Open it with **Open page** in a history chart; the add
 
 ### Breakdown
 
-Metrics whose items have timed parts (**Pipeline duration**: a run's jobs) show them on the metric's
-page, for the period and filters you chose.
+Metrics whose items have timed parts (**Pipeline duration**: a run's jobs) show them below the
+history chart and on the metric's page, for the period and filters you chose.
 
 | Element        | Meaning                                                                                                                                                                                                |
 | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |

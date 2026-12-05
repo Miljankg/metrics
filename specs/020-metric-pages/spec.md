@@ -51,7 +51,8 @@ only; a pipeline shows its jobs.
   stages, items, breakdown, meaning.
 - **FR-003**: Items MUST be listed worst first, sortable by value and date, named and linked through
   the source's item-link patterns.
-- **FR-004**: The history panel MUST link to the page; the breakdown MUST move to the page.
+- **FR-004**: The history panel MUST link to the page. A metric's breakdown MUST show both in the
+  history panel (as before) and on the page.
 
 ## Success Criteria _(mandatory)_
 
