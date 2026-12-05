@@ -41,9 +41,9 @@ Click anywhere on a tile to open or close its history chart.
 
 | Element                        | Example                                  | Meaning                                                                                                                       |
 | ------------------------------ | ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| Name                           | Pickup time                              | The metric                                                                                                                    |
+| Name                           | Pickup time                              | The metric. A tile per pipeline shows the pipeline and the metric: "Vite CI · Pipeline duration"                              |
 | Info button (ⓘ)                | —                                        | Opens the definition, the full tier scale with a **Source** link, and the framework's own definition of the metric            |
-| Headline                       | 38 h                                     | The metric's aggregate over the period. Durations show as min, h or d; shares as %                                            |
+| Headline                       | 38 h                                     | The metric's aggregate over the period. Durations show as s, min, h or d (one decimal under 10 min); shares as %              |
 | Change badge                   | ↑ 87% vs previous 30 days                | Change against the same number of days right before; green better, red worse. From 1000% up, the absolute change (e.g. +16 h) |
 | Trend line                     | —                                        | The aggregate per week: at least the last 12 weeks, the weeks of the period in blue. Hover a week for its value and items     |
 | Tier track                     | ▬▬▬▮▬                                    | One band per benchmark level, best on the left; the coloured band is the level, the marker where the value sits inside it     |
@@ -78,20 +78,34 @@ Opens right below its tile, joined to it by the outline.
 | **Table**          | The same values as a table                                                                                                     |
 | **Close**          | Closes the chart                                                                                                               |
 
+### Breakdown
+
+Metrics whose items have timed parts (**Pipeline duration**: a run's jobs) show them below the
+chart, for the period and filters you chose.
+
+| Element        | Meaning                                                                                                                                                                                                |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Typical run    | The run with the median duration in the period (the lower middle one for an even count), with its duration and end time. **Open on GitHub** opens it                                                   |
+| Waterfall      | One row per job, on the run's own timeline from 0. Hatched: waiting for a runner. Grey: running. Blue: the critical path. Hover a row for its wait, running time and end                               |
+| Critical path  | The jobs the run waited for: from the job that ended last, back through the job that ended as each one was queued. Inferred from times, because GitHub doesn't return job dependencies                 |
+| Lanes          | For a pipeline of several workflows, the jobs are grouped under their workflow                                                                                                                         |
+| All jobs table | Every job of the period's runs, slowest first: median and slowest-10% running time, median wait, how often it was on the critical path, the change of its median against the previous period, and runs |
+
 ## URL parameters
 
 The view is kept in the address, so a link reproduces it.
 
-| Parameter  | Value                                 | Example                      | Default          |
-| ---------- | ------------------------------------- | ---------------------------- | ---------------- |
-| `period`   | `7`, `30`, `90` or `180`              | `period=90`                  | `30` (omitted)   |
-| `from`     | Local date `YYYY-MM-DD`, with `to`    | `from=2026-10-01`            | none             |
-| `to`       | Local date `YYYY-MM-DD`, with `from`  | `to=2026-10-31`              | none             |
-| `repo`     | `owner/name`; repeat for several      | `repo=vitejs%2Fvite`         | all repositories |
-| `pr_label` | PR label name or `(no label)`; repeat | `pr_label=bug&pr_label=feat` | all labels       |
-| `team`     | Team name or `(no team)`; repeat      | `team=Platform`              | all teams        |
-| `metric`   | Metric ID whose history is open       | `metric=pickup_time`         | none             |
-| `grain`    | `day` or `week`                       | `grain=week`                 | by period length |
+| Parameter  | Value                                 | Example                             | Default          |
+| ---------- | ------------------------------------- | ----------------------------------- | ---------------- |
+| `period`   | `7`, `30`, `90` or `180`              | `period=90`                         | `30` (omitted)   |
+| `from`     | Local date `YYYY-MM-DD`, with `to`    | `from=2026-10-01`                   | none             |
+| `to`       | Local date `YYYY-MM-DD`, with `from`  | `to=2026-10-31`                     | none             |
+| `repo`     | `owner/name`; repeat for several      | `repo=vitejs%2Fvite`                | all repositories |
+| `pr_label` | PR label name or `(no label)`; repeat | `pr_label=bug&pr_label=feat`        | all labels       |
+| `team`     | Team name or `(no team)`; repeat      | `team=Platform`                     | all teams        |
+| `metric`   | Metric ID whose history is open       | `metric=pickup_time`                | none             |
+|            | A pipeline tile: `<id>__<pipeline>`   | `metric=pipeline_duration__vite_ci` |                  |
+| `grain`    | `day` or `week`                       | `grain=week`                        | by period length |
 
 `from` and `to` replace `period` when both are valid dates. Invalid values are ignored.
 
