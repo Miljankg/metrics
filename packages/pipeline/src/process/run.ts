@@ -1,12 +1,29 @@
-import { type Fact, type Manifest, manifestSchema, toManifestMetric } from '@metrics/core';
+import {
+  type Fact,
+  type ItemParts,
+  type Manifest,
+  type ManifestMetric,
+  type MetricDefinition,
+  manifestSchema,
+  toManifestMetric,
+} from '@metrics/core';
 import { type ConfigPaths, loadConfig } from '../config.ts';
 import { RawStore } from '../raw-store.ts';
+import {
+  mapWorkflowRun,
+  RUNS_STREAM,
+  type RunsState,
+  runRecordId,
+  runTargets,
+  targetKey,
+  type WorkflowRunPayload,
+} from '../sources/github/actions.ts';
 import { stateKey, type Watermark } from '../sources/github/collect.ts';
 import { mapPullRequest } from '../sources/github/map.ts';
 import type { PullRequestNode, ReleaseNode } from '../sources/github/query.ts';
 import { deriveDeployments } from '../sources/github/releases.ts';
 import { membershipPeriods, readSnapshots } from '../teams/collect.ts';
-import { computeFacts } from './facts.ts';
+import { computeFacts, computeParts, splitValuesOf } from './facts.ts';
 import { createModel, type ModelRows } from './model.ts';
 import { writeSiteData } from './write-site-data.ts';
 
@@ -41,13 +58,38 @@ export async function runProcess(options: ProcessOptions): Promise<Manifest> {
     snapshots.length > 0
       ? [...new Set(snapshots.flatMap((s) => s.payload.teams.map((t) => t.team)))].sort()
       : undefined;
+  // Workflow runs of the configured pipelines' workflows only (M9).
+  const targets = runTargets(config.pipelines);
+  const workflows = new Set(targets.map((t) => `${t.repo}/${t.workflow}`));
+  const runs =
+    targets.length > 0
+      ? (await store.readLatest<WorkflowRunPayload>('github', RUNS_STREAM)).filter(
+          (r) =>
+            workflows.has(`${r.payload.repo}/${r.payload.workflow}`) &&
+            r.id === runRecordId(r.payload.repo, r.payload.workflow, r.payload.run.id),
+        )
+      : [];
   const rows: ModelRows = {
     pull_request: [],
     review: [],
     pr_comment: [],
     deployment: deriveDeployments(releases, config.github.releaseTags),
+    workflow_run: [],
+    workflow_job: [],
+    pipeline: config.pipelines.map((p, position) => ({
+      name: p.name,
+      position,
+      repo: p.repo,
+      workflows: p.workflows,
+      branch: p.branch ?? null,
+    })),
     team_member: membershipPeriods(snapshots),
   };
+  for (const record of runs) {
+    const { run, jobs } = mapWorkflowRun(record);
+    rows.workflow_run?.push(run);
+    rows.workflow_job?.push(...jobs);
+  }
   for (const record of records) {
     const { pullRequest, reviews, comments } = mapPullRequest(record);
     rows.pull_request.push(pullRequest);
@@ -56,13 +98,52 @@ export async function runProcess(options: ProcessOptions): Promise<Manifest> {
   }
   const connection = await createModel(rows);
 
+  // The run history starts later than the pull request history: metrics reading pipelines say so.
+  const runStates = await Promise.all(
+    targets.map((t) => store.readState<RunsState>('github', RUNS_STREAM, targetKey(t))),
+  );
+  const runsSince = runStates
+    .flatMap((s) => (s ? [s.since] : []))
+    .sort()
+    .at(-1);
+
   const factsById = new Map<string, Fact[]>();
+  const partsById = new Map<string, ItemParts[]>();
+  const metrics: ManifestMetric[] = [];
   for (const definition of config.metrics) {
-    const facts = await computeFacts(connection, definition, {
+    const { facts, splitValues } = await computeFacts(connection, definition, {
       teams: teamNames !== undefined && definition.dimensions.includes('team'),
     });
-    factsById.set(definition.id, facts);
-    options.log?.(`${definition.id}: ${facts.length} facts`);
+    const parts = await computeParts(connection, definition);
+    const coverageStart = readsPipelines(definition) ? runsSince : undefined;
+    const publish = (own: Fact[], value?: string) => {
+      const metric = toManifestMetric(definition, {
+        ...(value === undefined ? {} : { value }),
+        ...(coverageStart ? { coverageStart } : {}),
+      });
+      if (factsById.has(metric.id)) {
+        throw new Error(`Metric "${definition.id}": two tiles get the id "${metric.id}"`);
+      }
+      factsById.set(metric.id, own);
+      if (definition.breakdown) {
+        partsById.set(
+          metric.id,
+          own.flatMap((f) => parts.get(f.item_key) ?? []),
+        );
+      }
+      metrics.push(metric);
+      options.log?.(`${metric.id}: ${own.length} facts`);
+    };
+    if (splitValues) {
+      for (const value of await splitValuesOf(connection, definition, splitValues)) {
+        publish(
+          facts.filter((_, i) => splitValues[i] === value),
+          value,
+        );
+      }
+    } else {
+      publish(facts);
+    }
   }
   connection.closeSync();
 
@@ -78,15 +159,19 @@ export async function runProcess(options: ProcessOptions): Promise<Manifest> {
     dataAsOf,
     ...(coverageStart ? { coverageStart } : {}),
     sources: [{ source: 'github', repos: config.github.repos }],
-    metrics: config.metrics.map(toManifestMetric),
+    metrics,
     ...(teamNames ? { teams: teamNames } : {}),
   });
-  await writeSiteData(options.outDir, manifest, factsById);
+  await writeSiteData(options.outDir, manifest, factsById, partsById);
   options.log?.(
-    `model: ${rows.pull_request.length} pull requests, ${rows.review.length} reviews, ${rows.pr_comment.length} comments, ${rows.deployment.length} deployments, ${teamNames?.length ?? 0} teams → ${options.outDir}`,
+    `model: ${rows.pull_request.length} pull requests, ${rows.review.length} reviews, ${rows.pr_comment.length} comments, ${rows.deployment.length} deployments, ${runs.length} workflow runs, ${teamNames?.length ?? 0} teams → ${options.outDir}`,
   );
   return manifest;
 }
+
+/** Whether a definition reads the pipeline entities, whose history starts with the run collection. */
+const readsPipelines = (definition: MetricDefinition) =>
+  definition.inputs.some((input) => input === 'pipeline_run' || input === 'pipeline_job');
 
 const DAY_MS = 86_400_000;
 type State = Watermark | null;

@@ -1,7 +1,7 @@
 import { copyFile, mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { Fact } from '@metrics/core';
+import type { Fact, ItemParts } from '@metrics/core';
 import { CATALOG_DIR } from '../../config.ts';
 import { RawStore } from '../../raw-store.ts';
 import { FIXTURE_REPO } from '../../sources/github/__fixtures__/pull-requests.ts';
@@ -14,6 +14,8 @@ import { runProcess } from '../run.ts';
 export async function processWorkspace(
   repos: readonly string[] = [FIXTURE_REPO],
   catalogIds: readonly string[] = ['pickup_time'],
+  /** Extra installation YAML, e.g. a `pipelines:` block. */
+  extraYaml = '',
 ) {
   const root = await mkdtemp(join(tmpdir(), 'metrics-process-'));
   const catalogDir = join(root, 'catalog');
@@ -24,7 +26,7 @@ export async function processWorkspace(
   const configFile = join(root, 'installation.yaml');
   await writeFile(
     configFile,
-    `sources:\n  github:\n    repos: [${repos.join(', ')}]\n    initialSinceDays: 30\n`,
+    `sources:\n  github:\n    repos: [${repos.join(', ')}]\n    initialSinceDays: 30\n${extraYaml}`,
   );
   const options = {
     configFile,
@@ -40,5 +42,9 @@ export async function processWorkspace(
     run: () => runProcess(options),
     facts: async (id = 'pickup_time') =>
       JSON.parse(await readFile(join(options.outDir, 'facts', `${id}.json`), 'utf8')) as Fact[],
+    parts: async (id: string) =>
+      JSON.parse(
+        await readFile(join(options.outDir, 'facts', `${id}.parts.json`), 'utf8'),
+      ) as ItemParts[],
   };
 }

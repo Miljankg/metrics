@@ -8,6 +8,9 @@ describe('formatValue', () => {
 
   it('formats durations in the most readable unit', () => {
     expect(formatValue(0.5, 'hours')).toEqual({ value: '30', unit: 'min' });
+    expect(formatValue(5.4 / 60, 'hours')).toEqual({ value: '5.4', unit: 'min' });
+    expect(formatValue(5 / 60, 'hours')).toEqual({ value: '5', unit: 'min' });
+    expect(formatValue(48 / 3600, 'hours')).toEqual({ value: '48', unit: 's' });
     expect(formatValue(3.25, 'hours')).toEqual({ value: '3.3', unit: 'h' });
     expect(formatValue(26.4, 'hours')).toEqual({ value: '26', unit: 'h' });
     expect(formatValue(60, 'hours')).toEqual({ value: '2.5', unit: 'd' });

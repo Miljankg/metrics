@@ -55,6 +55,26 @@ describe('MetricTile', () => {
     );
   });
 
+  it('names a split tile after its value and its metric, in minutes', () => {
+    render(
+      <MetricTile
+        metric={{
+          ...metric,
+          id: 'pipeline_duration__web_ci',
+          name: 'Web CI',
+          itemNoun: 'runs',
+          split: { metric: 'Pipeline duration', value: 'Web CI' },
+        }}
+        facts={[fact('2026-11-20T10:00:00Z', 5.4 / 60)]}
+        period={lastNDays(now, 30)}
+        periodLabel="last 30 days"
+      />,
+    );
+    const tile = screen.getByRole('article', { name: 'Web CI · Pipeline duration' });
+    expect(tile).toHaveTextContent('5.4min');
+    expect(tile).toHaveTextContent('1 runs');
+  });
+
   it('shows a dash, not zero, when nothing falls in the period', () => {
     render(
       <MetricTile

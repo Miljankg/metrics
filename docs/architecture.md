@@ -55,13 +55,13 @@ Source-agnostic entities with stable keys. Each row carries `source`, `source_id
 an `actor_id` (GitHub user id; its teams come from the optional team source, see Teams below).
 Initial entity types:
 
-| Entity                                      | From                                 | Needed by                   |
-| ------------------------------------------- | ------------------------------------ | --------------------------- |
-| `pull_request`                              | GitHub                               | M1 onwards                  |
-| `review`, `review_thread`, `review_comment` | GitHub                               | review-bot metrics (M6)     |
-| `pipeline_run`, `pipeline_job`              | GitHub Actions                       | pipeline metrics (M9)       |
-| `deployment`                                | GitHub deployments / deploy workflow | DORA (M8)                   |
-| `incident` / `work_item`                    | Jira                                 | multi-source DORA (backlog) |
+| Entity                                      | From                                           | Needed by                   |
+| ------------------------------------------- | ---------------------------------------------- | --------------------------- |
+| `pull_request`                              | GitHub                                         | M1 onwards                  |
+| `review`, `review_thread`, `review_comment` | GitHub                                         | review-bot metrics (M6)     |
+| `pipeline_run`, `pipeline_job`              | GitHub Actions (REST), per configured pipeline | pipeline metrics (M9)       |
+| `deployment`                                | GitHub deployments / deploy workflow           | DORA (M8)                   |
+| `incident` / `work_item`                    | Jira                                           | multi-source DORA (backlog) |
 
 Entity schemas are versioned; a breaking change bumps the version and the processor rebuilds everything.
 
@@ -97,6 +97,11 @@ tiers: # optional benchmark scale (ADR-0015)
     - { label: Needs improvement }
 ```
 The schema (in `packages/core`) is the documentation: if it validates, the dashboard can show it.
+
+Since M9 (ADR-0020) a definition can also say `split: { by: pipeline }` (one tile per value of a fact
+column, expanded by the pipeline into ordinary manifest metrics), `breakdown` (SQL for the timed
+parts of each item, e.g. a run's jobs, written to `facts/<id>.parts.json` and loaded when a history
+opens) and `group` (its dashboard section).
 
 ### Metric fact (the pre-processing boundary)
 
@@ -185,7 +190,8 @@ scheduled pull collection (0007), UTC storage / local display (0008), frontend a
 conventional commits (0010), site layout and docs portal (0011), installation config separate from
 the product (0012), deployments and failures from GitHub releases and reverts (0014), benchmark tiers in definitions
 (0015), a weekly agent refresh of the user guide (0016), pluggable team sources with recorded
-membership history (0017), dashboard controls from shadcn/ui (0018), motion from transitions.dev (0019).
+membership history (0017), dashboard controls from shadcn/ui (0018), motion from transitions.dev (0019),
+one tile per value and timed parts in definitions (0020).
 
 ## 8. Risks and open questions
 
@@ -193,6 +199,7 @@ membership history (0017), dashboard controls from shadcn/ui (0018), motion from
 | ------------------------------------------------------ | ----------------------------------------------------------------------------------------- |
 | `metrics-data` branch grows forever                    | Compact raw into monthly files when it passes ~100 MB (backlog)                           |
 | GitHub GraphQL rate limits on backfill                 | Incremental by default; M12: concurrency cap, rate-limit pause/resume, resumable backfill |
+| One REST request per workflow run (jobs)               | Runs on one branch, 30-day first window; collection stops at a reserve and resumes        |
 | What counts as a "deployment" and a "failure" for DORA | Decide in M8 spec; configurable per source                                                |
 | Organization teams are visible to members only         | `github` team source needs a member's token; public installations use the `file` source   |
 | DuckDB-WASM bundle size (~6–8 MB compressed)           | Not used until M13: load in the background after a precomputed first view                 |

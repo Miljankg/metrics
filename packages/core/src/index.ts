@@ -3,6 +3,8 @@ export { type Change, compare, type Verdict } from './compare.ts';
 export {
   AGGREGATES,
   type Aggregate,
+  type Breakdown,
+  breakdownSchema,
   DIMENSIONS,
   DIRECTIONS,
   type Dimension,
@@ -17,6 +19,9 @@ export {
   metricDefinitionSchema,
   type Reference,
   referenceSchema,
+  type Split,
+  splitMetricId,
+  splitSchema,
   type TierLevel,
   type Tiers,
   tierLevelSchema,
@@ -38,7 +43,15 @@ export {
   NONE_VALUE,
 } from './filter.ts';
 export { type FormattedValue, formatValue } from './format.ts';
-export { type Fact, factSchema, type Manifest, manifestSchema } from './manifest.ts';
+export {
+  type Fact,
+  factSchema,
+  type ItemParts,
+  itemPartsSchema,
+  type Manifest,
+  manifestSchema,
+  type Part,
+} from './manifest.ts';
 export {
   dateRange,
   inPeriod,

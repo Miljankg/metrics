@@ -20,9 +20,14 @@ export function formatValue(value: number | null, unit: Unit): FormattedValue {
       const percent = value * 100;
       return { value: percent > 0 && percent < 1 ? '<1' : String(Math.round(percent)), unit: '%' };
     }
-    case 'hours':
-      if (value < 1) return { value: String(Math.round(value * 60)), unit: 'min' };
+    case 'hours': {
+      const minutes = value * 60;
+      // Pipeline runs take minutes: seconds below a minute, one decimal below ten.
+      if (minutes < 1) return { value: String(Math.round(minutes * 60)), unit: 's' };
+      if (minutes < 9.95) return { value: String(Number(minutes.toFixed(1))), unit: 'min' };
+      if (value < 1) return { value: String(Math.round(minutes)), unit: 'min' };
       if (value < 48) return { value: value.toFixed(value < 10 ? 1 : 0), unit: 'h' };
       return { value: (value / 24).toFixed(1), unit: 'd' };
+    }
   }
 }

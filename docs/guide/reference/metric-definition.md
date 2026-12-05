@@ -20,9 +20,12 @@ dashboard can show it. This page lists every field and the tables a fact query c
 | `grains`      | list of `day`, `week`, `item`                           | yes      | History chart options (`item` is reserved for a per-item view)                  |
 | `dimensions`  | list of `repo`, `pr_label`, `team`                      | yes      | Filters that apply; others are ignored with a note on the tile                  |
 | `references`  | list of `{ framework, name, url }`                      | no       | Frameworks that define the metric; the first one picks the tile's group         |
+| `group`       | string                                                  | no       | The tile's group on the dashboard, instead of the first reference's framework   |
 | `tiers`       | object                                                  | no       | Benchmark scale (see [Tiers](#tiers))                                           |
+| `split`       | object                                                  | no       | One tile per value of a fact column (see [Split](#split))                       |
+| `breakdown`   | object                                                  | no       | Timed parts of each item, shown in the history (see [Breakdown](#breakdown))    |
 
-`framework` is `LinearB` or `DORA`.
+`framework` is `LinearB`, `DORA` or `CircleCI`.
 
 ### Aggregates
 
@@ -58,6 +61,52 @@ A lower-is-better level holds values **under** its threshold; a higher-is-better
 **at or above** it. Thresholds use the stored unit: hours, lines, a fraction for `ratio`, items per
 week for `per_week`.
 
+### Split
+
+One definition, one tile per value of a column of the fact query, for example one tile per CI
+pipeline:
+
+```yaml
+split:
+  by: pipeline # a column the fact query returns
+  values: select name as value from pipeline order by position # optional
+```
+
+| Field    | Meaning                                                                                                                                                     |
+| -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `by`     | The column whose values get a tile each                                                                                                                     |
+| `values` | SQL returning one column `value`: the tiles, in order, including values with no facts yet. Without it, the values found in the facts, in alphabetical order |
+
+Each tile is named after its value ("Vite CI") and shows the metric's name beside it. Its ID is
+`<id>__<value in snake_case>`, for example `pipeline_duration__vite_ci`; links to the dashboard use
+that ID.
+
+### Breakdown
+
+The parts each item is made of, on the item's own timeline, for example the jobs of a pipeline run.
+The history panel draws the typical item as a waterfall and lists every part
+([Dashboard reference](dashboard.md#breakdown)).
+
+```yaml
+breakdown:
+  noun: jobs # plural noun for the parts
+  parts: |
+    select pipeline_run_key as item_key, name as part, workflow as lane,
+           queued_at, started_at, completed_at as ended_at
+    from pipeline_job
+```
+
+The `parts` query returns one row per part:
+
+| Column       | Type      | Meaning                                                           |
+| ------------ | --------- | ----------------------------------------------------------------- |
+| `item_key`   | text      | The item the part belongs to: a fact's `item_key`                 |
+| `part`       | text      | The part's name                                                   |
+| `lane`       | text      | Optional: a group of parts, for example the workflow; may be null |
+| `queued_at`  | timestamp | When the part started waiting; null when it never waited          |
+| `started_at` | timestamp | When it started                                                   |
+| `ended_at`   | timestamp | When it ended; parts that have not started or ended are left out  |
+
 ## Fact query
 
 `fact` is DuckDB SQL over the generic model. It must return exactly these columns, one row per item:
@@ -70,6 +119,9 @@ week for `per_week`.
 | `repo`     | text         | `owner/name`                                         |
 | `labels`   | list of text | PR label names; `[]::VARCHAR[]` when not applicable  |
 | `actor_id` | text         | GitHub user ID behind the item                       |
+| `url`      | text         | Optional: a link to the item, e.g. the run on GitHub |
+
+A definition with `split` also returns its `split.by` column.
 
 You don't return teams. When the installation has teams and the metric declares the `team` dimension,
 the pipeline adds `teams` to each fact: the teams `actor_id`'s login belonged to at `ts`, from
@@ -127,6 +179,45 @@ Conversation comments are read up to the first 50 per PR.
 | `deployed_at`                   | Publication time of the first release in the burst |
 | `tags`                          | Release tags grouped into this deployment          |
 | `actor_id`                      | Who published the release                          |
+
+### `pipeline`
+
+The pipelines of the installation config, in order.
+
+| Column      | Meaning                                   |
+| ----------- | ----------------------------------------- |
+| `name`      | Pipeline name                             |
+| `position`  | Place in the config, from 0               |
+| `repo`      | Repository `owner/name`                   |
+| `workflows` | Workflow file names                       |
+| `branch`    | The branch whose runs count; null for all |
+
+### `pipeline_run`
+
+One run of a pipeline per commit: the latest run of each of its workflows for that commit on its
+branch. Re-run attempts replace earlier attempts.
+
+| Column               | Meaning                                                                                   |
+| -------------------- | ----------------------------------------------------------------------------------------- |
+| `key`                | `<pipeline>@<commit SHA>`                                                                 |
+| `pipeline`, `repo`   | Pipeline name, repository                                                                 |
+| `head_sha`, `branch` | Commit and branch                                                                         |
+| `started_at`         | When the first workflow's latest attempt started                                          |
+| `ended_at`           | When its last job ended                                                                   |
+| `conclusion`         | `success` when every workflow succeeded, `failure` when one failed, else e.g. `cancelled` |
+| `complete`           | Every workflow of the pipeline has run for this commit                                    |
+| `url`, `actor_id`    | The first workflow run on GitHub; who triggered it                                        |
+
+### `pipeline_job`
+
+The jobs of those workflow runs (latest attempt).
+
+| Column                                    | Meaning                                                          |
+| ----------------------------------------- | ---------------------------------------------------------------- |
+| `key`, `pipeline_run_key`                 | Job key; the pipeline run                                        |
+| `pipeline`, `workflow`                    | Pipeline name; the workflow's name                               |
+| `name`, `conclusion`                      | Job name (matrix values included); `success`, `skipped`, …       |
+| `queued_at`, `started_at`, `completed_at` | Waiting for a runner from `queued_at`; running from `started_at` |
 
 ### `team_member`
 
