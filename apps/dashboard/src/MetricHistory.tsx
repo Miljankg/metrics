@@ -1,4 +1,5 @@
 import { type Fact, type ManifestMetric, type Period, series, type TimeGrain } from '@metrics/core';
+import { ArrowRightIcon } from 'lucide-react';
 import {
   lazy,
   type RefObject,
@@ -23,7 +24,6 @@ import {
   TableRow,
 } from '@/components/ui/table.tsx';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs.tsx';
-import { Breakdown } from './Breakdown.tsx';
 import { aggregateLabel, bucketLabel, formatPoint, timeGrains } from './history.ts';
 import { type SnappedTab, snapTab, tabOutline } from './tab-outline.ts';
 
@@ -45,6 +45,9 @@ interface MetricHistoryProps {
   grain: TimeGrain;
   onGrainChange: (grain: TimeGrain) => void;
   onClose: () => void;
+  /** The metric's page (020), where the breakdown, items and stages are. */
+  pageHref?: string;
+  onOpenPage?: () => void;
 }
 
 /** One metric over time: a line per day or week of the period, with a table view of the same data. */
@@ -58,6 +61,8 @@ export function MetricHistory({
   grain,
   onGrainChange,
   onClose,
+  pageHref,
+  onOpenPage,
 }: MetricHistoryProps) {
   const titleId = useId();
   const points = useMemo(
@@ -110,6 +115,20 @@ export function MetricHistory({
               options={timeGrains(metric).map((g) => ({ value: g, text: GRAIN_LABEL[g] }))}
               onChange={onGrainChange}
             />
+            {pageHref && onOpenPage && (
+              <Button variant="outline" size="sm" asChild className="text-xs font-normal">
+                <a
+                  href={pageHref}
+                  onClick={(event) => {
+                    event.preventDefault();
+                    onOpenPage();
+                  }}
+                >
+                  Open page
+                  <ArrowRightIcon aria-hidden="true" className="size-3.5" />
+                </a>
+              </Button>
+            )}
             <Button
               variant="ghost"
               size="sm"
@@ -174,16 +193,10 @@ export function MetricHistory({
         </Tabs>
 
         {metric.breakdown && (
-          <section
-            aria-label={`${metric.name}: ${metric.breakdown.noun}`}
-            className="flex flex-col gap-3 border-t border-border/60 pt-3"
-          >
-            <Breakdown
-              metric={{ ...metric, breakdown: metric.breakdown }}
-              facts={facts}
-              period={period}
-            />
-          </section>
+          <p className="m-0 border-t border-border/60 pt-3 text-xs text-muted-foreground">
+            The {metric.breakdown.noun} of the typical {metric.itemNoun.replace(/s$/, '')} and of
+            every one in the period are on the metric's page.
+          </p>
         )}
       </PanelReveal>
     </section>

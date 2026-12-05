@@ -27,6 +27,7 @@ import { type FilterMenu, filterOptions, type KnownValues } from './filter-optio
 import { isStale, periodStatement, timeAgo } from './header.ts';
 import { defaultGrain, filledDayShare } from './history.ts';
 import { MetricHistory } from './MetricHistory.tsx';
+import { MetricPage } from './MetricPage.tsx';
 import { MetricTile, tileId } from './MetricTile.tsx';
 import { MultiSelect } from './MultiSelect.tsx';
 import { PeriodSelect } from './PeriodSelect.tsx';
@@ -36,16 +37,21 @@ import {
   type PageSection,
   pageOf,
   sectionDefault,
-  sectionFiltered,
   sectionFilters,
   withoutGlobal,
-  withoutSection,
-  withSectionFilter,
 } from './page.ts';
+import { SCOPE_LABEL, SectionFilters } from './SectionFilters.tsx';
 import { rampSteps, stageShares } from './stages.ts';
 import { sectionSummary, summaryPhrases } from './summary.ts';
 import { useTheme } from './theme.ts';
-import { type FilterSelection, resolvePeriod, useViewState, type ViewState } from './view-state.ts';
+import {
+  type FilterSelection,
+  resolvePeriod,
+  useViewState,
+  type ViewState,
+  type ViewUpdate,
+  viewHref,
+} from './view-state.ts';
 
 const HISTORY_ID = 'metric-history';
 
@@ -125,9 +131,6 @@ function LoadingTiles() {
   );
 }
 
-/** Lighter than the controls: says what a row of filters applies to. */
-const SCOPE_LABEL = 'text-xs font-medium whitespace-nowrap text-muted-foreground';
-
 /**
  * The page (018): a header with the filters for every section (period, repository) and links to the
  * sections, kept in view while scrolling; then the sections, each with its own filters next to its
@@ -161,6 +164,12 @@ function Dashboard({ data, themeToggle }: { data: SiteData; themeToggle: ReactNo
   );
   const globalFiltered = page.global.some((m) => (view.filters[m.dimension]?.length ?? 0) > 0);
   const current = useCurrentSection(page.sections.map((s) => `section-${s.id}`));
+  // A metric's page (020) replaces the sections; an unknown id shows the dashboard.
+  const target = view.page
+    ? page.sections
+        .flatMap((section) => section.metrics.map((metric) => ({ metric, section })))
+        .find(({ metric }) => metric.id === view.page)
+    : undefined;
   const asOf = new Date(manifest.dataAsOf);
   const now = new Date();
   const stale = isStale(asOf, now);
@@ -230,7 +239,7 @@ function Dashboard({ data, themeToggle }: { data: SiteData; themeToggle: ReactNo
                 {periodStatement(view, periodLabel, period.days)}
               </p>
             </fieldset>
-            {page.sections.length > 1 && (
+            {page.sections.length > 1 && !target && (
               <nav aria-label="Sections" className="flex items-center gap-1 text-xs">
                 {page.sections.map((s) => {
                   const here = current === `section-${s.id}`;
@@ -252,21 +261,35 @@ function Dashboard({ data, themeToggle }: { data: SiteData; themeToggle: ReactNo
           </div>
         </div>
       </header>
-      <main className={`${PAGE} flex flex-col gap-12 pt-6 pb-12`}>
-        {page.sections.map((section) => (
-          <Section
-            key={section.id}
-            section={section}
-            page={page}
-            data={data}
-            view={view}
-            setView={setView}
-            period={period}
-            periodLabel={periodLabel}
-            known={known}
-          />
-        ))}
-      </main>
+      {target ? (
+        <MetricPage
+          metric={target.metric}
+          section={target.section}
+          page={page}
+          data={data}
+          view={view}
+          setView={setView}
+          period={period}
+          periodLabel={periodLabel}
+          known={known}
+        />
+      ) : (
+        <main className={`${PAGE} flex flex-col gap-12 pt-6 pb-12`}>
+          {page.sections.map((section) => (
+            <Section
+              key={section.id}
+              section={section}
+              page={page}
+              data={data}
+              view={view}
+              setView={setView}
+              period={period}
+              periodLabel={periodLabel}
+              known={known}
+            />
+          ))}
+        </main>
+      )}
     </>
   );
 }
@@ -320,7 +343,7 @@ interface SectionProps {
   page: Page;
   data: SiteData;
   view: ViewState;
-  setView: (patch: Partial<ViewState>) => void;
+  setView: (patch: Partial<ViewState>, update?: ViewUpdate) => void;
   period: Period;
   periodLabel: string;
   known: KnownValues;
@@ -343,16 +366,6 @@ function Section({ section, page, data, view, setView, period, periodLabel, know
   const titleId = useId();
   const filters = sectionFilters(view.filters, page, section);
   const menus = [...page.global, ...section.menus];
-  const options = filterOptions(
-    section.metrics.map((m) => ({
-      dimensions: dimensionIds(m.dimensions),
-      facts: data.facts.get(m.id) ?? [],
-    })),
-    known,
-    filters,
-    period,
-    section.menus,
-  );
   const defaults = Object.fromEntries(
     section.menus.map((m) => [m.dimension, sectionDefault(section, m.dimension)]),
   );
@@ -448,47 +461,15 @@ function Section({ section, page, data, view, setView, period, periodLabel, know
             </p>
           )}
         </div>
-        {section.menus.length > 0 && (
-          <fieldset className="m-0 flex flex-wrap items-center gap-2 border-0 p-0">
-            <legend className="sr-only">Filters for {section.name}</legend>
-            <span aria-hidden="true" className={SCOPE_LABEL}>
-              This section
-            </span>
-            {section.menus.map(({ dimension, label }) => {
-              const fallback = defaults[dimension];
-              return (
-                <MultiSelect
-                  key={dimension}
-                  label={label}
-                  options={options[dimension] ?? []}
-                  selected={filters[dimension] ? [...(filters[dimension] ?? [])] : []}
-                  allLabel={fallback ? `${fallback.join(', ')} (default)` : undefined}
-                  hint={
-                    fallback
-                      ? `Showing ${fallback.join(', ')} until you pick ${label.toLowerCase()}s.`
-                      : undefined
-                  }
-                  onChange={(next) =>
-                    setView({
-                      filters: withSectionFilter(view.filters, section, dimension, next),
-                    })
-                  }
-                />
-              );
-            })}
-            {sectionFiltered(view.filters, section) && (
-              <Button
-                variant="ghost"
-                size="sm"
-                aria-label={`Clear ${section.name} filters`}
-                onClick={() => setView({ filters: withoutSection(view.filters, section) })}
-                className="text-xs font-normal text-ink-2"
-              >
-                Clear
-              </Button>
-            )}
-          </fieldset>
-        )}
+        <SectionFilters
+          section={section}
+          page={page}
+          data={data}
+          view={view}
+          setView={setView}
+          period={period}
+          known={known}
+        />
       </div>
       {section.groups.map((group, g) => {
         const stages = stagesOf(group, data, factsOf, period);
@@ -524,6 +505,10 @@ function Section({ section, page, data, view, setView, period, periodLabel, know
                     grain={grain}
                     onGrainChange={(next) => setView({ grain: next })}
                     onClose={() => setView({ metric: null, grain: null })}
+                    pageHref={viewHref({ ...view, page: metric.id, metric: null, grain: null })}
+                    onOpenPage={() =>
+                      setView({ page: metric.id, metric: null, grain: null }, { push: true })
+                    }
                   />
                 ),
               ])}
