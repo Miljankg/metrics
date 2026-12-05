@@ -123,12 +123,30 @@ Opens right below its tile, joined to it by the outline.
 | **Day** / **Week** | Bucket size. Default: daily up to 31 days, weekly beyond, and weekly when fewer than half the days have a value (PRs that ship in releases). Weeks start on Monday, in your time zone |
 | **Chart**          | One point per bucket; hover a point for its value and item count. Rates are per day of the bucket that falls inside the period                                                        |
 | **Table**          | The same values as a table                                                                                                                                                            |
+| **Open page**      | Opens the metric's page, with the same period and filters                                                                                                                             |
 | **Close**          | Closes the chart                                                                                                                                                                      |
+
+## Metric page
+
+A page per metric for the question "why?": what the metric's definition offers, for the period and
+filters of the dashboard. Open it with **Open page** in a history chart; the address gets
+`page=<metric ID>`, so **Back** returns to the dashboard as it was.
+
+| Part                  | Shown for                        | What it holds                                                                                                                                                                                                                                                             |
+| --------------------- | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Breadcrumb            | every metric                     | **Dashboard** › section › metric; the first two go back                                                                                                                                                                                                                   |
+| Name and description  | every metric                     | The definition in words, and the section's own filters                                                                                                                                                                                                                    |
+| Numbers               | every metric                     | The aggregate and its change with the previous period's value; the benchmark's rated statistic and level; items; days with items                                                                                                                                          |
+| _Metric_ by week      | every metric                     | The aggregate per week, the rated statistic (e.g. P75) as a grey line, the benchmark levels as faint bands, the period shaded; **Table**                                                                                                                                  |
+| **Stages**            | metrics with stages (cycle time) | **Where the time goes**, and each stage's share and median with a link to its own page                                                                                                                                                                                    |
+| Every _item_          | metrics with a per-item grain    | One dot per item at its time, on a log axis when values span orders of magnitude, with the aggregate and rated lines; click a dot to open the item. **Table**: every item, worst first, with a link, its date and its longest stage; select **Date** or the value to sort |
+| The _parts_           | metrics with a breakdown         | The typical item's timed parts and every part's statistics (see [Breakdown](#breakdown))                                                                                                                                                                                  |
+| **About this metric** | every metric                     | How it is computed, which direction is better, the benchmark scale and the frameworks that define it                                                                                                                                                                      |
 
 ### Breakdown
 
-Metrics whose items have timed parts (**Pipeline duration**: a run's jobs) show them below the
-chart, for the period and filters you chose.
+Metrics whose items have timed parts (**Pipeline duration**: a run's jobs) show them on the metric's
+page, for the period and filters you chose.
 
 | Element        | Meaning                                                                                                                                                                                                |
 | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -151,6 +169,7 @@ The view is kept in the address, so a link reproduces it.
 | `pr_label`             | PR label name or `(no label)`; repeat                        | `pr_label=bug&pr_label=feat`        | all labels                   |
 | `team`                 | Team name or `(no team)`; repeat                             | `team=Platform`                     | all teams                    |
 | `trigger`, `branch`, … | A dimension a metric declares; `(none)` for no value; repeat | `trigger=Pull+request`              | the tile's default, else all |
+| `page`                 | Metric ID whose page is shown                                | `page=cycle_time`                   | the dashboard                |
 | `metric`               | Metric ID whose history is open                              | `metric=pickup_time`                | none                         |
 |                        | A pipeline tile: `<id>__<pipeline>`                          | `metric=pipeline_duration__vite_ci` |                              |
 | `grain`                | `day` or `week`                                              | `grain=week`                        | by period length and data    |
