@@ -15,6 +15,8 @@ export const factSchema = z.strictObject({
   teams: z.array(z.string()).optional(),
   /** Link to the item, e.g. the pipeline run on GitHub (M9). */
   url: z.url().optional(),
+  /** Values of the definition's own dimensions (017), by dimension id; absent = none. */
+  attributes: z.record(z.string(), z.string()).optional(),
 });
 
 export type Fact = z.infer<typeof factSchema>;

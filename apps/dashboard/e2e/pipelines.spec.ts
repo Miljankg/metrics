@@ -13,7 +13,8 @@ const pipelineTile = (id: string, name: string) => ({
   unit: 'hours',
   direction: 'lower_is_better',
   grains: ['day', 'week'],
-  dimensions: ['repo'],
+  dimensions: ['repo', { id: 'trigger', label: 'Trigger' }, { id: 'branch', label: 'Branch' }],
+  defaultFilters: { trigger: ['Merge to default branch'] },
   group: 'CI pipelines',
   split: { metric: 'Pipeline duration', value: name },
   facts: `facts/pipeline_duration__${id}.json`,
@@ -28,15 +29,24 @@ const manifest = {
 };
 
 const minutes = [5, 6, 4, 7, 5.5];
-const facts = minutes.map((m, i) => ({
-  item_key: `Web CI@${i}`,
-  ts: daysAgo(i * 3 + 1),
+const run = (key: string, ago: number, m: number, trigger: string, branch: string) => ({
+  item_key: key,
+  ts: daysAgo(ago),
   value: m / 60,
   repo: 'acme/web',
   labels: [],
   actor_id: 'u',
-  url: `https://github.com/acme/web/actions/runs/${i}`,
-}));
+  url: `https://github.com/acme/web/actions/runs/${key.slice(-1)}`,
+  attributes: { trigger, branch },
+});
+const facts = [
+  ...minutes.map((m, i) => run(`Web CI@${i}`, i * 3 + 1, m, 'Merge to default branch', 'main')),
+  // Pull request runs: three into main, one into next.
+  run('Web CI@pr@a', 2, 2, 'Pull request', 'main'),
+  run('Web CI@pr@b', 3, 2, 'Pull request', 'main'),
+  run('Web CI@pr@c', 4, 2, 'Pull request', 'main'),
+  run('Web CI@pr@d', 5, 3, 'Pull request', 'next'),
+];
 const parts = minutes.map((m, i) => ({
   item_key: `Web CI@${i}`,
   start: daysAgo(i * 3 + 1),
@@ -78,4 +88,43 @@ test('shows a tile per pipeline and the typical run’s jobs in its history', as
   await expect(waterfall.getByText(/Test: node-24, ubuntu-latest: .*critical path/)).toBeAttached();
   const table = page.getByRole('table', { name: /All jobs in the period/ });
   await expect(table.getByRole('rowheader').first()).toHaveText('Test: node-24, ubuntu-latest');
+});
+
+test('filters a pipeline by trigger, then by branch, starting from its default trigger', async ({
+  page,
+}) => {
+  await page.route('**/data/manifest.json', (route) => route.fulfill({ json: manifest }));
+  await page.route('**/data/facts/pipeline_duration__web_ci.json', (route) =>
+    route.fulfill({ json: facts }),
+  );
+  await page.route('**/data/facts/pipeline_duration__docs_ci.json', (route) =>
+    route.fulfill({ json: [] }),
+  );
+  await page.goto('./');
+
+  const tile = page.getByRole('article', { name: 'Web CI · Pipeline duration' });
+  // The pipeline's default trigger until one is picked.
+  await expect(tile).toContainText('5 runs');
+  await expect(tile).toContainText('Trigger: Merge to default branch (default)');
+
+  await page.getByRole('button', { name: /^Trigger:/ }).click();
+  await page
+    .getByRole('dialog', { name: 'Trigger' })
+    .getByRole('checkbox', { name: 'Pull request' })
+    .check();
+  await page.keyboard.press('Escape');
+  await expect(tile).toContainText('4 runs');
+  await expect(tile).toContainText('2min');
+  await expect(tile).not.toContainText('(default)');
+  await expect(page).toHaveURL(/trigger=Pull\+request/);
+
+  // The Branch menu lists the branches of the picked trigger: pull requests target main and next.
+  await page.getByRole('button', { name: /^Branch:/ }).click();
+  const branches = page.getByRole('dialog', { name: 'Branch' });
+  await expect(branches.getByRole('checkbox')).toHaveCount(3); // No branch, main, next
+  await branches.getByRole('checkbox', { name: 'next' }).check();
+  await page.keyboard.press('Escape');
+  await expect(tile).toContainText('1 runs');
+  await expect(tile).toContainText('3min');
+  await expect(page).toHaveURL(/branch=next/);
 });

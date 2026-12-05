@@ -2,12 +2,13 @@ import {
   type Dimension,
   type Fact,
   lastNDays,
+  type ManifestMetric,
   NO_FILTERS,
   NO_PR_LABEL,
   NO_TEAM,
 } from '@metrics/core';
 import { describe, expect, it } from 'vitest';
-import { filterOptions } from './filter-options.ts';
+import { filterMenus, filterOptions } from './filter-options.ts';
 
 const now = new Date('2026-11-29T12:00:00Z');
 const period = lastNDays(now, 30);
@@ -73,9 +74,12 @@ describe('filterOptions', () => {
       { repo: ['acme/api'], pr_label: ['bug'], team: ['Platform'] },
       period,
     );
+    // "bug" has no items within the other selections but stays listed: it is selected and must be
+    // possible to untick.
     expect(pairs(options.pr_label)).toEqual([
       ['No label', 0],
       ['docs', 1],
+      ['bug', 0],
     ]);
     expect(pairs(options.team)).toEqual([
       ['No team', 0],
@@ -85,5 +89,49 @@ describe('filterOptions', () => {
     ]);
     // The deployment ignores the PR label and team filters, as its tile does.
     expect(options.repo.map((o) => o.count)).toEqual([2, 0, 0]);
+  });
+
+  it('lists a definition’s own dimension with its "none" value', () => {
+    const withTrigger = [
+      {
+        dimensions: ['repo', 'trigger'],
+        facts: [
+          { ...fact('a', 'acme/web', []), attributes: { trigger: 'Pull request' } },
+          { ...fact('b', 'acme/web', []), attributes: { trigger: 'Pull request' } },
+          { ...fact('c', 'acme/web', []), attributes: { trigger: 'Merge to default branch' } },
+          fact('d', 'acme/web', []),
+        ],
+      },
+    ];
+    const options = filterOptions(withTrigger, known, NO_FILTERS, period, [
+      { dimension: 'trigger', noneLabel: 'No trigger' },
+    ]);
+    expect(pairs(options.trigger ?? [])).toEqual([
+      ['No trigger', 1],
+      ['Pull request', 2],
+      ['Merge to default branch', 1],
+    ]);
+  });
+});
+
+describe('filterMenus', () => {
+  const metric = (dimensions: ManifestMetric['dimensions']) => ({ dimensions });
+
+  it('lists the built-in menus, then each declared dimension once, in manifest order', () => {
+    const menus = filterMenus(
+      [
+        metric(['repo', 'pr_label']),
+        metric(['repo', { id: 'trigger', label: 'Trigger' }, { id: 'branch', label: 'Branch' }]),
+        metric([{ id: 'trigger', label: 'Run trigger' }]),
+      ],
+      false,
+    );
+    expect(menus.map((m) => [m.dimension, m.label, m.noneLabel])).toEqual([
+      ['repo', 'Repository', null],
+      ['pr_label', 'PR label', 'No label'],
+      ['trigger', 'Trigger', 'No trigger'],
+      ['branch', 'Branch', 'No branch'],
+    ]);
+    expect(filterMenus([], true).map((m) => m.dimension)).toEqual(['repo', 'pr_label', 'team']);
   });
 });

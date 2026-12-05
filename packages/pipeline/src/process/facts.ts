@@ -1,5 +1,11 @@
 import type { DuckDBConnection } from '@duckdb/node-api';
-import { type Fact, factSchema, type ItemParts, type MetricDefinition } from '@metrics/core';
+import {
+  type CustomDimension,
+  type Fact,
+  factSchema,
+  type ItemParts,
+  type MetricDefinition,
+} from '@metrics/core';
 
 /** Facts of a definition, with each fact's value of the `split.by` column when it has one. */
 export interface ComputedFacts {
@@ -53,9 +59,19 @@ export async function computeFacts(
       ), []::VARCHAR[]) as teams`
     : '';
   const urlColumn = columns.has('url') ? ', url' : '';
+  // The definition's own dimensions (017): one column each, read into `attributes`.
+  const custom = definition.dimensions.filter((d): d is CustomDimension => typeof d !== 'string');
+  for (const d of custom) {
+    if (!columns.has(d.column ?? d.id)) {
+      throw new Error(`${what} has no column "${d.column ?? d.id}" for dimension "${d.id}"`);
+    }
+  }
+  const customColumns = custom
+    .map((d, i) => `, "${d.column ?? d.id}"::VARCHAR as dim_${i}`)
+    .join('');
   const splitColumn = split ? `, "${split}"::VARCHAR as split_value` : '';
   const sql = `
-    select item_key, epoch_ms(ts) as ts_ms, value::DOUBLE as value, repo, labels, actor_id${teamsColumn}${urlColumn}${splitColumn}
+    select item_key, epoch_ms(ts) as ts_ms, value::DOUBLE as value, repo, labels, actor_id${teamsColumn}${urlColumn}${customColumns}${splitColumn}
     from (${definition.fact}) as fact
     order by ts_ms, item_key`;
   const rows = await rowsOf(connection, sql, what);
@@ -69,6 +85,7 @@ export async function computeFacts(
       actor_id: row.actor_id,
       ...(teams ? { teams: row.teams ?? [] } : {}),
       ...(row.url ? { url: row.url } : {}),
+      ...attributesOf(row, custom),
     };
     const result = factSchema.safeParse(candidate);
     if (!result.success) {
@@ -82,16 +99,51 @@ export async function computeFacts(
   return split ? { facts, splitValues: rows.map((r) => String(r.split_value ?? '')) } : { facts };
 }
 
-/** The tiles of a split definition, in order: its `values` query, else the facts' values sorted. */
+function attributesOf(row: Record<string, unknown>, custom: readonly CustomDimension[]) {
+  const attributes: Record<string, string> = {};
+  custom.forEach((d, i) => {
+    const value = row[`dim_${i}`];
+    if (value !== null && value !== undefined && value !== '') attributes[d.id] = String(value);
+  });
+  return Object.keys(attributes).length > 0 ? { attributes } : {};
+}
+
+/** One tile of a split definition: its value and its default filters by dimension id (017). */
+export interface SplitTile {
+  value: string;
+  defaultFilters?: Record<string, string[]>;
+}
+
+/**
+ * The tiles of a split definition, in order: its `values` query, else the facts' values sorted. A
+ * `values` column named after one of the definition's dimensions holds the tile's default filter.
+ */
 export async function splitValuesOf(
   connection: DuckDBConnection,
   definition: MetricDefinition,
   fromFacts: readonly string[],
-): Promise<string[]> {
+): Promise<SplitTile[]> {
   const query = definition.split?.values;
-  if (!query) return [...new Set(fromFacts)].sort();
+  if (!query) return [...new Set(fromFacts)].sort().map((value) => ({ value }));
   const rows = await rowsOf(connection, query, `Metric "${definition.id}": split values query`);
-  return [...new Set(rows.map((r) => String(r.value)))];
+  const ids = definition.dimensions.map((d) => (typeof d === 'string' ? d : d.id));
+  const seen = new Set<string>();
+  const tiles: SplitTile[] = [];
+  for (const row of rows) {
+    const value = String(row.value);
+    if (seen.has(value)) continue;
+    seen.add(value);
+    const defaults: Record<string, string[]> = {};
+    for (const id of ids) {
+      const cell = row[id];
+      const list = (Array.isArray(cell) ? cell : cell === null || cell === undefined ? [] : [cell])
+        .map(String)
+        .filter((v) => v !== '');
+      if (list.length > 0) defaults[id] = list;
+    }
+    tiles.push(Object.keys(defaults).length > 0 ? { value, defaultFilters: defaults } : { value });
+  }
+  return tiles;
 }
 
 /**

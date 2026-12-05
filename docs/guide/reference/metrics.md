@@ -471,7 +471,7 @@ group by d.key, d.deployed_at, d.repo, d.actor_id
 
 ## Pipeline duration
 
-How long a CI pipeline takes: from the start of a commit's run to the end of its last job, waiting for runners included. A pipeline is one or more GitHub Actions workflows on a branch (`pipelines` in the installation config); with several workflows, one run per commit, counted once every workflow has run. Only successful runs: failed and cancelled runs stop early. Re-runs count from the start of the latest attempt.
+How long a CI pipeline takes: from the start of a commit's run to the end of its last job, waiting for runners included. A pipeline is one or more GitHub Actions workflows on a branch (`pipelines` in the installation config); with several workflows, one run per commit, counted once every workflow has run. Only successful runs: failed and cancelled runs stop early. Re-runs count from the start of the latest attempt. Filter by trigger (merge to the default branch, pull request, merge queue, release, …) and by the branch it is about: a pull request's target branch, the pushed branch, or the tag.
 
 | Property | Value |
 | --- | --- |
@@ -481,7 +481,7 @@ How long a CI pipeline takes: from the start of a commit's run to the end of its
 | Headline | Median; duration (shown in s, min, h or d) |
 | Direction | Lower is better |
 | History chart | per day, per week |
-| Filters | repository |
+| Filters | repository, trigger, branch |
 | Reads | `pipeline_run`, `pipeline_job` |
 | Dashboard group | CI pipelines |
 | Tiles | one per value of `pipeline` |
@@ -500,7 +500,7 @@ Fact query (one row per item):
 select key as item_key,
        ended_at as ts,
        greatest(0, epoch(ended_at - started_at) / 3600.0) as value,
-       repo, []::VARCHAR[] as labels, actor_id, url, pipeline
+       repo, []::VARCHAR[] as labels, actor_id, url, pipeline, trigger, branch
 from pipeline_run
 where conclusion = 'success' and complete
 ```

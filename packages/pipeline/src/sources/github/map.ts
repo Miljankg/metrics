@@ -24,6 +24,9 @@ export interface PullRequestRow {
   updated_at: string;
   title: string | null;
   base_ref: string | null;
+  /** Source branch and its repository's owner (a fork's), to match workflow runs (017). */
+  head_ref: string | null;
+  head_owner: string | null;
   /** Whether the PR targets the repository's default branch; null when unknown (old records). */
   base_is_default: boolean | null;
   /** Author date of the PR's first commit (LinearB: coding starts). */
@@ -98,6 +101,8 @@ export function mapPullRequest(record: RawRecord<PullRequestNode>): {
     updated_at: node.updatedAt,
     title: node.title ?? null,
     base_ref: node.baseRefName ?? null,
+    head_ref: node.headRefName ?? null,
+    head_owner: node.headRepositoryOwner?.login ?? null,
     base_is_default:
       node.baseRefName && node.defaultBranch ? node.baseRefName === node.defaultBranch : null,
     first_commit_at: node.commits?.nodes[0]?.commit.authoredDate ?? null,

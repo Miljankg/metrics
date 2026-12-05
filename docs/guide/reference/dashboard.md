@@ -12,13 +12,18 @@ guided first look, see [Get started](../get-started.md).
 
 ## Controls
 
-| Control             | Options                                          | Effect                                                                                                        |
-| ------------------- | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
-| Period              | **7 d**, **30 d** (default), **90 d**, **180 d** | The last N days up to now, starting at local midnight N days ago                                              |
-| **Custom**          | **From** and **To** dates                        | Whole local days, both included; replaces the preset                                                          |
-| **Repository: All** | Any tracked repositories; search; **Clear**      | Only items from the selected repositories                                                                     |
-| **PR label: All**   | Any PR label, or **No label**; search; **Clear** | Only pull requests with any of the selected labels                                                            |
-| **Team: All**       | Any team, or **No team**; search; **Clear**      | Only pull requests whose author was in a selected team when they count; shown when the installation has teams |
+| Control             | Options                                                                  | Effect                                                                                                        |
+| ------------------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
+| Period              | **7 d**, **30 d** (default), **90 d**, **180 d**                         | The last N days up to now, starting at local midnight N days ago                                              |
+| **Custom**          | **From** and **To** dates                                                | Whole local days, both included; replaces the preset                                                          |
+| **Repository: All** | Any tracked repositories; search; **Clear**                              | Only items from the selected repositories                                                                     |
+| **PR label: All**   | Any PR label, or **No label**; search; **Clear**                         | Only pull requests with any of the selected labels                                                            |
+| **Team: All**       | Any team, or **No team**; search; **Clear**                              | Only pull requests whose author was in a selected team when they count; shown when the installation has teams |
+| **Trigger: All**    | What started a pipeline run, or **No trigger**; search; **Clear**        | Only pipeline runs with a selected trigger; overrides a tile's default trigger                                |
+| **Branch: All**     | The branches of the runs left after the other filters; search; **Clear** | Only runs about a selected branch: a pull request's target, the pushed branch, or the tag                     |
+
+Menus after **Team** come from the metrics shown (**Trigger** and **Branch** from **Pipeline
+duration**). Each menu's options and counts respect the other menus' selections.
 
 Tiles are grouped by the framework that defines them: **LinearB**, then **DORA**.
 
@@ -30,10 +35,10 @@ nothing moves: values change at once.
 
 ### Keyboard
 
-| Control                                | Keys                                                                                           |
-| -------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| Period, and **Day** / **Week**         | **Tab** to the group, arrow keys to move, **Space** or **Enter** to choose                     |
-| **Repository**, **PR label**, **Team** | **Enter** opens the menu; **Tab** through the options, **Space** to tick; **Escape** closes it |
+| Control                                   | Keys                                                                                           |
+| ----------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| Period, and **Day** / **Week**            | **Tab** to the group, arrow keys to move, **Space** or **Enter** to choose                     |
+| **Repository**, **PR label**, **Team**, … | **Enter** opens the menu; **Tab** through the options, **Space** to tick; **Escape** closes it |
 
 ## Tile
 
@@ -56,15 +61,16 @@ look like a dip.
 
 ### Tile messages
 
-| Message                                      | Cause                                                                 |
-| -------------------------------------------- | --------------------------------------------------------------------- |
-| **—** as headline                            | No items in the period                                                |
-| No _items_ in period                         | Same, in the basis line                                               |
-| → No change                                  | The change is under 0.5%                                              |
-| No comparison: data starts _date_            | The previous period starts before the collected history               |
-| No _items_ in the previous _N_ days          | Nothing to compare with                                               |
-| Partial: data starts _date_                  | The period starts before the collected history                        |
-| Not filtered by PR label / team / repository | The metric has no such dimension; the filter is ignored for this tile |
+| Message                                      | Cause                                                                                           |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| **—** as headline                            | No items in the period                                                                          |
+| No _items_ in period                         | Same, in the basis line                                                                         |
+| → No change                                  | The change is under 0.5%                                                                        |
+| No comparison: data starts _date_            | The previous period starts before the collected history                                         |
+| No _items_ in the previous _N_ days          | Nothing to compare with                                                                         |
+| Partial: data starts _date_                  | The period starts before the collected history                                                  |
+| Not filtered by PR label / team / repository | The metric has no such dimension; the filter is ignored for this tile                           |
+| _Menu_: _value_ (default)                    | The tile filters by its default value (a pipeline's trigger) until you pick values in that menu |
 
 ## History chart
 
@@ -95,17 +101,18 @@ chart, for the period and filters you chose.
 
 The view is kept in the address, so a link reproduces it.
 
-| Parameter  | Value                                 | Example                             | Default          |
-| ---------- | ------------------------------------- | ----------------------------------- | ---------------- |
-| `period`   | `7`, `30`, `90` or `180`              | `period=90`                         | `30` (omitted)   |
-| `from`     | Local date `YYYY-MM-DD`, with `to`    | `from=2026-10-01`                   | none             |
-| `to`       | Local date `YYYY-MM-DD`, with `from`  | `to=2026-10-31`                     | none             |
-| `repo`     | `owner/name`; repeat for several      | `repo=vitejs%2Fvite`                | all repositories |
-| `pr_label` | PR label name or `(no label)`; repeat | `pr_label=bug&pr_label=feat`        | all labels       |
-| `team`     | Team name or `(no team)`; repeat      | `team=Platform`                     | all teams        |
-| `metric`   | Metric ID whose history is open       | `metric=pickup_time`                | none             |
-|            | A pipeline tile: `<id>__<pipeline>`   | `metric=pipeline_duration__vite_ci` |                  |
-| `grain`    | `day` or `week`                       | `grain=week`                        | by period length |
+| Parameter              | Value                                                        | Example                             | Default                      |
+| ---------------------- | ------------------------------------------------------------ | ----------------------------------- | ---------------------------- |
+| `period`               | `7`, `30`, `90` or `180`                                     | `period=90`                         | `30` (omitted)               |
+| `from`                 | Local date `YYYY-MM-DD`, with `to`                           | `from=2026-10-01`                   | none                         |
+| `to`                   | Local date `YYYY-MM-DD`, with `from`                         | `to=2026-10-31`                     | none                         |
+| `repo`                 | `owner/name`; repeat for several                             | `repo=vitejs%2Fvite`                | all repositories             |
+| `pr_label`             | PR label name or `(no label)`; repeat                        | `pr_label=bug&pr_label=feat`        | all labels                   |
+| `team`                 | Team name or `(no team)`; repeat                             | `team=Platform`                     | all teams                    |
+| `trigger`, `branch`, … | A dimension a metric declares; `(none)` for no value; repeat | `trigger=Pull+request`              | the tile's default, else all |
+| `metric`               | Metric ID whose history is open                              | `metric=pickup_time`                | none                         |
+|                        | A pipeline tile: `<id>__<pipeline>`                          | `metric=pipeline_duration__vite_ci` |                              |
+| `grain`                | `day` or `week`                                              | `grain=week`                        | by period length             |
 
 `from` and `to` replace `period` when both are valid dates. Invalid values are ignored.
 

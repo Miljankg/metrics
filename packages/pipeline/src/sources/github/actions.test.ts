@@ -46,8 +46,11 @@ const job = (id: number): ApiJob => ({
   html_url: null,
 });
 
-/** A fake REST API: the runs newest first (2 per page), two jobs per run, a falling rate limit. */
-function fakeClient(runs: ApiWorkflowRun[], startRemaining = 5000) {
+/**
+ * A fake REST API: runs newest first, two jobs per run, a falling rate limit. With `fullAbove` (ms),
+ * windows longer than that report more runs than GitHub lists (1,500).
+ */
+function fakeClient(runs: ApiWorkflowRun[], startRemaining = 5000, fullAbove?: number) {
   let remaining = startRemaining;
   const paths: string[] = [];
   return {
@@ -60,12 +63,18 @@ function fakeClient(runs: ApiWorkflowRun[], startRemaining = 5000) {
         const id = Number(jobs[1]);
         return { data: { total_count: 2, jobs: [job(id * 10), job(id * 10 + 1)] } as T, remaining };
       }
-      const created = decodeURIComponent(path.match(/created=([^&]+)/)?.[1] ?? '').slice(2);
+      const [from = '', to = ''] = decodeURIComponent(
+        path.match(/created=([^&]+)/)?.[1] ?? '',
+      ).split('..');
       const page = Number(path.match(/page=(\d+)$/)?.[1]);
-      const matching = runs.filter((r) => r.created_at >= created.replace('Z', ''));
+      const matching = runs.filter((r) => r.created_at >= from && r.created_at <= to);
       // per_page is 100 in the collector; the fake honours it.
       const slice = matching.slice((page - 1) * 100, page * 100);
-      return { data: { total_count: matching.length, workflow_runs: slice } as T, remaining };
+      const total =
+        fullAbove !== undefined && Date.parse(to) - Date.parse(from) > fullAbove
+          ? 1500
+          : matching.length;
+      return { data: { total_count: total, workflow_runs: slice } as T, remaining };
     },
   };
 }
@@ -78,6 +87,11 @@ const RUNS = [
   run(2, '2026-11-20T10:00:00Z'),
   run(1, '2026-11-02T10:00:00Z'),
 ];
+/** The created ranges of the list requests, in order. */
+const listed = (paths: string[]) =>
+  paths
+    .filter((p) => p.includes('/runs?'))
+    .map((p) => decodeURIComponent(p.match(/created=([^&]+)/)?.[1] ?? ''));
 const stateOf = (raw: RawStore) =>
   raw.readState<RunsState>('github', RUNS_STREAM, 'acme__web__ci.yml__main');
 
@@ -91,8 +105,16 @@ describe('collectWorkflowRuns', () => {
       now,
     });
     expect(result).toEqual({ repo: REPO, workflow: 'ci.yml', fetched: 3, complete: true });
+    // Week by week, newest first.
+    expect(listed(client.paths)).toEqual([
+      '2026-11-22T05:00:00Z..2026-11-29T05:00:00Z',
+      '2026-11-15T05:00:00Z..2026-11-22T05:00:00Z',
+      '2026-11-08T05:00:00Z..2026-11-15T05:00:00Z',
+      '2026-11-01T05:00:00Z..2026-11-08T05:00:00Z',
+      '2026-11-01T00:00:00Z..2026-11-01T05:00:00Z',
+    ]);
     expect(client.paths[0]).toBe(
-      `/repos/${REPO}/actions/workflows/ci.yml/runs?status=completed&per_page=100&created=%3E%3D2026-11-01T00%3A00%3A00Z&branch=main&page=1`,
+      `/repos/${REPO}/actions/workflows/ci.yml/runs?status=completed&per_page=100&branch=main&created=2026-11-22T05%3A00%3A00Z..2026-11-29T05%3A00%3A00Z&page=1`,
     );
     const records = await raw.readLatest<WorkflowRunPayload>('github', RUNS_STREAM);
     expect(records.map((r) => r.id).sort()).toEqual([
@@ -114,7 +136,7 @@ describe('collectWorkflowRuns', () => {
     const later = fakeClient([run(4, '2026-11-29T01:00:00Z'), ...RUNS]);
     const [result] = await collectWorkflowRuns(later, raw, { pipelines: [PIPELINE], since, now });
     expect(result?.fetched).toBe(1);
-    expect(decodeURIComponent(later.paths[0] ?? '')).toContain('created=>=2026-11-27T10:00:00Z');
+    expect(listed(later.paths)).toEqual(['2026-11-27T10:00:00Z..2026-11-29T05:00:00Z']);
     // One list call, one jobs call for the new run.
     expect(later.paths).toHaveLength(2);
   });
@@ -129,11 +151,13 @@ describe('collectWorkflowRuns', () => {
 
   it('stops at the rate-limit reserve and resumes from the start next time', async () => {
     const raw = await store();
-    // 101 requests left, reserve 100: the list call and one jobs call, then it stops.
-    const first = await collectWorkflowRuns(fakeClient(RUNS, 101), raw, {
+    // One job request at a time, 102 requests left, reserve 100: a list call and one jobs call, the
+    // next list call, then it stops (a batch must fit above the reserve).
+    const first = await collectWorkflowRuns(fakeClient(RUNS, 102), raw, {
       pipelines: [PIPELINE],
       since,
       now,
+      concurrency: 1,
     });
     expect(first[0]).toMatchObject({ fetched: 1, complete: false });
     expect(await stateOf(raw)).toMatchObject({ complete: false, since: since.toISOString() });
@@ -145,7 +169,41 @@ describe('collectWorkflowRuns', () => {
     });
     expect(result).toMatchObject({ fetched: 2, complete: true });
     // From the recorded start, not the new --since.
-    expect(decodeURIComponent(second.paths[0] ?? '')).toContain('created=>=2026-11-01T00:00:00Z');
+    expect(listed(second.paths).at(-1)).toBe('2026-11-01T00:00:00Z..2026-11-01T05:00:00Z');
+  });
+
+  it('halves a window that holds more runs than GitHub lists', async () => {
+    const raw = await store();
+    const client = fakeClient(RUNS, 5000, 4 * 86_400_000);
+    const [result] = await collectWorkflowRuns(client, raw, {
+      pipelines: [PIPELINE],
+      since: new Date('2026-11-22T05:00:00Z'),
+      now,
+    });
+    expect(result?.fetched).toBe(1);
+    expect(listed(client.paths)).toEqual([
+      '2026-11-22T05:00:00Z..2026-11-29T05:00:00Z',
+      '2026-11-25T17:00:00Z..2026-11-29T05:00:00Z',
+      '2026-11-22T05:00:00Z..2026-11-25T17:00:00Z',
+    ]);
+  });
+
+  it('fetches the jobs of several runs at once, keeping every run', async () => {
+    const raw = await store();
+    const many = Array.from({ length: 12 }, (_, i) =>
+      run(100 + i, `2026-11-28T${String(10 + i).padStart(2, '0')}:00:00Z`),
+    );
+    const client = fakeClient(many);
+    const [result] = await collectWorkflowRuns(client, raw, {
+      pipelines: [PIPELINE],
+      since: new Date('2026-11-28T00:00:00Z'),
+      now,
+      concurrency: 5,
+    });
+    expect(result).toMatchObject({ fetched: 12, complete: true });
+    const records = await raw.readLatest<WorkflowRunPayload>('github', RUNS_STREAM);
+    expect(records).toHaveLength(12);
+    expect(records.every((r) => r.payload.jobs.length === 2)).toBe(true);
   });
 
   it('collects each workflow of the pipelines once', () => {

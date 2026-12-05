@@ -33,6 +33,8 @@ describe('mapPullRequest', () => {
       // Not in schema-version 1 records:
       title: null,
       base_ref: null,
+      head_ref: null,
+      head_owner: null,
       base_is_default: null,
       first_commit_at: null,
       commit_count: null,
@@ -105,6 +107,8 @@ describe('mapPullRequest', () => {
             },
           ],
         },
+        headRefName: 'fix/thing',
+        headRepositoryOwner: { login: 'carol' },
         comments: {
           totalCount: 1,
           nodes: [
@@ -132,6 +136,8 @@ describe('mapPullRequest', () => {
     expect(pullRequest).toMatchObject({
       title: 'Fix the thing',
       base_ref: 'main',
+      head_ref: 'fix/thing',
+      head_owner: 'carol',
       base_is_default: true,
       first_commit_at: '2026-10-30T08:00:00Z',
       commit_count: 4,

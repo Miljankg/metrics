@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { filterFacts, ignoredFilters, NO_PR_LABEL, NO_TEAM } from './filter.ts';
+import {
+  effectiveFilters,
+  filterFacts,
+  ignoredFilters,
+  NO_PR_LABEL,
+  NO_TEAM,
+  NO_VALUE,
+} from './filter.ts';
 import type { Fact } from './manifest.ts';
 
 const fact = (key: string, repo: string, labels: string[], teams?: string[]): Fact => ({
@@ -69,5 +76,41 @@ describe('ignoredFilters', () => {
       'pr_label',
       'team',
     ]);
+  });
+});
+
+describe('dimensions a definition declares (017)', () => {
+  const run = (key: string, trigger?: string, branch?: string): Fact => ({
+    ...fact(key, 'acme/web', []),
+    ...(trigger ? { attributes: { trigger, ...(branch ? { branch } : {}) } } : {}),
+  });
+  const runs = [
+    run('m', 'Merge to default branch', 'main'),
+    run('p1', 'Pull request', 'main'),
+    run('p2', 'Pull request', 'next'),
+    run('x'),
+  ];
+  const dims = ['repo', { id: 'trigger', label: 'Trigger' }, 'branch'] as const;
+
+  it('filters by a fact attribute, "(none)" matching facts without it', () => {
+    expect(keys(filterFacts(runs, { trigger: ['Pull request'] }, dims))).toEqual(['p1', 'p2']);
+    expect(keys(filterFacts(runs, { trigger: ['Pull request'], branch: ['next'] }, dims))).toEqual([
+      'p2',
+    ]);
+    expect(keys(filterFacts(runs, { trigger: [NO_VALUE] }, dims))).toEqual(['x']);
+    expect(ignoredFilters({ trigger: ['Pull request'] }, ['repo'])).toEqual(['trigger']);
+  });
+
+  it('applies a tile’s default filter only where the viewer picked nothing', () => {
+    const defaults = { trigger: ['Merge to default branch'] };
+    expect(effectiveFilters({}, defaults)).toEqual(defaults);
+    expect(effectiveFilters({ trigger: ['Pull request'] }, defaults)).toEqual({
+      trigger: ['Pull request'],
+    });
+    expect(effectiveFilters({ repo: ['acme/web'] }, defaults)).toEqual({
+      repo: ['acme/web'],
+      trigger: ['Merge to default branch'],
+    });
+    expect(effectiveFilters({ repo: [] }, undefined)).toEqual({ repo: [] });
   });
 });

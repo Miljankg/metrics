@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { App, groupByFramework } from './App.tsx';
+import { App, defaultNotes, groupByFramework } from './App.tsx';
 
 vi.mock('./HistoryChart.tsx', () => ({
   default: ({ label }: { label: string }) => <div role="img" aria-label={label} />,
@@ -291,5 +291,18 @@ describe('groupByFramework', () => {
       ['LinearB', ['a']],
       ['CI pipelines', ['p1', 'p2']],
     ]);
+  });
+});
+
+describe('defaultNotes', () => {
+  const menus = [
+    { dimension: 'trigger', label: 'Trigger', noun: 'trigger', noneLabel: 'No trigger' },
+  ];
+  const metric = { defaultFilters: { trigger: ['Merge to default branch'] } };
+
+  it('names a tile’s default filter until the viewer picks values in it', () => {
+    expect(defaultNotes(metric, {}, menus)).toEqual(['Trigger: Merge to default branch (default)']);
+    expect(defaultNotes(metric, { trigger: ['Pull request'] }, menus)).toEqual([]);
+    expect(defaultNotes({}, {}, menus)).toEqual([]);
   });
 });

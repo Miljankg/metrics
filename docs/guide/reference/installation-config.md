@@ -20,7 +20,7 @@ pipelines:
   - name: Vite CI
     repo: vitejs/vite
     workflows: [ci.yml]
-    branch: main
+    triggers: [merge]
 metrics:
   - cycle_time
   - pickup_time
@@ -33,22 +33,23 @@ teams:
 
 ## Fields
 
-| Field                                | Type                    | Required | Rule                                                                                                                                          |
-| ------------------------------------ | ----------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| `sources.github.repos`               | list of `owner/name`    | yes      | At least one; no duplicates                                                                                                                   |
-| `sources.github.initialSinceDays`    | positive integer        | yes      | Days of history the first collection of a repository fetches; `metrics collect --since` overrides it                                          |
-| `sources.github.releaseTags`         | map: repository → regex | no       | Only releases whose tag matches count as deployments; each key must be a tracked repository and each value a valid regular expression         |
-| `sources.github.initialRunSinceDays` | positive integer        | no       | Days of workflow runs the first collection of a pipeline fetches; default 30. Each run costs one API request                                  |
-| `pipelines`                          | list                    | no       | CI pipelines to measure, in tile order; names must be unique                                                                                  |
-| `pipelines[].name`                   | string                  | yes      | Name on the tile, e.g. `Vite CI`                                                                                                              |
-| `pipelines[].repo`                   | `owner/name`            | yes      | A tracked repository                                                                                                                          |
-| `pipelines[].workflows`              | list of file names      | yes      | GitHub Actions workflow files in `.github/workflows/`, e.g. `ci.yml`. Several make one run per commit                                         |
-| `pipelines[].branch`                 | branch name             | no       | Only runs of this branch count (pushes, schedules, manual runs; not pull requests from a fork branch of that name); every branch when omitted |
-| `metrics`                            | list of metric IDs      | no       | Which [metrics](metrics.md) to show, in this order within their group; no duplicates. Omit to show all                                        |
-| `teams.from`                         | `github` or `file`      | no       | Where team membership comes from; omit for no **Team** filter                                                                                 |
-| `teams.org`                          | organization login      | `github` | The organization whose teams to read                                                                                                          |
-| `teams.only`                         | list of team names      | no       | `github` only: these teams (name or slug); every visible team when omitted                                                                    |
-| `teams.file`                         | path                    | `file`   | The team file, relative to the installation file                                                                                              |
+| Field                                | Type                    | Required | Rule                                                                                                                                                                                        |
+| ------------------------------------ | ----------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `sources.github.repos`               | list of `owner/name`    | yes      | At least one; no duplicates                                                                                                                                                                 |
+| `sources.github.initialSinceDays`    | positive integer        | yes      | Days of history the first collection of a repository fetches; `metrics collect --since` overrides it                                                                                        |
+| `sources.github.releaseTags`         | map: repository → regex | no       | Only releases whose tag matches count as deployments; each key must be a tracked repository and each value a valid regular expression                                                       |
+| `sources.github.initialRunSinceDays` | positive integer        | no       | Days of workflow runs the first collection of a pipeline fetches; default 30. Each run costs one API request                                                                                |
+| `pipelines`                          | list                    | no       | CI pipelines to measure, in tile order; names must be unique                                                                                                                                |
+| `pipelines[].name`                   | string                  | yes      | Name on the tile, e.g. `Vite CI`                                                                                                                                                            |
+| `pipelines[].repo`                   | `owner/name`            | yes      | A tracked repository                                                                                                                                                                        |
+| `pipelines[].workflows`              | list of file names      | yes      | GitHub Actions workflow files in `.github/workflows/`, e.g. `ci.yml`. Several make one run per commit                                                                                       |
+| `pipelines[].branch`                 | branch name             | no       | Collect only runs of this branch (pushes, schedules, manual runs; not pull requests); every run when omitted. Saves API requests, but the Trigger filter then has little to show            |
+| `pipelines[].triggers`               | list of trigger codes   | no       | What the tile shows until you pick triggers in the **Trigger** filter: `merge`, `pull_request`, `merge_queue`, `push`, `release`, `schedule`, `manual`, `other`. Every trigger when omitted |
+| `metrics`                            | list of metric IDs      | no       | Which [metrics](metrics.md) to show, in this order within their group; no duplicates. Omit to show all                                                                                      |
+| `teams.from`                         | `github` or `file`      | no       | Where team membership comes from; omit for no **Team** filter                                                                                                                               |
+| `teams.org`                          | organization login      | `github` | The organization whose teams to read                                                                                                                                                        |
+| `teams.only`                         | list of team names      | no       | `github` only: these teams (name or slug); every visible team when omitted                                                                                                                  |
+| `teams.file`                         | path                    | `file`   | The team file, relative to the installation file                                                                                                                                            |
 
 ## Team file
 

@@ -45,6 +45,16 @@ describe('view state in the URL', () => {
     expect(serializeView(view)).toBe(search);
   });
 
+  it('keeps filters of dimensions that definitions declare, after the built-in ones', () => {
+    const view = parseView('?branch=next&metric=m&trigger=Pull+request&repo=acme%2Fweb');
+    expect(view.filters).toEqual({
+      branch: ['next'],
+      trigger: ['Pull request'],
+      repo: ['acme/web'],
+    });
+    expect(serializeView(view)).toBe('?metric=m&repo=acme%2Fweb&branch=next&trigger=Pull+request');
+  });
+
   it('reads PR labels from links made before the parameter was renamed', () => {
     const view = parseView('?label=bug&label=%28no+label%29');
     expect(view.filters.pr_label).toEqual(['bug', '(no label)']);

@@ -21,15 +21,19 @@ export interface ViewState {
   /** A custom range of local dates (`YYYY-MM-DD`, both included); replaces `period`. */
   range: DateRange | null;
   /**
-   * Selected values per dimension (empty = all), each kept in the URL under the dimension's id:
-   * `repo`, `pr_label` (NO_PR_LABEL selects unlabelled pull requests), `team` (NO_TEAM: no team).
+   * Selected values per dimension (missing or empty = all), each kept in the URL under the
+   * dimension's id: `repo`, `pr_label` (NO_PR_LABEL selects unlabelled pull requests), `team`
+   * (NO_TEAM: no team), and any dimension a definition declares, e.g. `trigger`, `branch` (017).
    */
   filters: FilterSelection;
 }
 
-export type FilterSelection = Record<Dimension, string[]>;
+export type FilterSelection = Readonly<Record<Dimension, string[]>>;
 
-export const NO_SELECTION: FilterSelection = { repo: [], pr_label: [], team: [] };
+export const NO_SELECTION: FilterSelection = {};
+
+/** URL parameters that are not filters. */
+const VIEW_PARAMS = new Set(['period', 'from', 'to', 'metric', 'grain']);
 
 /** Earlier URL parameter names, still read so old shared links open the same view. */
 const LEGACY_PARAMS: Partial<Record<Dimension, string>> = { pr_label: 'label' };
@@ -54,12 +58,7 @@ export function parseView(search: string): ViewState {
     metric: params.get('metric') || null,
     grain: GRAIN_VALUES.find((g) => g === grain) ?? null,
     period: PERIOD_OPTIONS.find((p) => p === period) ?? DEFAULT_PERIOD,
-    filters: Object.fromEntries(
-      DIMENSIONS.map((d) => {
-        const legacy = LEGACY_PARAMS[d];
-        return [d, unique([...params.getAll(d), ...(legacy ? params.getAll(legacy) : [])])];
-      }),
-    ) as FilterSelection,
+    filters: parseFilters(params),
   };
 }
 
@@ -73,11 +72,31 @@ export function serializeView(view: ViewState): string {
   }
   if (view.metric) params.set('metric', view.metric);
   if (view.grain) params.set('grain', view.grain);
-  for (const dimension of DIMENSIONS) {
-    for (const value of view.filters[dimension]) params.append(dimension, value);
+  // Built-in dimensions first, in their usual order, then the others as selected.
+  const ids = Object.keys(view.filters);
+  const ordered = [
+    ...DIMENSIONS.filter((d) => ids.includes(d)),
+    ...ids.filter((d) => !(DIMENSIONS as readonly string[]).includes(d)),
+  ];
+  for (const dimension of ordered) {
+    for (const value of view.filters[dimension] ?? []) params.append(dimension, value);
   }
   const query = params.toString();
   return query ? `?${query}` : '';
+}
+
+/** Every parameter that isn't part of the view is a dimension filter; legacy names still count. */
+function parseFilters(params: URLSearchParams): FilterSelection {
+  const legacy = Object.fromEntries(
+    Object.entries(LEGACY_PARAMS).map(([dimension, name]) => [name, dimension]),
+  );
+  const filters: Record<Dimension, string[]> = {};
+  for (const name of new Set(params.keys())) {
+    if (VIEW_PARAMS.has(name)) continue;
+    const dimension = legacy[name] ?? name;
+    filters[dimension] = unique([...(filters[dimension] ?? []), ...params.getAll(name)]);
+  }
+  return Object.fromEntries(Object.entries(filters).filter(([, values]) => values.length > 0));
 }
 
 /** Both dates must be real calendar dates; reversed dates are put in order. */

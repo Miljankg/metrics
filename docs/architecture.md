@@ -101,7 +101,9 @@ The schema (in `packages/core`) is the documentation: if it validates, the dashb
 Since M9 (ADR-0020) a definition can also say `split: { by: pipeline }` (one tile per value of a fact
 column, expanded by the pipeline into ordinary manifest metrics), `breakdown` (SQL for the timed
 parts of each item, e.g. a run's jobs, written to `facts/<id>.parts.json` and loaded when a history
-opens) and `group` (its dashboard section).
+opens) and `group` (its dashboard section). Since 017 (ADR-0021) it can declare its own filter
+dimensions (`{ id: trigger, label: Trigger }`, read from a fact column into `attributes`), and a
+split tile can carry default filters.
 
 ### Metric fact (the pre-processing boundary)
 
@@ -191,7 +193,7 @@ conventional commits (0010), site layout and docs portal (0011), installation co
 the product (0012), deployments and failures from GitHub releases and reverts (0014), benchmark tiers in definitions
 (0015), a weekly agent refresh of the user guide (0016), pluggable team sources with recorded
 membership history (0017), dashboard controls from shadcn/ui (0018), motion from transitions.dev (0019),
-one tile per value and timed parts in definitions (0020).
+one tile per value and timed parts in definitions (0020), filters declared by definitions (0021).
 
 ## 8. Risks and open questions
 

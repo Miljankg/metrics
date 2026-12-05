@@ -6,24 +6,24 @@ dashboard can show it. This page lists every field and the tables a fact query c
 
 ## Fields
 
-| Field         | Type                                                    | Required | Meaning                                                                         |
-| ------------- | ------------------------------------------------------- | -------- | ------------------------------------------------------------------------------- |
-| `id`          | `snake_case` string                                     | yes      | Stable ID, used in URLs and config; must equal the file name                    |
-| `name`        | string                                                  | yes      | Name on the tile                                                                |
-| `description` | string                                                  | yes      | Exact definition, shown behind the tile's **ⓘ**                                 |
-| `itemNoun`    | string                                                  | yes      | Plural noun for the items: "42 **PRs**"                                         |
-| `inputs`      | list of entity types                                    | yes      | Generic-model tables the query reads (see below)                                |
-| `fact`        | SQL (DuckDB)                                            | yes      | Query returning one row per item (see [Fact query](#fact-query))                |
-| `aggregate`   | `count`, `median`, `mean`, `p75`, `per_day`, `per_week` | yes      | How the items of a period become the headline                                   |
-| `unit`        | `hours`, `lines`, `count`, `ratio`                      | yes      | How values are stored and shown                                                 |
-| `direction`   | `lower_is_better`, `higher_is_better`, `neutral`        | yes      | Colors the comparison; neutral metrics are never green or red and have no tiers |
-| `grains`      | list of `day`, `week`, `item`                           | yes      | History chart options (`item` is reserved for a per-item view)                  |
-| `dimensions`  | list of `repo`, `pr_label`, `team`                      | yes      | Filters that apply; others are ignored with a note on the tile                  |
-| `references`  | list of `{ framework, name, url }`                      | no       | Frameworks that define the metric; the first one picks the tile's group         |
-| `group`       | string                                                  | no       | The tile's group on the dashboard, instead of the first reference's framework   |
-| `tiers`       | object                                                  | no       | Benchmark scale (see [Tiers](#tiers))                                           |
-| `split`       | object                                                  | no       | One tile per value of a fact column (see [Split](#split))                       |
-| `breakdown`   | object                                                  | no       | Timed parts of each item, shown in the history (see [Breakdown](#breakdown))    |
+| Field         | Type                                                    | Required | Meaning                                                                                        |
+| ------------- | ------------------------------------------------------- | -------- | ---------------------------------------------------------------------------------------------- |
+| `id`          | `snake_case` string                                     | yes      | Stable ID, used in URLs and config; must equal the file name                                   |
+| `name`        | string                                                  | yes      | Name on the tile                                                                               |
+| `description` | string                                                  | yes      | Exact definition, shown behind the tile's **ⓘ**                                                |
+| `itemNoun`    | string                                                  | yes      | Plural noun for the items: "42 **PRs**"                                                        |
+| `inputs`      | list of entity types                                    | yes      | Generic-model tables the query reads (see below)                                               |
+| `fact`        | SQL (DuckDB)                                            | yes      | Query returning one row per item (see [Fact query](#fact-query))                               |
+| `aggregate`   | `count`, `median`, `mean`, `p75`, `per_day`, `per_week` | yes      | How the items of a period become the headline                                                  |
+| `unit`        | `hours`, `lines`, `count`, `ratio`                      | yes      | How values are stored and shown                                                                |
+| `direction`   | `lower_is_better`, `higher_is_better`, `neutral`        | yes      | Colors the comparison; neutral metrics are never green or red and have no tiers                |
+| `grains`      | list of `day`, `week`, `item`                           | yes      | History chart options (`item` is reserved for a per-item view)                                 |
+| `dimensions`  | list of `repo`, `pr_label`, `team` or `{ id, label }`   | yes      | Filters that apply; others are ignored with a note on the tile (see [Dimensions](#dimensions)) |
+| `references`  | list of `{ framework, name, url }`                      | no       | Frameworks that define the metric; the first one picks the tile's group                        |
+| `group`       | string                                                  | no       | The tile's group on the dashboard, instead of the first reference's framework                  |
+| `tiers`       | object                                                  | no       | Benchmark scale (see [Tiers](#tiers))                                                          |
+| `split`       | object                                                  | no       | One tile per value of a fact column (see [Split](#split))                                      |
+| `breakdown`   | object                                                  | no       | Timed parts of each item, shown in the history (see [Breakdown](#breakdown))                   |
 
 `framework` is `LinearB`, `DORA` or `CircleCI`.
 
@@ -61,6 +61,26 @@ A lower-is-better level holds values **under** its threshold; a higher-is-better
 **at or above** it. Thresholds use the stored unit: hours, lines, a fraction for `ratio`, items per
 week for `per_week`.
 
+### Dimensions
+
+`repo`, `pr_label` and `team` are built in. A definition can also declare its own: a column of its
+fact query becomes a filter menu on the dashboard, next to the built-in ones.
+
+```yaml
+dimensions:
+  - repo
+  - { id: trigger, label: Trigger } # the fact query returns a `trigger` column
+  - { id: branch, label: Branch, column: target_branch } # or name the column
+```
+
+| Field    | Meaning                                                                                                                             |
+| -------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `id`     | `snake_case`; the URL parameter of the filter. Not `repo`, `pr_label`, `team`, `period`, `from`, `to`, `metric`, `grain` or `label` |
+| `label`  | The menu's name; "No _label_" selects facts without a value                                                                         |
+| `column` | The fact query column holding the value (one per fact, or null); defaults to `id`                                                   |
+
+Several definitions declaring the same `id` share one menu, named after the first.
+
 ### Split
 
 One definition, one tile per value of a column of the fact query, for example one tile per CI
@@ -72,10 +92,10 @@ split:
   values: select name as value from pipeline order by position # optional
 ```
 
-| Field    | Meaning                                                                                                                                                     |
-| -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `by`     | The column whose values get a tile each                                                                                                                     |
-| `values` | SQL returning one column `value`: the tiles, in order, including values with no facts yet. Without it, the values found in the facts, in alphabetical order |
+| Field    | Meaning                                                                                                                                                                                                                                                                                                                                                      |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `by`     | The column whose values get a tile each                                                                                                                                                                                                                                                                                                                      |
+| `values` | SQL returning a column `value`: the tiles, in order, including values with no facts yet. Without it, the values found in the facts, in alphabetical order. A column named after one of the definition's dimensions holds the tile's **default filter** (a value or a list; null for none): the tile filters by it until the viewer picks values in that menu |
 
 Each tile is named after its value ("Vite CI") and shows the metric's name beside it. Its ID is
 `<id>__<value in snake_case>`, for example `pipeline_duration__vite_ci`; links to the dashboard use
@@ -143,6 +163,7 @@ The tables are rebuilt from raw data on every run. Times are `TIMESTAMPTZ` in UT
 | `labels`                                                                    | Label names                                                                         |
 | `created_at`, `ready_for_review_at`, `merged_at`, `closed_at`, `updated_at` | Lifecycle times; `ready_for_review_at` is the last time a draft was marked ready    |
 | `base_ref`, `base_is_default`                                               | Target branch, and whether it is the repository's default branch                    |
+| `head_ref`, `head_owner`                                                    | Source branch, and the owner of its repository (a fork's owner)                     |
 | `first_commit_at`, `commit_count`                                           | Author date of the first commit; number of commits                                  |
 | `additions`, `deletions`, `changed_files`                                   | Final diff size                                                                     |
 | `first_review_activity_at`                                                  | First review or conversation comment by someone who is neither the author nor a bot |
@@ -184,29 +205,46 @@ Conversation comments are read up to the first 50 per PR.
 
 The pipelines of the installation config, in order.
 
-| Column      | Meaning                                   |
-| ----------- | ----------------------------------------- |
-| `name`      | Pipeline name                             |
-| `position`  | Place in the config, from 0               |
-| `repo`      | Repository `owner/name`                   |
-| `workflows` | Workflow file names                       |
-| `branch`    | The branch whose runs count; null for all |
+| Column             | Meaning                                                |
+| ------------------ | ------------------------------------------------------ |
+| `name`             | Pipeline name                                          |
+| `position`         | Place in the config, from 0                            |
+| `repo`             | Repository `owner/name`                                |
+| `workflows`        | Workflow file names                                    |
+| `branch`           | The only branch whose runs are collected; null for all |
+| `default_triggers` | Trigger labels the tile shows by default; null for all |
 
 ### `pipeline_run`
 
-One run of a pipeline per commit: the latest run of each of its workflows for that commit on its
-branch. Re-run attempts replace earlier attempts.
+One run of a pipeline per commit and trigger: the latest run of each of its workflows for that
+commit and trigger. Re-run attempts replace earlier attempts.
 
-| Column               | Meaning                                                                                   |
-| -------------------- | ----------------------------------------------------------------------------------------- |
-| `key`                | `<pipeline>@<commit SHA>`                                                                 |
-| `pipeline`, `repo`   | Pipeline name, repository                                                                 |
-| `head_sha`, `branch` | Commit and branch                                                                         |
-| `started_at`         | When the first workflow's latest attempt started                                          |
-| `ended_at`           | When its last job ended                                                                   |
-| `conclusion`         | `success` when every workflow succeeded, `failure` when one failed, else e.g. `cancelled` |
-| `complete`           | Every workflow of the pipeline has run for this commit                                    |
-| `url`, `actor_id`    | The first workflow run on GitHub; who triggered it                                        |
+| Column             | Meaning                                                                                         |
+| ------------------ | ----------------------------------------------------------------------------------------------- |
+| `key`              | `<pipeline>@<trigger code>@<commit SHA>`                                                        |
+| `pipeline`, `repo` | Pipeline name, repository                                                                       |
+| `head_sha`         | Commit                                                                                          |
+| `trigger`          | What started it (see the table below)                                                           |
+| `branch`           | The branch it is about: a pull request's or merge queue's target, the pushed branch, or the tag |
+| `started_at`       | When the first workflow's latest attempt started                                                |
+| `ended_at`         | When its last job ended                                                                         |
+| `conclusion`       | `success` when every workflow succeeded, `failure` when one failed, else e.g. `cancelled`       |
+| `complete`         | Every workflow of the pipeline has run for this commit                                          |
+| `url`, `actor_id`  | The first workflow run on GitHub; who triggered it                                              |
+
+| `trigger`                 | From GitHub                                                                                  |
+| ------------------------- | -------------------------------------------------------------------------------------------- |
+| `Merge to default branch` | A push to the repository's default branch                                                    |
+| `Pull request`            | `pull_request`, `pull_request_target`                                                        |
+| `Merge queue`             | `merge_group`                                                                                |
+| `Push to other branch`    | A push to any other branch                                                                   |
+| `Release`                 | A `release` event, or a push of a release tag                                                |
+| `Scheduled`               | `schedule`                                                                                   |
+| `Manual`                  | `workflow_dispatch`                                                                          |
+| `Other`                   | Anything else; a run started by another workflow takes the trigger of its commit's first run |
+
+A fork's pull request carries no target branch in GitHub's run data; it is taken from the collected
+pull request with the same source branch and fork owner.
 
 ### `pipeline_job`
 

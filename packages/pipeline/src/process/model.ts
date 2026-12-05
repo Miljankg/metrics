@@ -6,6 +6,7 @@ import type { WorkflowJobRow, WorkflowRunRow } from '../sources/github/actions.t
 import type { PrCommentRow, PullRequestRow, ReviewRow } from '../sources/github/map.ts';
 import type { DeploymentRow } from '../sources/github/releases.ts';
 import type { TeamMemberRow } from '../teams/collect.ts';
+import { TRIGGERS } from '../triggers.ts';
 
 // The generic model as in-memory DuckDB tables, rebuilt from raw on every run (constitution IV).
 // Column types are explicit so a mapper bug fails here instead of producing odd facts later.
@@ -31,6 +32,8 @@ const TABLES = {
     updated_at: 'TIMESTAMPTZ',
     title: 'VARCHAR',
     base_ref: 'VARCHAR',
+    head_ref: 'VARCHAR',
+    head_owner: 'VARCHAR',
     base_is_default: 'BOOLEAN',
     first_commit_at: 'TIMESTAMPTZ',
     commit_count: 'INTEGER',
@@ -83,6 +86,8 @@ const TABLES = {
     ended_at: 'TIMESTAMPTZ',
     url: 'VARCHAR',
     actor_id: 'VARCHAR',
+    head_owner: 'VARCHAR',
+    pr_base: 'VARCHAR',
   },
   workflow_job: {
     key: 'VARCHAR',
@@ -100,6 +105,18 @@ const TABLES = {
     repo: 'VARCHAR',
     workflows: 'VARCHAR[]',
     branch: 'VARCHAR',
+    /** Trigger labels the pipeline's tile shows by default; null = all. */
+    default_triggers: 'VARCHAR[]',
+  },
+  /** Every release tag of the tracked repositories, to tell tag pushes from branch pushes (017). */
+  release_tag: {
+    repo: 'VARCHAR',
+    name: 'VARCHAR',
+  },
+  /** Trigger codes and their labels (TRIGGERS). */
+  trigger_label: {
+    code: 'VARCHAR',
+    label: 'VARCHAR',
   },
   /** Team membership periods from the recorded snapshots (M10); empty without teams. */
   team_member: {
@@ -165,41 +182,91 @@ left join reverts rv on rv.key = p.key;
 drop table pull_request_base;`;
 
 /**
- * Pipelines (M9): a pipeline run is one commit's runs of the pipeline's workflows on its branch
- * (pushes, schedules, manual runs; never pull requests from a fork's branch of the same name) —
- * the latest run of each workflow for that commit. It starts when the first workflow (attempt)
- * starts and ends when the last job ends; it succeeded when every workflow did, and is `complete`
- * once every workflow of the pipeline has run. `pipeline_job` = the jobs of those workflow runs.
+ * Pipelines (M9, 017). Each workflow run of a pipeline gets a trigger (`trigger_label` codes):
+ * - pull_request: a pull request event; its `target` is the PR's base branch — from the run when
+ *   GitHub says, else the collected PR with the same source branch and fork owner (forks).
+ * - merge_queue: a merge-group run; target from the `gh-readonly-queue/<base>/…` branch.
+ * - release: a release event, or a push of a known release tag; target = the tag.
+ * - merge / push: a push to the repository's default branch / to another branch.
+ * - schedule, manual (workflow_dispatch); a workflow_run-triggered run takes the trigger of the
+ *   first other run of its pipeline and commit; anything else is other.
+ * A pipeline run is one commit's runs of the pipeline's workflows for one trigger — the latest run
+ * of each workflow. It starts when the first workflow (attempt) starts and ends when the last job
+ * ends; it succeeded when every workflow did, and is `complete` once every workflow has run. A
+ * pipeline's `branch` keeps runs of that branch itself, never pull requests from a fork's branch of
+ * the same name. `pipeline_job` = the jobs of those workflow runs.
  */
 const DERIVE_PIPELINES = `
 create table pipeline_workflow_run as
-select * exclude (n) from (
+with default_branch as (
+  select repo, arg_max(base_ref, created_at) as name
+  from pull_request where base_is_default group by repo
+),
+pr_target as (
+  select repo, head_ref, head_owner, arg_max(base_ref, created_at) as base_ref
+  from pull_request where head_ref is not null group by repo, head_ref, head_owner
+),
+own as (
   select p.name as pipeline, p.position, len(p.workflows) as workflow_count, r.*,
-         row_number() over (
-           partition by p.name, r.head_sha, r.workflow order by r.created_at desc, r.key desc
-         ) as n
+    case
+      when r.event in ('pull_request', 'pull_request_target') then 'pull_request'
+      when r.event = 'merge_group' then 'merge_queue'
+      when r.event = 'release' or (r.event = 'push' and t.name is not null) then 'release'
+      when r.event = 'push' and r.branch = d.name then 'merge'
+      when r.event = 'push' then 'push'
+      when r.event = 'schedule' then 'schedule'
+      when r.event = 'workflow_dispatch' then 'manual'
+      when r.event = 'workflow_run' then null
+      else 'other'
+    end as own_trigger,
+    case
+      when r.event in ('pull_request', 'pull_request_target') then coalesce(r.pr_base, m.base_ref)
+      when r.event = 'merge_group'
+        then nullif(regexp_extract(r.branch, '^gh-readonly-queue/(.+)/pr-[0-9]+-[0-9a-f]+$', 1), '')
+      else r.branch
+    end as target
   from workflow_run r
   join pipeline p on p.repo = r.repo and list_contains(p.workflows, r.workflow)
    -- A branch means runs of that branch itself, not pull requests from forks named like it.
    and (p.branch is null
         or (p.branch = r.branch and r.event not in ('pull_request', 'pull_request_target')))
+  left join default_branch d on d.repo = r.repo
+  left join (select distinct repo, name from release_tag) t on t.repo = r.repo and t.name = r.branch
+  left join pr_target m on m.repo = r.repo and m.head_ref = r.branch and m.head_owner = r.head_owner
+),
+triggered as (
+  select o.* exclude (own_trigger),
+    coalesce(o.own_trigger, (
+      select arg_min(x.own_trigger, x.created_at) from own x
+      where x.pipeline = o.pipeline and x.head_sha = o.head_sha and x.own_trigger is not null
+    ), 'other') as trigger_code
+  from own o
+)
+select * exclude (n) from (
+  select *, row_number() over (
+    partition by pipeline, head_sha, trigger_code, workflow order by created_at desc, key desc
+  ) as n
+  from triggered
 ) where n = 1;
 create table pipeline_run as
-select pipeline || '@' || head_sha as key, pipeline, any_value(repo) as repo, head_sha,
-       any_value(branch) as branch,
-       min(started_at) as started_at, max(ended_at) as ended_at,
-       case when bool_and(conclusion = 'success') then 'success'
-            when bool_or(conclusion = 'failure') then 'failure'
-            else coalesce(min(conclusion) filter (where conclusion <> 'success'), 'unknown')
+select w.pipeline || '@' || w.trigger_code || '@' || w.head_sha as key, w.pipeline,
+       any_value(w.repo) as repo, w.head_sha,
+       any_value(l.label) as trigger, arg_min(w.target, w.started_at) as branch,
+       min(w.started_at) as started_at, max(w.ended_at) as ended_at,
+       case when bool_and(w.conclusion = 'success') then 'success'
+            when bool_or(w.conclusion = 'failure') then 'failure'
+            else coalesce(min(w.conclusion) filter (where w.conclusion <> 'success'), 'unknown')
        end as conclusion,
-       count(*) = any_value(workflow_count) as complete,
-       arg_min(url, started_at) as url,
-       arg_min(actor_id, started_at) as actor_id
-from pipeline_workflow_run
-group by pipeline, head_sha;
+       count(*) = any_value(w.workflow_count) as complete,
+       arg_min(w.url, w.started_at) as url,
+       arg_min(w.actor_id, w.started_at) as actor_id
+from pipeline_workflow_run w
+join trigger_label l on l.code = w.trigger_code
+group by w.pipeline, w.head_sha, w.trigger_code;
 create table pipeline_job as
-select j.key, w.pipeline || '@' || w.head_sha as pipeline_run_key, w.pipeline,
-       w.workflow_name as workflow, j.name, j.conclusion, j.queued_at, j.started_at, j.completed_at
+select j.key, w.pipeline || '@' || w.trigger_code || '@' || w.head_sha as pipeline_run_key,
+       w.pipeline, w.workflow_name as workflow, j.name, j.conclusion,
+       j.queued_at, j.started_at, j.completed_at
 from pipeline_workflow_run w
 join workflow_job j on j.run_key = w.key;
 drop table pipeline_workflow_run;`;
@@ -211,6 +278,7 @@ export interface PipelineRow {
   repo: string;
   workflows: string[];
   branch: string | null;
+  default_triggers: string[] | null;
 }
 
 export interface ModelRows {
@@ -221,6 +289,8 @@ export interface ModelRows {
   workflow_run?: WorkflowRunRow[];
   workflow_job?: WorkflowJobRow[];
   pipeline?: PipelineRow[];
+  release_tag?: { repo: string; name: string }[];
+  trigger_label?: { code: string; label: string }[];
   team_member?: TeamMemberRow[];
 }
 
@@ -232,6 +302,8 @@ const SOURCE_OF: Record<keyof typeof TABLES, keyof ModelRows> = {
   workflow_run: 'workflow_run',
   workflow_job: 'workflow_job',
   pipeline: 'pipeline',
+  release_tag: 'release_tag',
+  trigger_label: 'trigger_label',
   team_member: 'team_member',
 };
 
@@ -244,7 +316,11 @@ select distinct reviewer_id, lower(reviewer_login) from review
 union
 select distinct author_id, lower(author_login) from pr_comment;`;
 
-export async function createModel(rows: ModelRows): Promise<DuckDBConnection> {
+export async function createModel(given: ModelRows): Promise<DuckDBConnection> {
+  const rows: ModelRows = {
+    trigger_label: Object.entries(TRIGGERS).map(([code, label]) => ({ code, label })),
+    ...given,
+  };
   const instance = await DuckDBInstance.create(':memory:');
   const connection = await instance.connect();
   await connection.run(`SET TimeZone = 'UTC'`);

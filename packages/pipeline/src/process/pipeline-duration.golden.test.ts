@@ -132,6 +132,7 @@ const PIPELINES = `pipelines:
     repo: ${REPO}
     workflows: [ci.yml]
     branch: main
+    triggers: [merge]
   - name: Web docs
     repo: ${REPO}
     workflows: [docs.yml]
@@ -168,7 +169,15 @@ describe('pipeline_duration (golden)', () => {
       facts: 'facts/pipeline_duration__web_ci.json',
       breakdown: { noun: 'jobs', parts: 'facts/pipeline_duration__web_ci.parts.json' },
       coverageStart: '2026-11-01T00:00:00.000Z',
+      // The pipeline's `triggers: [merge]`, until the viewer picks triggers.
+      defaultFilters: { trigger: ['Merge to default branch'] },
     });
+    expect(tiles[1]).not.toHaveProperty('defaultFilters');
+    expect(tiles[0]?.dimensions).toEqual([
+      'repo',
+      { id: 'trigger', label: 'Trigger' },
+      { id: 'branch', label: 'Branch' },
+    ]);
     // Metrics that don't read pipelines keep the installation's coverage.
     expect(manifest.metrics.find((m) => m.id === 'pickup_time')).not.toHaveProperty(
       'coverageStart',
@@ -178,19 +187,25 @@ describe('pipeline_duration (golden)', () => {
   it('counts successful runs on the branch, from the latest attempt to the last job', async () => {
     const facts = await ws.facts('pipeline_duration__web_ci');
     expect(facts.map((f) => [f.item_key, f.ts, Math.round(f.value * 3600)])).toEqual([
-      ['Web CI@a', '2026-11-02T10:06:30.000Z', 390],
-      ['Web CI@d', '2026-11-03T12:04:00.000Z', 240],
-      ['Web CI@e', '2026-11-04T09:03:00.000Z', 180],
+      ['Web CI@merge@a', '2026-11-02T10:06:30.000Z', 390],
+      ['Web CI@merge@d', '2026-11-03T12:04:00.000Z', 240],
+      ['Web CI@merge@e', '2026-11-04T09:03:00.000Z', 180],
     ]);
     expect(facts[0]?.url).toBe(`https://github.com/${REPO}/actions/runs/1`);
+    // The Trigger and Branch filters: pushes to the default branch, about main.
+    expect(facts[0]?.attributes).toEqual({ trigger: 'Merge to default branch', branch: 'main' });
     expect(await ws.facts('pipeline_duration__web_docs')).toEqual([]);
   });
 
   it('writes each counted run’s jobs as seconds from its first queue time', async () => {
     const parts = await ws.parts('pipeline_duration__web_ci');
-    expect(parts.map((p) => p.item_key)).toEqual(['Web CI@a', 'Web CI@d', 'Web CI@e']);
+    expect(parts.map((p) => p.item_key)).toEqual([
+      'Web CI@merge@a',
+      'Web CI@merge@d',
+      'Web CI@merge@e',
+    ]);
     expect(parts[0]).toEqual({
-      item_key: 'Web CI@a',
+      item_key: 'Web CI@merge@a',
       start: '2026-11-02T10:00:00.000Z',
       parts: [
         { name: 'lint', lane: 'CI', queued: 0, started: 5, ended: 60 },

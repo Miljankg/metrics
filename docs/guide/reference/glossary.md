@@ -35,4 +35,5 @@ The terms this guide uses, in alphabetical order.
 | Team              | A group of GitHub users from the team source (GitHub organization teams or a team file); a PR counts for its author's teams at the time it counts |
 | Team source       | Where team membership comes from, set by `teams.from` in `config/installation.yaml`: `github` or `file`                                           |
 | Tier              | One level of a benchmark scale, e.g. Elite or Needs improvement                                                                                   |
+| Trigger           | What started a pipeline run: a merge to the default branch, a pull request, a merge queue, a release, a schedule, a manual run                    |
 | Watermark         | Per-repository marker of what has been collected; the next run starts there                                                                       |
