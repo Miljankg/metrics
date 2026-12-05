@@ -30,6 +30,8 @@ const pr = (
   updated_at: mergedAt ?? '2026-11-01T00:00:00Z',
   title,
   base_ref: 'main',
+  head_ref: null,
+  head_owner: null,
   base_is_default: true,
   first_commit_at: '2026-10-31T00:00:00Z',
   commit_count: 1,
@@ -152,6 +154,8 @@ describe('pipeline_run and pipeline_job', () => {
     ended_at: ended,
     url: `https://github.com/acme/web/actions/runs/${id}`,
     actor_id: 'U_alice',
+    head_owner: 'acme',
+    pr_base: null,
     ...extra,
   });
   const wfJob = (id: number, runId: number, name: string): WorkflowJobRow => ({
@@ -163,70 +167,91 @@ describe('pipeline_run and pipeline_job', () => {
     started_at: '2026-11-02T10:00:10Z',
     completed_at: '2026-11-02T10:04:00Z',
   });
+  const day = (d: number, time = '10:00') => `2026-11-${String(d).padStart(2, '0')}T${time}:00Z`;
 
-  async function pipelineRuns() {
+  async function model(runs: WorkflowRunRow[], jobs: WorkflowJobRow[] = []) {
     const db = await createModel({
-      pull_request: [],
+      // The default branch is learnt from pull requests; a fork's PR maps its branch to a target.
+      pull_request: [
+        pr(1, 'Feature', day(1), {
+          base_ref: 'next',
+          base_is_default: false,
+          head_ref: 'feat',
+          head_owner: 'carol',
+        }),
+        pr(2, 'Into main', day(1)),
+      ],
       review: [],
       pr_comment: [],
       deployment: [],
+      release_tag: [{ repo: 'acme/web', name: 'v1.2.0' }],
       pipeline: [
-        { name: 'CI', position: 0, repo: 'acme/web', workflows: ['ci.yml'], branch: 'main' },
+        {
+          name: 'CI',
+          position: 0,
+          repo: 'acme/web',
+          workflows: ['ci.yml'],
+          branch: null,
+          default_triggers: null,
+        },
         {
           name: 'Release',
           position: 1,
           repo: 'acme/web',
           workflows: ['build.yml', 'e2e.yml'],
-          branch: null,
+          branch: 'main',
+          default_triggers: null,
         },
       ],
-      workflow_run: [
-        wfRun(1, 'ci.yml', 'a', '2026-11-02T10:00:00Z', '2026-11-02T10:06:00Z'),
-        // A later run of the same commit (e.g. started again by hand): it replaces run 1.
-        wfRun(2, 'ci.yml', 'a', '2026-11-02T11:00:00Z', '2026-11-02T11:05:00Z'),
-        wfRun(3, 'ci.yml', 'b', '2026-11-03T10:00:00Z', '2026-11-03T10:07:00Z', {
-          branch: 'feature',
-        }),
-        wfRun(4, 'build.yml', 'a', '2026-11-02T10:00:00Z', '2026-11-02T10:03:00Z'),
-        wfRun(5, 'e2e.yml', 'a', '2026-11-02T10:03:00Z', '2026-11-02T10:12:00Z', {
-          conclusion: 'failure',
-        }),
-        wfRun(6, 'build.yml', 'c', '2026-11-04T10:00:00Z', '2026-11-04T10:03:00Z'),
-        // A fork's pull request from its own branch called main: not a run of main.
-        wfRun(7, 'ci.yml', 'f', '2026-11-05T10:00:00Z', '2026-11-05T10:03:00Z', {
-          event: 'pull_request',
-        }),
-      ],
-      workflow_job: [wfJob(10, 2, 'test'), wfJob(11, 4, 'build'), wfJob(12, 5, 'e2e')],
+      workflow_run: runs,
+      workflow_job: jobs,
     });
     const rows = (sql: string) =>
       db.runAndReadAll(sql).then((r) => r.getRowObjectsJson() as Record<string, unknown>[]);
     return { db, rows };
   }
 
-  it('makes one run per pipeline and commit, from the latest run of each workflow', async () => {
-    const { db, rows } = await pipelineRuns();
+  it('makes one run per pipeline, commit and trigger, from the latest run of each workflow', async () => {
+    const { db, rows } = await model(
+      [
+        wfRun(1, 'ci.yml', 'a', day(2), day(2, '10:06')),
+        // A later run of the same commit (e.g. started again by hand): it replaces run 1.
+        wfRun(2, 'ci.yml', 'a', day(2, '11:00'), day(2, '11:05')),
+        wfRun(4, 'build.yml', 'a', day(2), day(2, '10:03')),
+        wfRun(5, 'e2e.yml', 'a', day(2, '10:03'), day(2, '10:12'), { conclusion: 'failure' }),
+        wfRun(6, 'build.yml', 'c', day(4), day(4, '10:03')),
+        // A fork's pull request from its own branch called main: not a run of main.
+        wfRun(7, 'build.yml', 'f', day(5), day(5, '10:03'), { event: 'pull_request' }),
+      ],
+      [wfJob(10, 2, 'test'), wfJob(11, 4, 'build'), wfJob(12, 5, 'e2e')],
+    );
     expect(
-      await rows(`select key, conclusion, complete, url,
+      await rows(`select key, trigger, branch, conclusion, complete, url,
                          epoch(ended_at - started_at) / 60 as minutes
-                  from pipeline_run order by key`),
+                  from pipeline_run where pipeline = 'Release' or head_sha = 'a' order by key`),
     ).toEqual([
       {
-        key: 'CI@a',
+        key: 'CI@merge@a',
+        trigger: 'Merge to default branch',
+        branch: 'main',
         conclusion: 'success',
         complete: true,
         url: 'https://github.com/acme/web/actions/runs/2',
         minutes: 5,
       },
       {
-        key: 'Release@a',
+        key: 'Release@merge@a',
+        trigger: 'Merge to default branch',
+        branch: 'main',
         conclusion: 'failure',
         complete: true,
         url: 'https://github.com/acme/web/actions/runs/4',
         minutes: 12,
       },
       {
-        key: 'Release@c',
+        key: 'Release@merge@c',
+        trigger: 'Merge to default branch',
+        branch: 'main',
         conclusion: 'success',
         complete: false,
         url: 'https://github.com/acme/web/actions/runs/6',
@@ -234,11 +259,54 @@ describe('pipeline_run and pipeline_job', () => {
       },
     ]);
     expect(
-      await rows('select pipeline_run_key, workflow, name from pipeline_job order by key'),
+      await rows(`select pipeline_run_key, workflow, name from pipeline_job order by key`),
     ).toEqual([
-      { pipeline_run_key: 'CI@a', workflow: 'ci', name: 'test' },
-      { pipeline_run_key: 'Release@a', workflow: 'build', name: 'build' },
-      { pipeline_run_key: 'Release@a', workflow: 'e2e', name: 'e2e' },
+      { pipeline_run_key: 'CI@merge@a', workflow: 'ci', name: 'test' },
+      { pipeline_run_key: 'Release@merge@a', workflow: 'build', name: 'build' },
+      { pipeline_run_key: 'Release@merge@a', workflow: 'e2e', name: 'e2e' },
+    ]);
+    db.closeSync();
+  });
+
+  it('tells triggers apart and finds the branch each one is about', async () => {
+    const { db, rows } = await model([
+      // Same commit as a push to a branch and as a pull request: two runs.
+      wfRun(1, 'ci.yml', 'p', day(3), day(3, '10:05'), { branch: 'feat' }),
+      wfRun(2, 'ci.yml', 'p', day(3), day(3, '10:07'), {
+        event: 'pull_request',
+        branch: 'feat',
+        pr_base: 'main',
+      }),
+      // A fork's pull request: GitHub gives no target; the collected PR (carol:feat) does.
+      wfRun(3, 'ci.yml', 'q', day(3), day(3, '10:04'), {
+        event: 'pull_request',
+        branch: 'feat',
+        head_owner: 'carol',
+      }),
+      wfRun(4, 'ci.yml', 'r', day(4), day(4, '10:04'), {
+        event: 'merge_group',
+        branch: 'gh-readonly-queue/main/pr-42-0123abcd',
+      }),
+      wfRun(5, 'ci.yml', 's', day(4), day(4, '10:04'), { branch: 'v1.2.0' }),
+      wfRun(6, 'ci.yml', 't', day(5), day(5, '10:04'), { event: 'schedule' }),
+      wfRun(7, 'ci.yml', 'u', day(5), day(5, '10:04'), { event: 'workflow_dispatch' }),
+      // Started by another workflow: takes the trigger of the commit's first run (the schedule).
+      wfRun(8, 'ci.yml', 't', day(5, '10:05'), day(5, '10:09'), { event: 'workflow_run' }),
+      wfRun(9, 'ci.yml', 'v', day(6), day(6, '10:04'), { event: 'workflow_run' }),
+    ]);
+    expect(
+      await rows(
+        `select key, trigger, branch from pipeline_run where pipeline = 'CI' order by key`,
+      ),
+    ).toEqual([
+      { key: 'CI@manual@u', trigger: 'Manual', branch: 'main' },
+      { key: 'CI@merge_queue@r', trigger: 'Merge queue', branch: 'main' },
+      { key: 'CI@other@v', trigger: 'Other', branch: 'main' },
+      { key: 'CI@pull_request@p', trigger: 'Pull request', branch: 'main' },
+      { key: 'CI@pull_request@q', trigger: 'Pull request', branch: 'next' },
+      { key: 'CI@push@p', trigger: 'Push to other branch', branch: 'feat' },
+      { key: 'CI@release@s', trigger: 'Release', branch: 'v1.2.0' },
+      { key: 'CI@schedule@t', trigger: 'Scheduled', branch: 'main' },
     ]);
     db.closeSync();
   });

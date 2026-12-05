@@ -23,6 +23,7 @@ import { mapPullRequest } from '../sources/github/map.ts';
 import type { PullRequestNode, ReleaseNode } from '../sources/github/query.ts';
 import { deriveDeployments } from '../sources/github/releases.ts';
 import { membershipPeriods, readSnapshots } from '../teams/collect.ts';
+import { TRIGGERS } from '../triggers.ts';
 import { computeFacts, computeParts, splitValuesOf } from './facts.ts';
 import { createModel, type ModelRows } from './model.ts';
 import { writeSiteData } from './write-site-data.ts';
@@ -82,6 +83,11 @@ export async function runProcess(options: ProcessOptions): Promise<Manifest> {
       repo: p.repo,
       workflows: p.workflows,
       branch: p.branch ?? null,
+      default_triggers: p.triggers ? p.triggers.map((code) => TRIGGERS[code]) : null,
+    })),
+    release_tag: releases.map((r) => ({
+      repo: r.id.slice(0, r.id.length - r.payload.tagName.length - 1),
+      name: r.payload.tagName,
     })),
     team_member: membershipPeriods(snapshots),
   };
@@ -116,9 +122,10 @@ export async function runProcess(options: ProcessOptions): Promise<Manifest> {
     });
     const parts = await computeParts(connection, definition);
     const coverageStart = readsPipelines(definition) ? runsSince : undefined;
-    const publish = (own: Fact[], value?: string) => {
+    const publish = (own: Fact[], value?: string, defaultFilters?: Record<string, string[]>) => {
       const metric = toManifestMetric(definition, {
         ...(value === undefined ? {} : { value }),
+        ...(defaultFilters ? { defaultFilters } : {}),
         ...(coverageStart ? { coverageStart } : {}),
       });
       if (factsById.has(metric.id)) {
@@ -135,10 +142,11 @@ export async function runProcess(options: ProcessOptions): Promise<Manifest> {
       options.log?.(`${metric.id}: ${own.length} facts`);
     };
     if (splitValues) {
-      for (const value of await splitValuesOf(connection, definition, splitValues)) {
+      for (const tile of await splitValuesOf(connection, definition, splitValues)) {
         publish(
-          facts.filter((_, i) => splitValues[i] === value),
-          value,
+          facts.filter((_, i) => splitValues[i] === tile.value),
+          tile.value,
+          tile.defaultFilters,
         );
       }
     } else {

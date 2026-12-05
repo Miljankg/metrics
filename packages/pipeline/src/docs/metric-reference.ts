@@ -1,4 +1,4 @@
-import { type MetricDefinition, scaleRanges } from '@metrics/core';
+import { type BuiltInDimension, type MetricDefinition, scaleRanges } from '@metrics/core';
 
 // Renders docs/guide/reference/metrics.md from the catalog, so the reference can never disagree
 // with the definitions. `pnpm metrics docs` writes it; a test fails when the file is out of date.
@@ -29,7 +29,7 @@ const GRAIN: Record<MetricDefinition['grains'][number], string> = {
   week: 'per week',
   item: 'per item (planned)',
 };
-const DIMENSION: Record<MetricDefinition['dimensions'][number], string> = {
+const DIMENSION: Record<BuiltInDimension, string> = {
   repo: 'repository',
   pr_label: 'PR label',
   team: 'team',
@@ -49,7 +49,14 @@ function renderMetric(m: MetricDefinition): string {
     ['Headline', `${headline}; ${UNIT[m.unit]}`],
     ['Direction', DIRECTION[m.direction]],
     ['History chart', m.grains.map((g) => GRAIN[g]).join(', ')],
-    ['Filters', m.dimensions.length ? m.dimensions.map((d) => DIMENSION[d]).join(', ') : 'none'],
+    [
+      'Filters',
+      m.dimensions.length
+        ? m.dimensions
+            .map((d) => (typeof d === 'string' ? DIMENSION[d] : d.label.toLowerCase()))
+            .join(', ')
+        : 'none',
+    ],
     ['Reads', m.inputs.map((i) => `\`${i}\``).join(', ')],
   ];
   if (m.group) rows.push(['Dashboard group', m.group]);

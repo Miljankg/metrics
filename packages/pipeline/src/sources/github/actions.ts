@@ -10,13 +10,29 @@ import { stateKey } from './collect.ts';
 const SOURCE = 'github';
 export const RUNS_STREAM = 'workflow_runs';
 /** Bump when the stored selection of fields changes; streams then re-collect from their start. */
-export const ACTIONS_SCHEMA_VERSION = 1;
+export const ACTIONS_SCHEMA_VERSION = 2;
 /** Runs created this long before the newest stored one are listed again (they may have finished since). */
 export const RUNS_OVERLAP_MS = 24 * 60 * 60 * 1000;
 /** REST requests left untouched for the rest of the collection (teams, other tools). */
 export const RATE_RESERVE = 100;
 /** The runs endpoint returns at most this many results for a filtered search. */
 const SEARCH_CAP = 1000;
+const WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
+const MIN_WINDOW_MS = 60 * 60 * 1000;
+
+/** `2026-11-01T00:00:00Z`: GitHub's search syntax takes ISO times without milliseconds. */
+const stamp = (at: Date) => at.toISOString().replace(/\.\d{3}Z$/, 'Z');
+
+/** Week-long windows from `from` to `to`, newest first; ends are inclusive, so they overlap by a tick. */
+export function runWindows(from: Date, to: Date): [Date, Date][] {
+  const windows: [Date, Date][] = [];
+  for (let end = to.getTime(); end > from.getTime(); ) {
+    const start = Math.max(from.getTime(), end - WINDOW_MS);
+    windows.push([new Date(start), new Date(end)]);
+    end = start;
+  }
+  return windows;
+}
 
 interface ApiActor {
   login: string;
@@ -40,6 +56,14 @@ export interface ApiWorkflowRun {
   html_url: string;
   actor?: ApiActor | null;
   triggering_actor?: ApiActor | null;
+  /** The repository the commit comes from: a fork's for its pull requests (REST; kept as owner). */
+  head_repository?: { owner: { login: string } } | null;
+  /** Stored instead of head_repository (schema version 2). */
+  head_owner?: string | null;
+  /** Pull requests of the run's branch in this repository; empty for forks (REST). */
+  pull_requests?: { number: number; base: { ref: string }; head: { ref: string } }[];
+  /** Stored instead of pull_requests: number and target branch (schema version 2). */
+  pull_request?: { number: number; base_ref: string } | null;
 }
 
 export interface ApiStep {
@@ -171,55 +195,62 @@ async function collectTarget(
     : new Date(since);
   const subject = `${repo} ${workflow}`;
   const base = `/repos/${repo}/actions/workflows/${encodeURIComponent(workflow)}`;
-  const query = [
-    'status=completed',
-    'per_page=100',
-    `created=${encodeURIComponent(`>=${cutoff.toISOString().replace('.000Z', 'Z')}`)}`,
-    ...(branch ? [`branch=${encodeURIComponent(branch)}`] : []),
-  ].join('&');
+  const filters = ['status=completed', 'per_page=100'];
+  if (branch) filters.push(`branch=${encodeURIComponent(branch)}`);
 
   let watermark = current?.watermark ?? '';
   let fetched = 0;
   let remaining = Number.POSITIVE_INFINITY;
   let complete = true;
-  pages: for (let page = 1; ; page++) {
-    const list = await client.rest<{ total_count: number; workflow_runs: ApiWorkflowRun[] }>(
-      `${base}/runs?${query}&page=${page}`,
-      subject,
-    );
-    remaining = list.remaining;
-    if (page === 1 && list.data.total_count > SEARCH_CAP) {
-      options.log?.(
-        `${subject}: ${list.data.total_count} runs since ${cutoff.toISOString()}, GitHub lists the newest ${SEARCH_CAP}`,
+  // GitHub lists at most 1,000 runs per filtered query: list week by week, newest first, and split
+  // a window that is still too full in halves (017).
+  const windows = runWindows(cutoff, now());
+  listing: while (windows.length > 0) {
+    const [from, to] = windows.shift() as [Date, Date];
+    const created = `created=${encodeURIComponent(`${stamp(from)}..${stamp(to)}`)}`;
+    for (let page = 1; ; page++) {
+      const list = await client.rest<{ total_count: number; workflow_runs: ApiWorkflowRun[] }>(
+        `${base}/runs?${filters.join('&')}&${created}&page=${page}`,
+        subject,
       );
-    }
-    for (const run of list.data.workflow_runs) {
-      const id = runRecordId(repo, workflow, run.id);
-      const attempt = run.run_attempt ?? 1;
-      if (known.get(id) === attempt) continue;
-      if (remaining < reserve) {
-        complete = false;
-        break pages;
+      remaining = list.remaining;
+      const total = list.data.total_count;
+      if (page === 1 && total > SEARCH_CAP) {
+        const middle = new Date((from.getTime() + to.getTime()) / 2);
+        if (to.getTime() - from.getTime() > MIN_WINDOW_MS) {
+          windows.unshift([middle, to], [from, middle]);
+          continue listing;
+        }
+        options.log?.(
+          `${subject}: ${total} runs in one hour from ${stamp(from)}; the newest ${SEARCH_CAP} kept`,
+        );
       }
-      const jobs = await fetchJobs(client, repo, run.id, subject);
-      remaining = jobs.remaining;
-      const fetchedAt = now().toISOString();
-      const record: RawRecord<WorkflowRunPayload> = {
-        source: SOURCE,
-        stream: RUNS_STREAM,
-        id,
-        fetchedAt,
-        schemaVersion: ACTIONS_SCHEMA_VERSION,
-        payload: { repo, workflow, run: pickRun(run), jobs: jobs.jobs.map(pickJob) },
-      };
-      await store.append([record]);
-      known.set(id, attempt);
-      fetched += 1;
-      if (run.created_at > watermark) watermark = run.created_at;
+      for (const run of list.data.workflow_runs) {
+        const id = runRecordId(repo, workflow, run.id);
+        const attempt = run.run_attempt ?? 1;
+        if (known.get(id) === attempt) continue;
+        if (remaining < reserve) {
+          complete = false;
+          break listing;
+        }
+        const jobs = await fetchJobs(client, repo, run.id, subject);
+        remaining = jobs.remaining;
+        const fetchedAt = now().toISOString();
+        const record: RawRecord<WorkflowRunPayload> = {
+          source: SOURCE,
+          stream: RUNS_STREAM,
+          id,
+          fetchedAt,
+          schemaVersion: ACTIONS_SCHEMA_VERSION,
+          payload: { repo, workflow, run: pickRun(run), jobs: jobs.jobs.map(pickJob) },
+        };
+        await store.append([record]);
+        known.set(id, attempt);
+        fetched += 1;
+        if (run.created_at > watermark) watermark = run.created_at;
+      }
+      if (list.data.workflow_runs.length < 100 || page * 100 >= Math.min(total, SEARCH_CAP)) break;
     }
-    const seen = page * 100;
-    if (list.data.workflow_runs.length < 100 || seen >= Math.min(list.data.total_count, SEARCH_CAP))
-      break;
   }
 
   await store.writeState(SOURCE, RUNS_STREAM, key, {
@@ -273,6 +304,10 @@ function pickRun(run: ApiWorkflowRun): ApiWorkflowRun {
     html_url: run.html_url,
     actor: pickActor(run.actor),
     triggering_actor: pickActor(run.triggering_actor),
+    head_owner: run.head_repository?.owner.login ?? null,
+    pull_request: run.pull_requests?.[0]
+      ? { number: run.pull_requests[0].number, base_ref: run.pull_requests[0].base.ref }
+      : null,
   };
 }
 
@@ -318,6 +353,10 @@ export interface WorkflowRunRow {
   ended_at: string;
   url: string;
   actor_id: string | null;
+  /** Owner of the repository the commit comes from (a fork's owner for its pull requests). */
+  head_owner: string | null;
+  /** Target branch of the run's pull request when GitHub says (not for forks). */
+  pr_base: string | null;
 }
 
 export interface WorkflowJobRow {
@@ -358,6 +397,8 @@ export function mapWorkflowRun(record: RawRecord<WorkflowRunPayload>): {
       ended_at: lastEnd ?? run.updated_at,
       url: run.html_url,
       actor_id: (run.triggering_actor ?? run.actor)?.node_id ?? null,
+      head_owner: run.head_owner ?? null,
+      pr_base: run.pull_request?.base_ref ?? null,
     },
     jobs: jobs.map((j) => ({
       key: `github:${repo}#job:${j.id}`,

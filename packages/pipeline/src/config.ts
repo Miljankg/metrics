@@ -3,6 +3,7 @@ import { basename, dirname, join, resolve } from 'node:path';
 import { type MetricDefinition, metricDefinitionSchema } from '@metrics/core';
 import { parse } from 'yaml';
 import { type ZodType, z } from 'zod';
+import { TRIGGER_CODES } from './triggers.ts';
 
 // Product vs installation (ADR-0012): the catalog holds built-in metric definitions; the installation
 // file says what this installation tracks. Contract: specs/002-ship-it/contracts/installation-config.md
@@ -57,8 +58,17 @@ export const pipelineConfigSchema = z.strictObject({
     .array(z.string().regex(/^[\w.-]+\.ya?ml$/, 'must be a workflow file name, e.g. ci.yml'))
     .min(1)
     .refine(unique, 'must not contain duplicates'),
-  /** Only runs on this branch; every branch when absent. */
+  /** Only runs on this branch are collected; every branch when absent. */
   branch: z.string().min(1).optional(),
+  /**
+   * What the tile shows until the viewer picks triggers in the Trigger filter (017), e.g. `[merge]`;
+   * every trigger when absent.
+   */
+  triggers: z
+    .array(z.enum(TRIGGER_CODES))
+    .min(1)
+    .refine(unique, 'must not contain duplicates')
+    .optional(),
 });
 export type PipelineConfig = z.infer<typeof pipelineConfigSchema>;
 
