@@ -88,5 +88,5 @@ test('scopes tiles to a custom date range', async ({ page }) => {
   // Widening the range to today brings in the 10 h item as well.
   await page.getByLabel('To', { exact: true }).fill(localDay(0));
   await expect(page).toHaveURL(new RegExp(`to=${localDay(0)}`));
-  await expect(tile).toContainText('based on 2 PRs');
+  await expect(tile).toContainText('2 PRs');
 });

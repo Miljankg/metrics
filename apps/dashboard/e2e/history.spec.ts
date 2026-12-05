@@ -52,6 +52,10 @@ test('opens the history chart from a tile, switches grain and restores it from t
 
   await page.reload();
   await expect(page.getByRole('img', { name: /Median per week/ })).toBeVisible();
+
+  // The whole tile toggles the history: a click near its title closes it again.
+  await page.getByRole('article', { name: 'Pickup time' }).click({ position: { x: 60, y: 20 } });
+  await expect(panel).toHaveCount(0);
 });
 
 // 008: the panel opens right below the row of the tile that opened it, joined to that tile, and the

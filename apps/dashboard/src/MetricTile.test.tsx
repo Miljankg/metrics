@@ -1,5 +1,6 @@
 import { type Fact, lastNDays, type ManifestMetric } from '@metrics/core';
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { MetricTile } from './MetricTile.tsx';
 
@@ -27,7 +28,7 @@ const fact = (ts: string, value: number): Fact => ({
 });
 
 describe('MetricTile', () => {
-  it('shows the median of facts in the last 30 days with its unit and item count', () => {
+  it('shows the median of facts in the last 30 days with its unit and item count', async () => {
     const facts = [
       fact('2026-10-01T10:00:00Z', 500), // outside the period: ignored
       fact('2026-11-20T10:00:00Z', 2),
@@ -46,8 +47,12 @@ describe('MetricTile', () => {
     expect(tile).toHaveTextContent('4.0');
     expect(tile).toHaveTextContent('h');
     expect(tile).toHaveTextContent('Median · last 30 days');
-    expect(tile).toHaveTextContent('based on 3 PRs');
-    expect(tile).toHaveTextContent('How long pull requests wait for their first review.');
+    expect(tile).toHaveTextContent('3 PRs');
+    // The definition is behind the info button.
+    await userEvent.click(screen.getByRole('button', { name: 'About Pickup time' }));
+    expect(screen.getByRole('dialog', { name: 'About Pickup time' })).toHaveTextContent(
+      'How long pull requests wait for their first review.',
+    );
   });
 
   it('shows a dash, not zero, when nothing falls in the period', () => {
@@ -91,8 +96,38 @@ describe('MetricTile comparison', () => {
   });
 });
 
+describe('MetricTile trend and history', () => {
+  it('draws a weekly trend line and opens the history from anywhere on the tile', async () => {
+    const facts = [
+      fact('2026-10-05T10:00:00Z', 6),
+      fact('2026-11-02T10:00:00Z', 4),
+      fact('2026-11-24T10:00:00Z', 2),
+    ];
+    let toggled = 0;
+    render(
+      <MetricTile
+        metric={metric}
+        facts={facts}
+        period={lastNDays(now, 30)}
+        periodLabel="last 30 days"
+        historyId="history"
+        onToggleHistory={() => {
+          toggled++;
+        }}
+      />,
+    );
+    expect(screen.getByRole('img', { name: 'Median by week, last 12 weeks' })).toBeInTheDocument();
+    const open = screen.getByRole('button', { name: 'Show history' });
+    expect(open).toHaveAttribute('aria-expanded', 'false');
+    await userEvent.click(open);
+    // The trend line opens it too.
+    await userEvent.click(screen.getByRole('img', { name: 'Median by week, last 12 weeks' }));
+    expect(toggled).toBe(2);
+  });
+});
+
 describe('MetricTile references', () => {
-  it('names and links the framework definitions of the metric', () => {
+  it('names and links the framework definitions of the metric', async () => {
     render(
       <MetricTile
         metric={{
@@ -107,6 +142,7 @@ describe('MetricTile references', () => {
         periodLabel="last 30 days"
       />,
     );
+    await userEvent.click(screen.getByRole('button', { name: 'About Pickup time' }));
     expect(screen.getByRole('link', { name: 'LinearB: Cycle time' })).toHaveAttribute(
       'href',
       'https://linearb.example/cycle',
@@ -114,7 +150,7 @@ describe('MetricTile references', () => {
     expect(screen.getByRole('link', { name: 'DORA: Change lead time' })).toBeInTheDocument();
   });
 
-  it('shows the benchmark tier the period falls in and the whole scale in the definition', () => {
+  it('shows the benchmark tier the period falls in and the whole scale in the definition', async () => {
     const tiered: ManifestMetric = {
       ...metric,
       tiers: {
@@ -135,7 +171,8 @@ describe('MetricTile references', () => {
     const tile = screen.getByRole('article', { name: 'Pickup time' });
     // Median 4 h would be Good; the scale is rated on P75 (17 h): Needs improvement.
     expect(tile).toHaveTextContent('Needs improvement, level 4 of 4LinearB · P75 17 h');
-    expect(tile).toHaveTextContent(
+    await userEvent.click(screen.getByRole('button', { name: 'About Pickup time' }));
+    expect(screen.getByRole('dialog', { name: 'About Pickup time' })).toHaveTextContent(
       'Tiers (LinearB 2026 Benchmarks, rated on P75): Elite under 1 h · Good under 5 h',
     );
     expect(screen.getByRole('link', { name: 'Source' })).toHaveAttribute(

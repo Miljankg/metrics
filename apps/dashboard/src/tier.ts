@@ -21,6 +21,8 @@ export interface TierView {
   framework: string;
   /** The rated statistic when it differs from the headline, e.g. "P75 3.4 h"; else null. */
   basis: string | null;
+  /** The value the scale rates (the headline, or e.g. its P75). */
+  rated: number;
 }
 
 export function tierTone(index: number, count: number): TierTone {
@@ -50,6 +52,7 @@ export function describeTier(
     framework: tiers.reference.framework,
     basis:
       kind === metric.aggregate ? null : `${AGGREGATE_LABEL[kind]} ${formatAmount(rated, metric)}`,
+    rated,
   };
 }
 

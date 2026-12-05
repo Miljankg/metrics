@@ -6,7 +6,8 @@
  *
  * Changes from the published snippets: colours, radius and sizes come from the dashboard's tokens;
  * the panel travels a short distance (the panel is a full-width grid row, not a drawer); the old
- * digit of a number is drawn with ::before so it never becomes part of the text.
+ * digit of a number is drawn with ::before so it never becomes part of the text; a number keeps
+ * proportional figures (dataviz: tabular figures only in columns).
  */
 
 /* transitions.dev — motion tokens (shared scale) */
@@ -83,7 +84,6 @@
 .t-subtle-number {
   display: inline-flex;
   align-items: baseline;
-  font-variant-numeric: tabular-nums;
 }
 .t-subtle-slot {
   position: relative;

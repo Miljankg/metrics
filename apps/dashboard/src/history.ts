@@ -30,7 +30,7 @@ export function formatPoint(point: SeriesPoint, metric: ManifestMetric): string 
 }
 
 /** Grains the metric supports that can be drawn over time (`item` is a per-item view, M7). */
-export function timeGrains(metric: ManifestMetric): TimeGrain[] {
+export function timeGrains(metric: Pick<ManifestMetric, 'grains'>): TimeGrain[] {
   return metric.grains.filter((g): g is TimeGrain => g === 'day' || g === 'week');
 }
 
