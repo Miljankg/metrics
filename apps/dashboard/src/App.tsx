@@ -181,7 +181,7 @@ function Dashboard({ data, themeToggle }: { data: SiteData; themeToggle: ReactNo
                 {stale && <TriangleAlertIcon aria-hidden="true" className="size-3.5" />}
                 <span>Data as of {localTime.format(asOf)}</span>
                 <span aria-hidden="true">·</span>
-                <span>{timeAgo(asOf, now)}</span>
+                <span className="whitespace-nowrap">{timeAgo(asOf, now)}</span>
               </p>
               {themeToggle}
             </div>
