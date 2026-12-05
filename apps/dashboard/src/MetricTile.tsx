@@ -8,6 +8,7 @@ import {
   type Verdict,
 } from '@metrics/core';
 import { useId } from 'react';
+import { SubtleNumber } from '@/components/SubtleNumber.tsx';
 import { Button } from '@/components/ui/button.tsx';
 import { describeComparison, partialNote, valuesIn } from './comparison.ts';
 import { aggregateLabel } from './history.ts';
@@ -85,9 +86,11 @@ export function MetricTile({
         {metric.name}
       </h3>
       <p className="m-0 flex items-baseline gap-1">
-        <span className="text-[28px] leading-tight font-semibold tracking-tight">
-          {shown.value}
-        </span>
+        <SubtleNumber
+          text={shown.value}
+          value={result}
+          className="text-[28px] leading-tight font-semibold tracking-tight"
+        />
         {shown.unit && <span className="text-[13px] font-medium text-ink-2">{shown.unit}</span>}
       </p>
       {tier && (

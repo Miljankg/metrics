@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
+@import "./transitions.css";
 
 /*
  * Design tokens from the approved mockup, under the names shadcn/ui components read (ADR-0018).

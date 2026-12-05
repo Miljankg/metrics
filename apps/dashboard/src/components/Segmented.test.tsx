@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { Segmented } from './Segmented.tsx';
@@ -31,6 +31,13 @@ describe('Segmented', () => {
     expect(onChange).not.toHaveBeenCalled();
     await userEvent.click(screen.getByRole('radio', { name: 'Last 30 days' }));
     expect(onChange).toHaveBeenCalledWith('30');
+  });
+
+  it('draws the selection as one hidden pill, not as another option', () => {
+    setup('7');
+    const group = screen.getByRole('radiogroup', { name: 'Period' });
+    expect(within(group).getAllByRole('radio')).toHaveLength(2);
+    expect(group.querySelector('.t-tabs-pill')).toHaveAttribute('aria-hidden', 'true');
   });
 
   it('moves between segments with the arrow keys and chooses with Space', async () => {

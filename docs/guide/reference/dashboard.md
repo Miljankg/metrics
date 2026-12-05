@@ -22,6 +22,12 @@ guided first look, see [Get started](../get-started.md).
 
 Tiles are grouped by the framework that defines them: **LinearB**, then **DORA**.
 
+### Motion
+
+The period selection slides to your choice, changed digits on a tile rise or fall with the number,
+and the history panel and filter menus ease in. With **reduce motion** set in your operating system,
+nothing moves: values change at once.
+
 ### Keyboard
 
 | Control                                | Keys                                                                                           |
