@@ -8,6 +8,8 @@ interface SparklineProps {
   /** Accessible summary of the whole line. */
   label: string;
   onClick?: () => void;
+  /** Overrides the height, e.g. `h-16` for a headline tile. */
+  className?: string;
 }
 
 const HEIGHT = 32;
@@ -18,7 +20,7 @@ const PAD = 3;
  * the selected period in the accent (dataviz stat-tile contract). Hover shows a week's value; the
  * history panel's table has the same values for keyboard and screen-reader use.
  */
-export function Sparkline({ points, tooltip, label, onClick }: SparklineProps) {
+export function Sparkline({ points, tooltip, label, onClick, className }: SparklineProps) {
   const [hover, setHover] = useState<number | null>(null);
   const values = points.flatMap((p) => (p.value === null ? [] : [p.value]));
   const min = Math.min(...values);
@@ -53,7 +55,7 @@ export function Sparkline({ points, tooltip, label, onClick }: SparklineProps) {
     <div
       role="img"
       aria-label={label}
-      className="relative z-10 h-8 w-full cursor-pointer"
+      className={`relative z-10 w-full cursor-pointer ${className ?? 'h-8'}`}
       onPointerMove={(event) => {
         const box = event.currentTarget.getBoundingClientRect();
         const at = (event.clientX - box.left) / box.width;
@@ -98,7 +100,7 @@ export function Sparkline({ points, tooltip, label, onClick }: SparklineProps) {
           {shown.value !== null && <Dot left={x(hover)} top={y(shown.value)} />}
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute bottom-full z-20 mb-1.5 whitespace-nowrap rounded-md border bg-popover px-2 py-1 text-[11.5px] text-popover-foreground shadow-sm"
+            className="pointer-events-none absolute bottom-full z-20 mb-1.5 whitespace-nowrap rounded-md border bg-popover px-2 py-1 text-2xs text-popover-foreground shadow-sm"
             style={tooltipPlace(x(hover))}
           >
             {tooltip(shown)}

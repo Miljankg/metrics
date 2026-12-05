@@ -1,4 +1,13 @@
-import { formatValue, type ManifestMetric, type SeriesPoint, type TimeGrain } from '@metrics/core';
+import {
+  bucketStart,
+  type Fact,
+  formatValue,
+  inPeriod,
+  type ManifestMetric,
+  type Period,
+  type SeriesPoint,
+  type TimeGrain,
+} from '@metrics/core';
 
 // Pure helpers for the history panel: labels, the table rows and the ECharts option. Kept free of
 // React and ECharts so they are unit-tested directly.
@@ -34,10 +43,32 @@ export function timeGrains(metric: Pick<ManifestMetric, 'grains'>): TimeGrain[] 
   return metric.grains.filter((g): g is TimeGrain => g === 'day' || g === 'week');
 }
 
-/** Daily up to a month, weekly beyond — unless the metric only supports one of them. */
-export function defaultGrain(metric: ManifestMetric, periodDays: number): TimeGrain | null {
+/** Below this share of days with a value, a daily line is mostly gaps: show weeks instead. */
+export const SPARSE_DAYS = 0.5;
+
+/** The share of the period's days that have at least one fact (0 to 1). */
+export function filledDayShare(facts: readonly Fact[], period: Period): number {
+  if (period.days <= 0) return 1;
+  const days = new Set(
+    facts
+      .filter((f) => inPeriod(f.ts, period))
+      .map((f) => bucketStart(new Date(f.ts), 'day').getTime()),
+  );
+  return Math.min(1, days.size / Math.ceil(period.days));
+}
+
+/**
+ * Daily up to a month, weekly beyond — unless the metric only supports one of them, or most days
+ * of the period have no value (#28: PRs that ship in releases land on a few days only).
+ */
+export function defaultGrain(
+  metric: ManifestMetric,
+  periodDays: number,
+  filledShare = 1,
+): TimeGrain | null {
   const grains = timeGrains(metric);
-  const preferred: TimeGrain = periodDays <= 31 ? 'day' : 'week';
+  const daily = periodDays <= 31 && filledShare >= SPARSE_DAYS;
+  const preferred: TimeGrain = daily ? 'day' : 'week';
   return grains.includes(preferred) ? preferred : (grains[0] ?? null);
 }
 

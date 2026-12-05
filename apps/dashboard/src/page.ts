@@ -12,11 +12,22 @@ import type { FilterSelection } from './view-state.ts';
 // filters for what its own metrics can be split by. Layered like report → page filters (Power BI) or
 // dashboard → section variables (Grafana): a tile is filtered by the global filters and its section's.
 
+/** Tiles under one heading of a section (019); a section without groups has one without a name. */
+export interface PageGroup {
+  name?: string;
+  description?: string;
+  metrics: ManifestMetric[];
+  /** The group's main metric, shown large first; one of `metrics`. */
+  headline?: ManifestMetric;
+}
+
 export interface PageSection {
   id: string;
   name: string;
   description?: string;
   metrics: ManifestMetric[];
+  /** The section's tiles by heading, in order; every metric is in exactly one group. */
+  groups: PageGroup[];
   /** Filters that apply to this section only, in menu order. */
   menus: FilterMenu[];
   /**
@@ -72,11 +83,25 @@ export function pageOf(
   const drafts = plan.sections
     .map((s) => {
       const own = s.metrics.flatMap((id) => byId.get(id) ?? []);
+      const groups: PageGroup[] = s.groups
+        ? s.groups
+            .map((g) => {
+              const headline = g.headline ? byId.get(g.headline) : undefined;
+              return {
+                name: g.name,
+                ...(g.description ? { description: g.description } : {}),
+                metrics: g.metrics.flatMap((id) => byId.get(id) ?? []),
+                ...(headline ? { headline } : {}),
+              };
+            })
+            .filter((g) => g.metrics.length > 0)
+        : [{ metrics: own }];
       return {
         id: s.id,
         name: s.name,
         ...(s.description ? { description: s.description } : {}),
         metrics: own,
+        groups,
         menus: filterMenus(own, hasTeams).filter(
           (menu) => !globalIds.has(menu.dimension) && has(own, menu.dimension),
         ),

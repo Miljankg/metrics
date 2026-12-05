@@ -1,6 +1,13 @@
-import type { ManifestMetric, SeriesPoint } from '@metrics/core';
+import { type Fact, lastNDays, type ManifestMetric, type SeriesPoint } from '@metrics/core';
 import { describe, expect, it } from 'vitest';
-import { aggregateLabel, axisScale, bucketLabel, defaultGrain, historyOption } from './history.ts';
+import {
+  aggregateLabel,
+  axisScale,
+  bucketLabel,
+  defaultGrain,
+  filledDayShare,
+  historyOption,
+} from './history.ts';
 
 const metric: ManifestMetric = {
   id: 'pickup_time',
@@ -26,6 +33,23 @@ describe('history helpers', () => {
     expect(defaultGrain(metric, 90)).toBe('week');
     expect(defaultGrain({ ...metric, grains: ['week'] }, 7)).toBe('week');
     expect(defaultGrain({ ...metric, grains: ['item'] }, 7)).toBeNull();
+    // #28: most days empty (PRs shipped in a few releases) → weeks.
+    expect(defaultGrain(metric, 30, 0.3)).toBe('week');
+    expect(defaultGrain(metric, 30, 0.5)).toBe('day');
+  });
+
+  it('measures the share of days with a value', () => {
+    const period = lastNDays(new Date(2026, 10, 30, 12), 10);
+    const at = (day: number): Fact => ({
+      item_key: `k${day}`,
+      ts: new Date(2026, 10, day, 9).toISOString(),
+      value: 1,
+      repo: 'r',
+      labels: [],
+      actor_id: 'u',
+    });
+    // Two facts on the 25th, one on the 28th, one before the period: 2 of 10 days.
+    expect(filledDayShare([at(25), at(25), at(28), at(1)], period)).toBeCloseTo(0.2, 10);
   });
 
   it('labels weeks by their Monday', () => {

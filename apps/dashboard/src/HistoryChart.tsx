@@ -5,6 +5,7 @@ import * as echarts from 'echarts/core';
 import { SVGRenderer } from 'echarts/renderers';
 import { useEffect, useRef, useState } from 'react';
 import { type ChartColors, historyOption } from './history.ts';
+import { onSchemeChange } from './theme.ts';
 
 // Only the parts used are registered (tree-shaken); this module is lazy-loaded with the panel.
 echarts.use([LineChart, GridComponent, TooltipComponent, SVGRenderer]);
@@ -22,16 +23,10 @@ function readColors(): ChartColors {
   };
 }
 
-/** Re-reads the colour tokens when the OS switches between light and dark. */
+/** Re-reads the colour tokens whenever the page switches between light and dark. */
 function useColors(): ChartColors {
   const [colors, setColors] = useState(readColors);
-  useEffect(() => {
-    const query = window.matchMedia?.('(prefers-color-scheme: dark)');
-    if (!query) return;
-    const onChange = () => setColors(readColors());
-    query.addEventListener('change', onChange);
-    return () => query.removeEventListener('change', onChange);
-  }, []);
+  useEffect(() => onSchemeChange(() => setColors(readColors())), []);
   return colors;
 }
 

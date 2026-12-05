@@ -75,7 +75,7 @@ export function MultiSelect({
         <Button
           variant="outline"
           className={cn(
-            'h-8 bg-card px-3 text-[13px] font-normal text-ink-2 hover:text-foreground dark:bg-card',
+            'h-8 bg-card px-3 text-sm font-normal text-ink-2 hover:text-foreground dark:bg-card',
             selected.length > 0 && 'border-primary dark:border-primary',
           )}
         >
@@ -83,9 +83,9 @@ export function MultiSelect({
           <ChevronDownIcon aria-hidden="true" className="size-3.5" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="start" aria-label={label} className="w-64 gap-2 p-2 text-[13px]">
+      <PopoverContent align="start" aria-label={label} className="w-64 gap-2 p-2 text-sm">
         {hint && selected.length === 0 && (
-          <p className="m-0 rounded-md bg-muted px-2 py-1.5 text-[12px] text-ink-2">{hint}</p>
+          <p className="m-0 rounded-md bg-muted px-2 py-1.5 text-xs text-ink-2">{hint}</p>
         )}
         {searchable && (
           <Input
@@ -94,7 +94,7 @@ export function MultiSelect({
             placeholder="Search…"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            className="text-[13px] md:text-[13px]"
+            className="text-sm md:text-sm"
           />
         )}
         <div className="max-h-[280px] overflow-y-auto">

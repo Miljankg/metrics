@@ -46,8 +46,9 @@ describe('MetricTile', () => {
     const tile = screen.getByRole('article', { name: 'Pickup time' });
     expect(tile).toHaveTextContent('4.0');
     expect(tile).toHaveTextContent('h');
-    expect(tile).toHaveTextContent('Median · last 30 days');
-    expect(tile).toHaveTextContent('3 PRs');
+    // The period is said once in the page header; the footer has the basis and the count (#31).
+    expect(tile).toHaveTextContent('Median, last 30 days · 3 PRs');
+    expect(screen.getByText('last 30 days', { exact: false })).toHaveClass('sr-only');
     // The definition is behind the info button.
     await userEvent.click(screen.getByRole('button', { name: 'About Pickup time' }));
     expect(screen.getByRole('dialog', { name: 'About Pickup time' })).toHaveTextContent(
@@ -75,7 +76,7 @@ describe('MetricTile', () => {
     expect(tile).toHaveTextContent('1 runs');
   });
 
-  it('shows a dash, not zero, when nothing falls in the period', () => {
+  it('says that nothing falls in the period instead of showing zero', () => {
     render(
       <MetricTile
         metric={metric}
@@ -85,8 +86,47 @@ describe('MetricTile', () => {
       />,
     );
     const tile = screen.getByRole('article', { name: 'Pickup time' });
-    expect(tile).toHaveTextContent('—');
-    expect(tile).toHaveTextContent('No PRs in period');
+    expect(tile).toHaveTextContent('No PRs in this period');
+    expect(screen.queryByText('0')).toBeNull();
+  });
+});
+
+describe('MetricTile headline', () => {
+  it('shows where the time goes, with each stage named and its share', () => {
+    render(
+      <MetricTile
+        metric={metric}
+        facts={[fact('2026-11-20T10:00:00Z', 4)]}
+        period={lastNDays(now, 30)}
+        periodLabel="last 30 days"
+        variant="headline"
+        stages={{
+          names: ['Coding time', 'Review time'],
+          colors: ['red', 'blue'],
+          shares: { count: 1, shares: [0.25, 0.75] },
+          itemNoun: 'PRs',
+        }}
+      />,
+    );
+    const bar = screen.getByRole('figure', { name: 'Where the time goes' });
+    expect(bar).toHaveTextContent('1 PRs');
+    expect(bar).toHaveTextContent('Coding time25%');
+    expect(bar).toHaveTextContent('Review time75%');
+  });
+
+  it('marks a stage tile with its colour in the headline’s bar', () => {
+    render(
+      <MetricTile
+        metric={metric}
+        facts={[]}
+        period={lastNDays(now, 30)}
+        periodLabel="last 30 days"
+        swatch="rgb(1, 2, 3)"
+        headingLevel={4}
+      />,
+    );
+    const title = screen.getByRole('heading', { level: 4, name: 'Pickup time' });
+    expect(title.querySelector('[aria-hidden="true"]')).toHaveStyle({ background: 'rgb(1, 2, 3)' });
   });
 });
 

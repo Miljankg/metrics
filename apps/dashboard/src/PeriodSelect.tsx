@@ -17,7 +17,7 @@ interface PeriodSelectProps {
   onRange: (range: DateRange) => void;
 }
 
-const DATE_FIELD = 'h-7 w-auto px-2 text-[12.5px] md:text-[12.5px] dark:[color-scheme:dark]';
+const DATE_FIELD = 'h-7 w-auto px-2 text-xs md:text-xs dark:[color-scheme:dark]';
 
 /**
  * Period presets and a custom range as a segmented control, the first control in the filter row.
@@ -58,7 +58,7 @@ export function PeriodSelect({
         }}
       />
       {range && (
-        <div className="flex items-center gap-2 text-[12.5px] text-ink-2">
+        <div className="flex items-center gap-2 text-xs text-ink-2">
           <label className="flex items-center gap-1">
             From
             <Input

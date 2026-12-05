@@ -54,11 +54,11 @@ export function Breakdown({ metric, facts, period }: BreakdownProps) {
 
   const noun = metric.breakdown.noun;
   if (state.status === 'loading') {
-    return <p className="m-0 text-[12.5px] text-muted-foreground">Loading {noun}…</p>;
+    return <p className="m-0 text-xs text-muted-foreground">Loading {noun}…</p>;
   }
   if (state.status === 'error') {
     return (
-      <p role="alert" className="m-0 text-[12.5px] text-bad">
+      <p role="alert" className="m-0 text-xs text-bad">
         Could not load the {noun}.
       </p>
     );
@@ -72,7 +72,7 @@ function BreakdownView({ metric, facts, period, parts }: BreakdownProps & { part
   const noun = metric.breakdown.noun;
   if (!typical) {
     return (
-      <p className="m-0 text-[12.5px] text-muted-foreground">
+      <p className="m-0 text-xs text-muted-foreground">
         No {metric.itemNoun} with {noun} in this period.
       </p>
     );
@@ -102,10 +102,10 @@ function Waterfall({ typical, metric }: { typical: TypicalItem; metric: Manifest
     <figure aria-labelledby={titleId} className="m-0 flex flex-col gap-2">
       <figcaption className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <span>
-          <span id={titleId} className="text-[13px] font-semibold">
+          <span id={titleId} className="text-sm font-semibold">
             Typical {one}: {formatSeconds(fact.value * 3600)}
           </span>
-          <span className="block text-[12px] text-muted-foreground">
+          <span className="block text-xs text-muted-foreground">
             The {one} with the median duration in the period, finished{' '}
             {localTime.format(new Date(fact.ts))}. Each row is one of its {noun}.
           </span>
@@ -115,7 +115,7 @@ function Waterfall({ typical, metric }: { typical: TypicalItem; metric: Manifest
             href={fact.url}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-1 text-[12.5px] font-medium text-primary hover:underline"
+            className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
           >
             Open on GitHub
             <ExternalLinkIcon aria-hidden="true" className="size-3.5" />
@@ -125,7 +125,7 @@ function Waterfall({ typical, metric }: { typical: TypicalItem; metric: Manifest
 
       <ul
         aria-label="Legend"
-        className="m-0 flex list-none flex-wrap gap-x-4 gap-y-1 p-0 text-[12px] text-ink-2"
+        className="m-0 flex list-none flex-wrap gap-x-4 gap-y-1 p-0 text-xs text-ink-2"
       >
         <li className="flex items-center gap-1.5">
           <span aria-hidden="true" className="h-2.5 w-4 rounded-[2px]" style={WAITING} />
@@ -143,7 +143,7 @@ function Waterfall({ typical, metric }: { typical: TypicalItem; metric: Manifest
 
       <div className="grid grid-cols-[minmax(0,38%)_minmax(0,1fr)] gap-x-3 sm:grid-cols-[minmax(0,260px)_minmax(0,1fr)]">
         <span aria-hidden="true" />
-        <div aria-hidden="true" className="relative h-5 text-[11px] text-muted-foreground">
+        <div aria-hidden="true" className="relative h-5 text-2xs text-muted-foreground">
           {ticks.map((t, i) => (
             <span
               key={t}
@@ -203,10 +203,7 @@ function WaterfallRow({
   return (
     <>
       {lane !== null && (
-        <li
-          aria-hidden="true"
-          className="col-span-2 pt-2 pb-0.5 text-[11.5px] font-semibold text-ink-2"
-        >
+        <li aria-hidden="true" className="col-span-2 pt-2 pb-0.5 text-2xs font-semibold text-ink-2">
           {lane}
         </li>
       )}
@@ -219,7 +216,7 @@ function WaterfallRow({
         <span
           aria-hidden="true"
           title={part.name}
-          className={`truncate py-[3px] pl-1 text-[12px] ${critical ? 'font-medium text-foreground' : 'text-ink-2'}`}
+          className={`truncate py-[3px] pl-1 text-xs ${critical ? 'font-medium text-foreground' : 'text-ink-2'}`}
         >
           {part.name}
         </span>
@@ -245,7 +242,7 @@ function WaterfallRow({
           />
           {hover && (
             <span
-              className="pointer-events-none absolute bottom-full z-20 mb-1 whitespace-nowrap rounded-md border bg-popover px-2 py-1 text-[11.5px] text-popover-foreground shadow-sm"
+              className="pointer-events-none absolute bottom-full z-20 mb-1 whitespace-nowrap rounded-md border bg-popover px-2 py-1 text-2xs text-popover-foreground shadow-sm"
               // Bars in the right half get their tooltip ending at the bar, so it stays inside.
               style={
                 pct(part.started) > 50
@@ -294,19 +291,16 @@ function PartTable({ stats, metric }: { stats: PartStats[]; metric: ManifestMetr
     <div className="flex flex-col gap-1">
       {/* Outside the scrolling table, so it wraps to the panel's width on a phone. */}
       <div>
-        <h3 id={titleId} className="m-0 text-[13px] font-semibold">
+        <h3 id={titleId} className="m-0 text-sm font-semibold">
           All {noun} in the period
         </h3>
-        <p className="m-0 text-[12px] text-muted-foreground">
+        <p className="m-0 text-xs text-muted-foreground">
           Slowest first. Times are running times; wait is the time before a runner picked the{' '}
           {itemSingular(noun)} up.
         </p>
       </div>
       <div className="overflow-x-auto">
-        <table
-          aria-labelledby={titleId}
-          className="w-full border-collapse text-[12.5px] tabular-nums"
-        >
+        <table aria-labelledby={titleId} className="w-full border-collapse text-xs tabular-nums">
           <thead>
             <tr className="text-left text-muted-foreground">
               <th scope="col" className="py-1 font-medium">

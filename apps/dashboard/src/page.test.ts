@@ -53,6 +53,48 @@ describe('pageOf', () => {
     ]);
   });
 
+  it('keeps a section without groups as one group without a heading', () => {
+    expect(delivery.groups).toEqual([{ metrics: delivery.metrics }]);
+  });
+
+  it('lays out headed groups with their headline, leaving out metrics the manifest lacks', () => {
+    const grouped = pageOf(
+      metrics,
+      {
+        filters: ['repo'],
+        sections: [
+          {
+            id: 'delivery',
+            name: 'Delivery',
+            metrics: ['pickup', 'deploys'],
+            groups: [
+              {
+                name: 'Flow',
+                description: 'How it flows.',
+                metrics: ['pickup'],
+                headline: 'pickup',
+              },
+              { name: 'Gone', metrics: ['missing'] },
+              { name: 'Ship', metrics: ['deploys'] },
+            ],
+          },
+        ],
+      },
+      true,
+    );
+    expect(
+      grouped.sections[0]?.groups.map((g) => [
+        g.name,
+        g.description,
+        g.metrics.map((m) => m.id),
+        g.headline?.id,
+      ]),
+    ).toEqual([
+      ['Flow', 'How it flows.', ['pickup'], 'pickup'],
+      ['Ship', undefined, ['deploys'], undefined],
+    ]);
+  });
+
   it('falls back to framework groups for a manifest without a layout', () => {
     const groups = fallbackLayout([
       metric('a', { references: [{ framework: 'DORA', name: 'x', url: 'https://x.example' }] }),

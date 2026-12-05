@@ -74,7 +74,7 @@ test('shows a tile per pipeline and the typical run’s jobs in its history', as
   const tile = group.getByRole('article', { name: 'Web CI · Pipeline duration' });
   await expect(tile).toContainText('5.5min');
   await expect(group.getByRole('article', { name: 'Docs CI · Pipeline duration' })).toContainText(
-    'No runs in period',
+    'No runs in this period',
   );
 
   await tile.getByRole('button', { name: 'Show history' }).click();

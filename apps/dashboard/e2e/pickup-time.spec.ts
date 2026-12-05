@@ -45,7 +45,9 @@ test('shows the pickup time tile from site data', async ({ page }) => {
 
   const tile = page.getByRole('article', { name: 'Pickup time' });
   await expect(tile).toContainText('6.0');
-  await expect(tile).toContainText('Median · last 30 days · 3 PRs');
+  // The footer: basis and count; the period is said once in the header (019).
+  await expect(tile).toContainText('Median, last 30 days · 3 PRs');
+  await expect(page.getByText('Last 30 days, compared with the previous 30')).toBeVisible();
   await expect(page.getByText('vitejs/vite · withastro/astro')).toBeVisible();
 });
 

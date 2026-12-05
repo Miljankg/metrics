@@ -21,6 +21,9 @@ const HistoryChart = lazy(() => import('./HistoryChart.tsx'));
 
 const GRAIN_LABEL: Record<TimeGrain, string> = { day: 'Day', week: 'Week' };
 
+/** Most space between a tile and its panel for the two to be joined into one outline (px). */
+const MAX_TAB_GAP = 24;
+
 interface MetricHistoryProps {
   id: string;
   /** DOM id of the tile that opened the panel; the panel joins it like a folder tab. */
@@ -85,10 +88,10 @@ export function MetricHistory({
       <PanelReveal key={metric.id} className="flex flex-col gap-3">
         <header className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 id={titleId} className="m-0 text-[15px] font-semibold">
+            <h2 id={titleId} className="m-0 text-lg font-semibold">
               {metric.name} history
             </h2>
-            <p className="m-0 text-[12.5px] text-muted-foreground">{summary}</p>
+            <p className="m-0 text-xs text-muted-foreground">{summary}</p>
           </div>
           <div className="flex items-center gap-2">
             <Segmented
@@ -101,7 +104,7 @@ export function MetricHistory({
               variant="ghost"
               size="sm"
               onClick={onClose}
-              className="text-[12.5px] font-normal text-ink-2"
+              className="text-xs font-normal text-ink-2"
             >
               Close
             </Button>
@@ -109,7 +112,7 @@ export function MetricHistory({
         </header>
 
         <Suspense
-          fallback={<div className="h-64 text-[12.5px] text-muted-foreground">Loading chart…</div>}
+          fallback={<div className="h-64 text-xs text-muted-foreground">Loading chart…</div>}
         >
           <HistoryChart
             points={points}
@@ -119,7 +122,7 @@ export function MetricHistory({
           />
         </Suspense>
 
-        <details className="text-[12.5px]">
+        <details className="text-xs">
           <summary className="cursor-pointer text-ink-2">Table</summary>
           <table className="mt-2 w-full border-collapse tabular-nums">
             <caption className="sr-only">
@@ -203,11 +206,15 @@ function useTabGeometry(
     const anchor = anchorId ? document.getElementById(anchorId) : null;
     if (!element || !anchor) return;
     const measure = () => {
-      const next = snapTab(
-        element.getBoundingClientRect(),
-        anchor.getBoundingClientRect(),
-        window.devicePixelRatio || 1,
-      );
+      const box = element.getBoundingClientRect();
+      const tile = anchor.getBoundingClientRect();
+      // Joined only when the panel opens right below its tile's row; below a headline tile that
+      // spans two rows (019) it opens further down, with its own border.
+      if (box.top - tile.bottom > MAX_TAB_GAP) {
+        setGeometry(null);
+        return;
+      }
+      const next = snapTab(box, tile, window.devicePixelRatio || 1);
       setGeometry((current) =>
         current && JSON.stringify(current) === JSON.stringify(next) ? current : next,
       );
