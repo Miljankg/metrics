@@ -44,6 +44,24 @@ export const teamFileSchema = z.record(
     .refine(unique, 'must not contain duplicates'),
 );
 
+/**
+ * A CI pipeline (M9): one or more GitHub Actions workflows of a tracked repository. Several workflows
+ * form one run per commit. Contract: specs/016-pipeline-duration/plan.md
+ */
+export const pipelineConfigSchema = z.strictObject({
+  /** Shown on the tile, e.g. "Vite CI". */
+  name: z.string().min(1),
+  repo: z.string().regex(/^[\w.-]+\/[\w.-]+$/, 'must be owner/name'),
+  /** Workflow file names in `.github/workflows/`, e.g. `ci.yml`. */
+  workflows: z
+    .array(z.string().regex(/^[\w.-]+\.ya?ml$/, 'must be a workflow file name, e.g. ci.yml'))
+    .min(1)
+    .refine(unique, 'must not contain duplicates'),
+  /** Only runs on this branch; every branch when absent. */
+  branch: z.string().min(1).optional(),
+});
+export type PipelineConfig = z.infer<typeof pipelineConfigSchema>;
+
 export const installationSchema = z.strictObject({
   sources: z.strictObject({
     github: z.strictObject({
@@ -57,8 +75,15 @@ export const installationSchema = z.strictObject({
        * (ADR-0014), e.g. `^v\d` so that a monorepo's side-package releases don't count.
        */
       releaseTags: z.record(z.string(), z.string()).optional(),
+      /** The first collection of a pipeline's workflow runs goes back this many days (default 30). */
+      initialRunSinceDays: z.int().positive().optional(),
     }),
   }),
+  /** CI pipelines to measure; none when absent. */
+  pipelines: z
+    .array(pipelineConfigSchema)
+    .refine((list) => unique(list.map((p) => p.name)), 'pipeline names must be unique')
+    .optional(),
   metrics: z.array(z.string()).min(1).refine(unique, 'must not contain duplicates').optional(),
   /** Team membership for the team filter; no team filter when absent. */
   teams: teamsConfigSchema.optional(),
@@ -73,6 +98,8 @@ export interface Config {
   metrics: MetricDefinition[];
   /** Team source; a `file` path is resolved against the installation file's folder. */
   teams?: TeamsConfig;
+  /** CI pipelines, in display order; empty when none are configured. */
+  pipelines: PipelineConfig[];
 }
 
 export interface ConfigPaths {
@@ -130,11 +157,20 @@ export async function loadConfig({ configFile, catalogDir }: ConfigPaths): Promi
       throw new ConfigError(`${field}: not a valid regular expression`);
     }
   }
+  (installation.pipelines ?? []).forEach((pipeline, i) => {
+    if (!installation.sources.github.repos.includes(pipeline.repo)) {
+      throw new ConfigError(`${configFile}: pipelines.${i}.repo: not one of the tracked repos`);
+    }
+  });
   const teams =
     installation.teams?.from === 'file'
       ? { ...installation.teams, file: resolve(dirname(configFile), installation.teams.file) }
       : installation.teams;
-  const base = { github: installation.sources.github, ...(teams ? { teams } : {}) };
+  const base = {
+    github: installation.sources.github,
+    pipelines: installation.pipelines ?? [],
+    ...(teams ? { teams } : {}),
+  };
   const catalog = await loadCatalog(catalogDir);
   if (!installation.metrics) return { ...base, metrics: catalog };
 

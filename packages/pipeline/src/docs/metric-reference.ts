@@ -15,7 +15,7 @@ const AGGREGATE: Record<MetricDefinition['aggregate'], string> = {
 };
 const UNIT: Record<MetricDefinition['unit'], string> = {
   count: 'count',
-  hours: 'duration (shown in min, h or d)',
+  hours: 'duration (shown in s, min, h or d)',
   lines: 'lines of code',
   ratio: 'share (shown in %)',
 };
@@ -34,7 +34,7 @@ const DIMENSION: Record<MetricDefinition['dimensions'][number], string> = {
   pr_label: 'PR label',
   team: 'team',
 };
-const FRAMEWORK_ORDER = ['LinearB', 'DORA'];
+const FRAMEWORK_ORDER = ['LinearB', 'DORA', 'CircleCI'];
 
 const frameworkOf = (m: MetricDefinition) => m.references?.[0]?.framework ?? 'Other';
 
@@ -52,6 +52,9 @@ function renderMetric(m: MetricDefinition): string {
     ['Filters', m.dimensions.length ? m.dimensions.map((d) => DIMENSION[d]).join(', ') : 'none'],
     ['Reads', m.inputs.map((i) => `\`${i}\``).join(', ')],
   ];
+  if (m.group) rows.push(['Dashboard group', m.group]);
+  if (m.split) rows.push(['Tiles', `one per value of \`${m.split.by}\``]);
+  if (m.breakdown) rows.push(['Breakdown', `the ${m.breakdown.noun} of each item, in the history`]);
   const lines = [
     `## ${m.name}`,
     '',
@@ -81,6 +84,16 @@ function renderMetric(m: MetricDefinition): string {
     lines.push('**Tiers:** none (no published scale matches this definition).', '');
   }
   lines.push('Fact query (one row per item):', '', '```sql', m.fact.trim(), '```', '');
+  if (m.breakdown) {
+    lines.push(
+      `Breakdown query (one row per ${m.breakdown.noun.replace(/s$/, '')}):`,
+      '',
+      '```sql',
+      m.breakdown.parts.trim(),
+      '```',
+      '',
+    );
+  }
   return lines.join('\n');
 }
 

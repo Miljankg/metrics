@@ -2,6 +2,7 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { type DuckDBConnection, DuckDBInstance } from '@duckdb/node-api';
+import type { WorkflowJobRow, WorkflowRunRow } from '../sources/github/actions.ts';
 import type { PrCommentRow, PullRequestRow, ReviewRow } from '../sources/github/map.ts';
 import type { DeploymentRow } from '../sources/github/releases.ts';
 import type { TeamMemberRow } from '../teams/collect.ts';
@@ -64,6 +65,41 @@ const TABLES = {
     deployed_at: 'TIMESTAMPTZ',
     tags: 'VARCHAR[]',
     actor_id: 'VARCHAR',
+  },
+  /** GitHub Actions workflow runs (latest attempt) and their jobs (M9). */
+  workflow_run: {
+    key: 'VARCHAR',
+    source: 'VARCHAR',
+    repo: 'VARCHAR',
+    workflow: 'VARCHAR',
+    workflow_name: 'VARCHAR',
+    branch: 'VARCHAR',
+    head_sha: 'VARCHAR',
+    event: 'VARCHAR',
+    conclusion: 'VARCHAR',
+    attempt: 'INTEGER',
+    created_at: 'TIMESTAMPTZ',
+    started_at: 'TIMESTAMPTZ',
+    ended_at: 'TIMESTAMPTZ',
+    url: 'VARCHAR',
+    actor_id: 'VARCHAR',
+  },
+  workflow_job: {
+    key: 'VARCHAR',
+    run_key: 'VARCHAR',
+    name: 'VARCHAR',
+    conclusion: 'VARCHAR',
+    queued_at: 'TIMESTAMPTZ',
+    started_at: 'TIMESTAMPTZ',
+    completed_at: 'TIMESTAMPTZ',
+  },
+  /** The configured pipelines (installation config), in display order. */
+  pipeline: {
+    name: 'VARCHAR',
+    position: 'INTEGER',
+    repo: 'VARCHAR',
+    workflows: 'VARCHAR[]',
+    branch: 'VARCHAR',
   },
   /** Team membership periods from the recorded snapshots (M10); empty without teams. */
   team_member: {
@@ -128,11 +164,60 @@ left join shipped s on s.key = p.key
 left join reverts rv on rv.key = p.key;
 drop table pull_request_base;`;
 
+/**
+ * Pipelines (M9): a pipeline run is one commit's runs of the pipeline's workflows on its branch —
+ * the latest run of each workflow for that commit. It starts when the first workflow (attempt)
+ * starts and ends when the last job ends; it succeeded when every workflow did, and is `complete`
+ * once every workflow of the pipeline has run. `pipeline_job` = the jobs of those workflow runs.
+ */
+const DERIVE_PIPELINES = `
+create table pipeline_workflow_run as
+select * exclude (n) from (
+  select p.name as pipeline, p.position, len(p.workflows) as workflow_count, r.*,
+         row_number() over (
+           partition by p.name, r.head_sha, r.workflow order by r.created_at desc, r.key desc
+         ) as n
+  from workflow_run r
+  join pipeline p on p.repo = r.repo and list_contains(p.workflows, r.workflow)
+   and (p.branch is null or p.branch = r.branch)
+) where n = 1;
+create table pipeline_run as
+select pipeline || '@' || head_sha as key, pipeline, any_value(repo) as repo, head_sha,
+       any_value(branch) as branch,
+       min(started_at) as started_at, max(ended_at) as ended_at,
+       case when bool_and(conclusion = 'success') then 'success'
+            when bool_or(conclusion = 'failure') then 'failure'
+            else coalesce(min(conclusion) filter (where conclusion <> 'success'), 'unknown')
+       end as conclusion,
+       count(*) = any_value(workflow_count) as complete,
+       arg_min(url, started_at) as url,
+       arg_min(actor_id, started_at) as actor_id
+from pipeline_workflow_run
+group by pipeline, head_sha;
+create table pipeline_job as
+select j.key, w.pipeline || '@' || w.head_sha as pipeline_run_key, w.pipeline,
+       w.workflow_name as workflow, j.name, j.conclusion, j.queued_at, j.started_at, j.completed_at
+from pipeline_workflow_run w
+join workflow_job j on j.run_key = w.key;
+drop table pipeline_workflow_run;`;
+
+/** One configured pipeline as a model row. */
+export interface PipelineRow {
+  name: string;
+  position: number;
+  repo: string;
+  workflows: string[];
+  branch: string | null;
+}
+
 export interface ModelRows {
   pull_request: PullRequestRow[];
   review: ReviewRow[];
   pr_comment: PrCommentRow[];
   deployment: DeploymentRow[];
+  workflow_run?: WorkflowRunRow[];
+  workflow_job?: WorkflowJobRow[];
+  pipeline?: PipelineRow[];
   team_member?: TeamMemberRow[];
 }
 
@@ -141,6 +226,9 @@ const SOURCE_OF: Record<keyof typeof TABLES, keyof ModelRows> = {
   review: 'review',
   pr_comment: 'pr_comment',
   deployment: 'deployment',
+  workflow_run: 'workflow_run',
+  workflow_job: 'workflow_job',
+  pipeline: 'pipeline',
   team_member: 'team_member',
 };
 
@@ -174,6 +262,7 @@ export async function createModel(rows: ModelRows): Promise<DuckDBConnection> {
       );
     }
     await connection.run(DERIVE_PULL_REQUEST);
+    await connection.run(DERIVE_PIPELINES);
     await connection.run(DERIVE_PERSON);
   } finally {
     await rm(dir, { recursive: true, force: true });

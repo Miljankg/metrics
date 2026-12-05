@@ -149,6 +149,34 @@ describe('loadConfig', () => {
     );
   });
 
+  it('reads pipelines of tracked repositories, in order, and rejects other repositories', async () => {
+    const pipelines = (repo: string) => `${installation}pipelines:
+  - name: Web CI
+    repo: ${repo}
+    workflows: [ci.yml]
+    branch: main
+  - name: Web release
+    repo: ${repo}
+    workflows: [build.yml, deploy.yaml]
+`;
+    const config = await loadConfig(
+      await setup(pipelines('acme/web'), { 'a.yaml': definition('a') }),
+    );
+    expect(config.pipelines).toEqual([
+      { name: 'Web CI', repo: 'acme/web', workflows: ['ci.yml'], branch: 'main' },
+      { name: 'Web release', repo: 'acme/web', workflows: ['build.yml', 'deploy.yaml'] },
+    ]);
+    expect(
+      (await loadConfig(await setup(installation, { 'a.yaml': definition('a') }))).pipelines,
+    ).toEqual([]);
+    const other = await errorOf(await setup(pipelines('acme/api'), { 'a.yaml': definition('a') }));
+    expect(String(other)).toMatch(/pipelines\.0\.repo: not one of the tracked repos/);
+    const badFile = await errorOf(
+      await setup(pipelines('acme/web').replace('ci.yml', 'ci'), { 'a.yaml': definition('a') }),
+    );
+    expect(String(badFile)).toMatch(/pipelines\.0\.workflows\.0: must be a workflow file name/);
+  });
+
   it('rejects an unknown team source', async () => {
     const error = await errorOf(
       await setup(

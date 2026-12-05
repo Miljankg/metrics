@@ -9,6 +9,7 @@ import { CATALOG_DIR, INSTALLATION_FILE, loadCatalog, loadConfig, REPO_ROOT } fr
 import { METRIC_REFERENCE_FILE, renderMetricReference } from './docs/metric-reference.ts';
 import { runProcess } from './process/run.ts';
 import { RawStore } from './raw-store.ts';
+import { collectWorkflowRuns } from './sources/github/actions.ts';
 import { GithubClient } from './sources/github/client.ts';
 import { collectGithub } from './sources/github/collect.ts';
 import { collectTeams } from './teams/collect.ts';
@@ -25,6 +26,8 @@ export function parseCommand(argv: readonly string[]): Command | null {
 // pnpm runs scripts inside the package; resolve user-given paths from where pnpm was invoked.
 const userPath = (path: string) => resolve(process.env.INIT_CWD ?? process.cwd(), path);
 const DAY_MS = 86_400_000;
+/** Default first collection of workflow runs (one REST request per run). */
+const DEFAULT_RUN_DAYS = 30;
 
 async function main(argv: string[]): Promise<void> {
   const command = parseCommand(argv);
@@ -61,11 +64,21 @@ async function main(argv: string[]): Promise<void> {
     if (Number.isNaN(since.getTime()))
       throw new Error(`--since must be YYYY-MM-DD, got "${values.since}"`);
     const store = new RawStore(dataDir);
-    await collectGithub(new GithubClient({ token }), store, {
-      repos: config.github.repos,
-      since,
-      log,
-    });
+    const client = new GithubClient({ token });
+    // Pull requests and releases, then workflow runs: one failing never holds back the other.
+    const failures: unknown[] = [];
+    await collectGithub(client, store, { repos: config.github.repos, since, log }).catch(
+      (error: unknown) => failures.push(error),
+    );
+    if (config.pipelines.length > 0) {
+      const runDays = config.github.initialRunSinceDays ?? DEFAULT_RUN_DAYS;
+      await collectWorkflowRuns(client, store, {
+        pipelines: config.pipelines,
+        since: new Date(Date.now() - runDays * DAY_MS),
+        log,
+      }).catch((error: unknown) => failures.push(error));
+    }
+    if (failures.length > 0) throw failures[0];
     // After the repositories, so a team source failure never holds back pull request data.
     if (config.teams) {
       // Organization teams need a member's token with read:org; the workflow token can't read them.
