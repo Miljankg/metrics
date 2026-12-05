@@ -12,7 +12,7 @@ is rated and how to read the result.
 | [DORA 2024](https://dora.dev/research/2024/dora-report/) and [2023](https://dora.dev/research/2023/dora-report/) reports | Survey answers grouped into Elite, High, Medium and Low                                                                                                                     | Deployment frequency (2024), failed deployment recovery time (2023)      |
 
 The exact thresholds of every metric are in the [Metrics reference](../reference/metrics.md) and under
-**Definition** on each tile.
+the **ⓘ** button on each tile.
 
 ## How a tile is rated
 
@@ -23,8 +23,11 @@ The exact thresholds of every metric are in the [Metrics reference](../reference
    its threshold ("Elite under 1 h"); for a higher-is-better one, values **at or above** it ("High 1
    per week or more").
 
-The marked step in the small bar shows the level's position, best on the left. Green steps are the
-better half, amber the middle, red the last level; the label always names the level.
+The tier track under the trend line has one band per level, best on the left. The level's band is
+coloured: green for the better half, amber the middle, red the last level. The marker shows where
+the rated value sits inside its band, so you can see whether the next level is close. Inside a band
+the marker moves on a log scale between the two thresholds; in the last, open band it reaches the
+end at four times the threshold. The label always names the level.
 
 ## Why some metrics have no tier
 

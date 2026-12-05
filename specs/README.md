@@ -18,3 +18,4 @@ spec (what and why), and later the plan (how) and tasks. Specs are reviewed befo
 | [011-team-filter](011-team-filter/spec.md)             | M10 — team filter from GitHub teams or a team file, with history     | Done                                          |
 | [012-shadcn-ui](012-shadcn-ui/spec.md)                 | Dashboard controls on shadcn/ui components                           | Done                                          |
 | [013-motion](013-motion/spec.md)                       | Dashboard motion from transitions.dev, off under reduced motion      | Done                                          |
+| [014-tile-redesign](014-tile-redesign/spec.md)         | Stat tiles: trend line, tier track, change badge, info popover       | Done                                          |

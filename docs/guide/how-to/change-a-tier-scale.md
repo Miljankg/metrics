@@ -47,7 +47,7 @@ or remove one. A scale is part of the metric's definition in `catalog/metrics/<i
    An unordered or missing threshold fails with the file and field named.
 
 5. Open a pull request. After the merge, the tile shows the new scale, its source name, and the new
-   wording under **Definition**.
+   wording behind the tile's **ⓘ** button.
 
 ## Remove a scale
 

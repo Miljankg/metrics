@@ -10,8 +10,8 @@ dashboard can show it. This page lists every field and the tables a fact query c
 | ------------- | ------------------------------------------------------- | -------- | ------------------------------------------------------------------------------- |
 | `id`          | `snake_case` string                                     | yes      | Stable ID, used in URLs and config; must equal the file name                    |
 | `name`        | string                                                  | yes      | Name on the tile                                                                |
-| `description` | string                                                  | yes      | Exact definition, shown under **Definition**                                    |
-| `itemNoun`    | string                                                  | yes      | Plural noun for the items: "based on 42 **PRs**"                                |
+| `description` | string                                                  | yes      | Exact definition, shown behind the tile's **ⓘ**                                 |
+| `itemNoun`    | string                                                  | yes      | Plural noun for the items: "42 **PRs**"                                         |
 | `inputs`      | list of entity types                                    | yes      | Generic-model tables the query reads (see below)                                |
 | `fact`        | SQL (DuckDB)                                            | yes      | Query returning one row per item (see [Fact query](#fact-query))                |
 | `aggregate`   | `count`, `median`, `mean`, `p75`, `per_day`, `per_week` | yes      | How the items of a period become the headline                                   |
