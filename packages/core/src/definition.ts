@@ -22,8 +22,46 @@ export const FRAMEWORKS = ['LinearB', 'DORA', 'CircleCI'] as const;
 export const DIRECTIONS = ['higher_is_better', 'lower_is_better', 'neutral'] as const;
 export type Direction = (typeof DIRECTIONS)[number];
 export const GRAINS = ['day', 'week', 'item'] as const;
+/** Built-in dimensions: fields every fact has (repo, labels) or the pipeline adds (teams). */
 export const DIMENSIONS = ['repo', 'pr_label', 'team'] as const;
-export type Dimension = (typeof DIMENSIONS)[number];
+export type BuiltInDimension = (typeof DIMENSIONS)[number];
+/** A dimension's id: a built-in one or one a definition declares (M9: trigger, branch). */
+export type Dimension = string;
+
+/** URL parameters of the dashboard that a dimension id must not take. */
+const RESERVED_IDS = ['period', 'from', 'to', 'metric', 'grain', 'label'];
+
+/**
+ * A dimension a definition declares itself (017): a column of its fact query becomes a filter menu,
+ * e.g. `{ id: trigger, label: Trigger }`. One value per fact; null means "none".
+ */
+export const customDimensionSchema = z.strictObject({
+  id: z
+    .string()
+    .regex(/^[a-z][a-z0-9_]*$/, 'must be snake_case, starting with a letter')
+    .refine(
+      (id) => !(DIMENSIONS as readonly string[]).includes(id) && !RESERVED_IDS.includes(id),
+      'is a built-in dimension or a dashboard URL parameter',
+    ),
+  /** The filter menu's name, e.g. "Trigger". */
+  label: z.string().min(1),
+  /** Fact query column holding the value; defaults to the id. */
+  column: z
+    .string()
+    .regex(/^[a-z][a-z0-9_]*$/, 'must be a column name')
+    .optional(),
+});
+
+export const dimensionSchema = z.union([z.enum(DIMENSIONS), customDimensionSchema]);
+export type DimensionSpec = z.infer<typeof dimensionSchema>;
+export type CustomDimension = z.infer<typeof customDimensionSchema>;
+
+export const dimensionId = (dimension: DimensionSpec): Dimension =>
+  typeof dimension === 'string' ? dimension : dimension.id;
+
+/** The ids of a metric's dimensions. */
+export const dimensionIds = (dimensions: readonly DimensionSpec[]): Dimension[] =>
+  dimensions.map(dimensionId);
 
 export type EntityType = (typeof ENTITY_TYPES)[number];
 export type Aggregate = (typeof AGGREGATES)[number];
@@ -64,8 +102,9 @@ export const splitSchema = z.strictObject({
   /** Column of the fact query whose values get a tile each. */
   by: z.string().regex(/^[a-z][a-z0-9_]*$/, 'must be a column name'),
   /**
-   * SQL over the model returning one column `value`: the tiles, in order, including values without
-   * facts yet. Without it, the distinct values of the facts, sorted.
+   * SQL over the model returning a column `value`: the tiles, in order, including values without
+   * facts yet. Without it, the distinct values of the facts, sorted. Any other column named after one
+   * of the definition's dimensions holds that tile's default filter (a value or a list; null = none).
    */
   values: z.string().min(1).optional(),
 });
@@ -104,7 +143,12 @@ const metricBaseSchema = z.strictObject({
   unit: z.enum(UNITS),
   direction: z.enum(DIRECTIONS),
   grains: z.array(z.enum(GRAINS)).min(1),
-  dimensions: z.array(z.enum(DIMENSIONS)),
+  dimensions: z
+    .array(dimensionSchema)
+    .refine(
+      (list) => new Set(list.map(dimensionId)).size === list.length,
+      'must not contain the same dimension twice',
+    ),
   tiers: tiersSchema.optional(),
   /** The frameworks that define this metric (shown and linked on the tile). */
   references: z.array(referenceSchema).min(1).optional(),
@@ -175,6 +219,11 @@ export const manifestMetricSchema = metricBaseSchema
     breakdown: z.strictObject({ noun: z.string().min(1), parts: z.string().min(1) }).optional(),
     /** When this metric's data starts, if later than the installation's (e.g. run history). */
     coverageStart: z.iso.datetime().optional(),
+    /**
+     * Values a tile filters by while the viewer has selected none in that dimension (017), e.g. a
+     * pipeline that shows merges to the default branch unless another trigger is picked.
+     */
+    defaultFilters: z.record(z.string(), z.array(z.string()).min(1)).optional(),
   });
 
 export type ManifestMetric = z.infer<typeof manifestMetricSchema>;
@@ -195,10 +244,14 @@ export function splitMetricId(id: string, value: string): string {
  */
 export function toManifestMetric(
   definition: MetricDefinition,
-  options: { value?: string; coverageStart?: string } = {},
+  options: {
+    value?: string;
+    coverageStart?: string;
+    defaultFilters?: Record<string, string[]>;
+  } = {},
 ): ManifestMetric {
   const { fact: _f, inputs: _i, split: _s, breakdown, ...display } = definition;
-  const { value, coverageStart } = options;
+  const { value, coverageStart, defaultFilters } = options;
   const id = value === undefined ? definition.id : splitMetricId(definition.id, value);
   return {
     ...display,
@@ -207,5 +260,6 @@ export function toManifestMetric(
     facts: `facts/${id}.json`,
     ...(breakdown ? { breakdown: { noun: breakdown.noun, parts: `facts/${id}.parts.json` } } : {}),
     ...(coverageStart ? { coverageStart } : {}),
+    ...(defaultFilters && Object.keys(defaultFilters).length > 0 ? { defaultFilters } : {}),
   };
 }

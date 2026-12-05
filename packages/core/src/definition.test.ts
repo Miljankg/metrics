@@ -136,6 +136,24 @@ describe('toManifestMetric', () => {
   });
 });
 
+describe('dimensions', () => {
+  const parse = (dimensions: unknown) => metricDefinitionSchema.safeParse({ ...valid, dimensions });
+
+  it('takes built-in ids and declared dimensions', () => {
+    expect(
+      parse(['repo', { id: 'trigger', label: 'Trigger', column: 'run_trigger' }]).success,
+    ).toBe(true);
+  });
+
+  it('rejects a declared id that is built in, a URL parameter, or used twice', () => {
+    expect(parse([{ id: 'team', label: 'Team' }]).success).toBe(false);
+    expect(parse([{ id: 'period', label: 'Period' }]).success).toBe(false);
+    expect(
+      parse(['repo', { id: 'repo_x', label: 'A' }, { id: 'repo_x', label: 'B' }]).success,
+    ).toBe(false);
+  });
+});
+
 describe('splitMetricId', () => {
   it('turns any value into a snake_case suffix', () => {
     expect(splitMetricId('pipeline_duration', 'Astro CI / E2E')).toBe(
