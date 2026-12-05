@@ -22,6 +22,7 @@ catalog, so it always matches what the dashboard shows. To add or change a metri
 | [Deployment frequency](#deployment-frequency) | `deployment_frequency` | DORA | Higher is better | DORA |
 | [Deployment rework rate](#deployment-rework-rate) | `deployment_rework_rate` | DORA | Lower is better | — |
 | [Failed deployment recovery time](#failed-deployment-recovery-time) | `failed_deployment_recovery_time` | DORA | Lower is better | DORA |
+| [Pipeline duration](#pipeline-duration) | `pipeline_duration` | CircleCI | Lower is better | CircleCI |
 
 ## Coding time
 
@@ -32,7 +33,7 @@ LinearB coding time: from the first commit on the branch to opening the pull req
 | ID | `coding_time` |
 | Defined by | LinearB [Coding time](https://linearb.helpdocs.io/article/8r4q5ipyzn-coding-time-metric) |
 | Items | PRs |
-| Headline | Median; duration (shown in min, h or d) |
+| Headline | Median; duration (shown in s, min, h or d) |
 | Direction | Lower is better |
 | History chart | per day, per week, per item (planned) |
 | Filters | repository, PR label, team |
@@ -67,7 +68,7 @@ LinearB cycle time, which is also DORA's change lead time measured per pull requ
 | ID | `cycle_time` |
 | Defined by | LinearB [Cycle time](https://linearb.helpdocs.io/article/v9pckvmkbj-cycle-time), DORA [Change lead time](https://dora.dev/guides/dora-metrics/) |
 | Items | PRs |
-| Headline | Median; duration (shown in min, h or d) |
+| Headline | Median; duration (shown in s, min, h or d) |
 | Direction | Lower is better |
 | History chart | per day, per week, per item (planned) |
 | Filters | repository, PR label, team |
@@ -102,7 +103,7 @@ LinearB deploy time: from merge to the first production deployment that includes
 | ID | `deploy_time` |
 | Defined by | LinearB [Deploy time](https://linearb.helpdocs.io/article/1s38stsugw-glossary-metrics) |
 | Items | PRs |
-| Headline | Median; duration (shown in min, h or d) |
+| Headline | Median; duration (shown in s, min, h or d) |
 | Direction | Lower is better |
 | History chart | per day, per week, per item (planned) |
 | Filters | repository, PR label, team |
@@ -162,7 +163,7 @@ LinearB pickup time: how long a pull request waits for review, from opened (or m
 | ID | `pickup_time` |
 | Defined by | LinearB [Pickup time](https://linearb.helpdocs.io/article/v2ikos8lvw-pickup-time-metric) |
 | Items | PRs |
-| Headline | Median; duration (shown in min, h or d) |
+| Headline | Median; duration (shown in s, min, h or d) |
 | Direction | Lower is better |
 | History chart | per day, per week, per item (planned) |
 | Filters | repository, PR label, team |
@@ -301,7 +302,7 @@ LinearB review time: from the first review or comment by someone other than the 
 | ID | `review_time` |
 | Defined by | LinearB [Review time](https://linearb.helpdocs.io/article/f3dzgrpt4a-review-time-metric) |
 | Items | PRs |
-| Headline | Median; duration (shown in min, h or d) |
+| Headline | Median; duration (shown in s, min, h or d) |
 | Direction | Lower is better |
 | History chart | per day, per week, per item (planned) |
 | Filters | repository, PR label, team |
@@ -438,7 +439,7 @@ DORA failed deployment recovery time: from a failed deployment to the deployment
 | ID | `failed_deployment_recovery_time` |
 | Defined by | DORA [Failed deployment recovery time](https://dora.dev/guides/dora-metrics/) |
 | Items | deployments |
-| Headline | Median; duration (shown in min, h or d) |
+| Headline | Median; duration (shown in s, min, h or d) |
 | Direction | Lower is better |
 | History chart | per day, per week, per item (planned) |
 | Filters | repository |
@@ -466,4 +467,49 @@ where r.merged_at > d.deployed_at
   and r.merged_at <= d.deployed_at + interval 7 day
   and r.deployed_at is not null
 group by d.key, d.deployed_at, d.repo, d.actor_id
+```
+
+## Pipeline duration
+
+How long a CI pipeline takes: from the start of a commit's run to the end of its last job, waiting for runners included. A pipeline is one or more GitHub Actions workflows on a branch (`pipelines` in the installation config); with several workflows, one run per commit, counted once every workflow has run. Only successful runs: failed and cancelled runs stop early. Re-runs count from the start of the latest attempt.
+
+| Property | Value |
+| --- | --- |
+| ID | `pipeline_duration` |
+| Defined by | CircleCI [Duration](https://circleci.com/resources/2024-state-of-software-delivery/) |
+| Items | runs |
+| Headline | Median; duration (shown in s, min, h or d) |
+| Direction | Lower is better |
+| History chart | per day, per week |
+| Filters | repository |
+| Reads | `pipeline_run`, `pipeline_job` |
+| Dashboard group | CI pipelines |
+| Tiles | one per value of `pipeline` |
+| Breakdown | the jobs of each item, in the history |
+
+**Tiers:** CircleCI [2024 State of Software Delivery](https://circleci.com/landing-pages/assets/CircleCI-The-2024-State-of-Software-Delivery.pdf), rated on the average.
+
+| Level | Range |
+| --- | --- |
+| Within benchmark | under 10 min |
+| Over benchmark | 10 min or more |
+
+Fact query (one row per item):
+
+```sql
+select key as item_key,
+       ended_at as ts,
+       greatest(0, epoch(ended_at - started_at) / 3600.0) as value,
+       repo, []::VARCHAR[] as labels, actor_id, url, pipeline
+from pipeline_run
+where conclusion = 'success' and complete
+```
+
+Breakdown query (one row per job):
+
+```sql
+select pipeline_run_key as item_key, name as part, workflow as lane,
+       queued_at, started_at, completed_at as ended_at
+from pipeline_job
+where conclusion is distinct from 'skipped'
 ```

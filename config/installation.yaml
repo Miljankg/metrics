@@ -12,6 +12,21 @@ sources:
     # also releases create-vite and plugins, which don't ship vite itself.
     releaseTags:
       vitejs/vite: "^v[0-9]"
+    # The first collection of a pipeline's workflow runs goes back this many days (one API request
+    # per run, so less than the pull request history).
+    initialRunSinceDays: 30
+# CI pipelines to measure: a name for the tile, a tracked repository, its GitHub Actions workflow
+# file(s) and, optionally, the branch whose runs count. Several workflows make one run per commit.
+# See docs/guide/how-to/track-a-ci-pipeline.md
+pipelines:
+  - name: Vite CI
+    repo: vitejs/vite
+    workflows: [ci.yml]
+    branch: main
+  - name: Astro CI
+    repo: withastro/astro
+    workflows: [ci.yml]
+    branch: main
 # Metrics to show, in this order, by id from catalog/metrics/. Omit to show every catalog metric.
 metrics:
   # LinearB cycle time and its phases
@@ -30,6 +45,8 @@ metrics:
   - change_fail_rate
   - failed_deployment_recovery_time
   - deployment_rework_rate
+  # CI pipelines (one tile per pipeline above)
+  - pipeline_duration
 # Where teams for the team filter come from: `from: github` (the organization's teams; needs an
 # organization member's token in the METRICS_TEAMS_TOKEN secret) or `from: file` (a list you keep).
 # Omit to have no team filter. See docs/guide/how-to/set-up-teams.md

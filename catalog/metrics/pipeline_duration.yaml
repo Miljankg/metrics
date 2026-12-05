@@ -1,0 +1,51 @@
+id: pipeline_duration
+name: Pipeline duration
+description: >-
+  How long a CI pipeline takes: from the start of a commit's run to the end of its last job,
+  waiting for runners included. A pipeline is one or more GitHub Actions workflows on a branch
+  (`pipelines` in the installation config); with several workflows, one run per commit, counted once
+  every workflow has run. Only successful runs: failed and cancelled runs stop early. Re-runs count
+  from the start of the latest attempt.
+itemNoun: runs
+inputs: [pipeline_run, pipeline_job]
+# One row per successful pipeline run; ts = when it finished.
+fact: |
+  select key as item_key,
+         ended_at as ts,
+         greatest(0, epoch(ended_at - started_at) / 3600.0) as value,
+         repo, []::VARCHAR[] as labels, actor_id, url, pipeline
+  from pipeline_run
+  where conclusion = 'success' and complete
+aggregate: median
+unit: hours
+direction: lower_is_better
+grains: [day, week]
+dimensions: [repo]
+group: CI pipelines
+# One tile per configured pipeline, in the installation's order.
+split:
+  by: pipeline
+  values: select name as value from pipeline order by position
+# The jobs of each run on the run's timeline, for the history's waterfall and job table.
+breakdown:
+  noun: jobs
+  parts: |
+    select pipeline_run_key as item_key, name as part, workflow as lane,
+           queued_at, started_at, completed_at as ended_at
+    from pipeline_job
+    where conclusion is distinct from 'skipped'
+references:
+  - framework: CircleCI
+    name: Duration
+    url: https://circleci.com/resources/2024-state-of-software-delivery/
+# CircleCI's benchmark: an average workflow duration of 10 minutes or less (2024 State of Software
+# Delivery, p. 5; the median observed was 2 m 50 s).
+tiers:
+  aggregate: mean
+  reference:
+    framework: CircleCI
+    name: 2024 State of Software Delivery
+    url: https://circleci.com/landing-pages/assets/CircleCI-The-2024-State-of-Software-Delivery.pdf
+  levels:
+    - { label: Within benchmark, threshold: 0.16666666666666666 }
+    - { label: Over benchmark }
