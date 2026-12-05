@@ -1,7 +1,8 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App, defaultNotes } from './App.tsx';
+import { formatRange } from './PeriodSelect.tsx';
 
 vi.mock('./HistoryChart.tsx', () => ({
   default: ({ label }: { label: string }) => <div role="img" aria-label={label} />,
@@ -142,24 +143,33 @@ describe('App', () => {
     expect(tile).toHaveTextContent('3 PRs');
 
     await userEvent.click(screen.getByRole('radio', { name: 'Custom date range' }));
-    const from = screen.getByLabelText('From');
-    const to = screen.getByLabelText('To');
-    // Opens on the period that was on screen: the last 30 days.
-    expect(from).toHaveValue(iso(day(30)));
-    expect(to).toHaveValue(iso(day(0)));
+    // Opens a calendar on the period that was on screen: the last 30 days.
+    const picker = screen.getByRole('dialog', { name: 'Date range' });
+    const shown = formatRange({ from: iso(day(30)), to: iso(day(0)) });
+    expect(screen.getByRole('button', { name: `Date range: ${shown}` })).toBeVisible();
     expect(screen.getByRole('radio', { name: 'Last 30 days' })).toHaveAttribute(
       'aria-checked',
       'false',
     );
 
-    fireEvent.change(from, { target: { value: iso(day(12)) } });
-    fireEvent.change(to, { target: { value: iso(day(5)) } });
+    // Pick the first and the last day, then apply.
+    const dayButton = (d: Date) =>
+      within(picker).getByRole('button', {
+        name: new RegExp(
+          `${d.toLocaleString('en-US', { month: 'long' })} ${d.getDate()}(st|nd|rd|th), ${d.getFullYear()}`,
+        ),
+      });
+    await userEvent.click(dayButton(day(12)));
+    expect(screen.getByRole('button', { name: 'Apply' })).toBeDisabled();
+    await userEvent.click(dayButton(day(5)));
+    await userEvent.click(screen.getByRole('button', { name: 'Apply' }));
+    expect(screen.queryByRole('dialog', { name: 'Date range' })).toBeNull();
     expect(tile).toHaveTextContent('1 PRs');
     expect(tile).not.toHaveTextContent('last 30 days');
     expect(window.location.search).toBe(`?from=${iso(day(12))}&to=${iso(day(5))}`);
 
     await userEvent.click(screen.getByRole('radio', { name: 'Last 7 days' }));
-    expect(screen.queryByLabelText('From')).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Date range/ })).toBeNull();
     expect(tile).toHaveTextContent('last 7 days');
     expect(window.location.search).toBe('?period=7');
   });
@@ -190,12 +200,12 @@ describe('App', () => {
     expect(tile).toHaveTextContent('3 PRs');
 
     await userEvent.click(screen.getByRole('button', { name: 'Repository: All' }));
-    await userEvent.click(screen.getByRole('checkbox', { name: 'vitejs/vite' }));
+    await userEvent.click(screen.getByRole('option', { name: 'vitejs/vite' }));
     await userEvent.keyboard('{Escape}');
     expect(tile).toHaveTextContent('2 PRs');
 
     await userEvent.click(screen.getByRole('button', { name: 'PR label: All' }));
-    await userEvent.click(screen.getByRole('checkbox', { name: 'bug' }));
+    await userEvent.click(screen.getByRole('option', { name: 'bug' }));
     await userEvent.keyboard('{Escape}');
     expect(tile).toHaveTextContent('1 PRs');
     expect(window.location.search).toBe('?repo=vitejs%2Fvite&pr_label=bug');
@@ -239,14 +249,14 @@ describe('App', () => {
     render(<App />);
     const tile = await screen.findByRole('article', { name: 'Pickup time' });
     await userEvent.click(screen.getByRole('button', { name: 'Team: All' }));
-    await userEvent.click(screen.getByRole('checkbox', { name: /^Core/ }));
+    await userEvent.click(screen.getByRole('option', { name: /^Core/ }));
     await userEvent.keyboard('{Escape}');
     expect(tile).toHaveTextContent('2 PRs');
     expect(window.location.search).toBe('?team=Core');
 
     await userEvent.click(screen.getByRole('button', { name: 'Team: Core' }));
-    await userEvent.click(screen.getByRole('checkbox', { name: /^Core/ }));
-    await userEvent.click(screen.getByRole('checkbox', { name: /^No team/ }));
+    await userEvent.click(screen.getByRole('option', { name: /^Core/ }));
+    await userEvent.click(screen.getByRole('option', { name: /^No team/ }));
     await userEvent.keyboard('{Escape}');
     expect(tile).toHaveTextContent('1 PRs');
   });

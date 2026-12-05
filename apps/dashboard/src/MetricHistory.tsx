@@ -13,6 +13,16 @@ import {
 import { PanelReveal } from '@/components/PanelReveal.tsx';
 import { Segmented } from '@/components/Segmented.tsx';
 import { Button } from '@/components/ui/button.tsx';
+import {
+  Table,
+  TableBody,
+  TableCaption,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table.tsx';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs.tsx';
 import { Breakdown } from './Breakdown.tsx';
 import { aggregateLabel, bucketLabel, formatPoint, timeGrains } from './history.ts';
 import { type SnappedTab, snapTab, tabOutline } from './tab-outline.ts';
@@ -111,52 +121,57 @@ export function MetricHistory({
           </div>
         </header>
 
-        <Suspense
-          fallback={<div className="h-64 text-xs text-muted-foreground">Loading chart…</div>}
-        >
-          <HistoryChart
-            points={points}
-            metric={metric}
-            grain={grain}
-            label={`${metric.name}: ${summary}`}
-          />
-        </Suspense>
-
-        <details className="text-xs">
-          <summary className="cursor-pointer text-ink-2">Table</summary>
-          <table className="mt-2 w-full border-collapse tabular-nums">
-            <caption className="sr-only">
-              {metric.name}: {summary}
-            </caption>
-            <thead>
-              <tr className="text-left text-muted-foreground">
-                <th scope="col" className="py-1 font-medium">
-                  {GRAIN_LABEL[grain]}
-                </th>
-                <th scope="col" className="py-1 text-right font-medium">
-                  {aggregateLabel(metric)}
-                </th>
-                <th scope="col" className="py-1 text-right font-medium">
-                  {metric.itemNoun}
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {points.map((p) => (
-                <tr
-                  key={p.start.getTime()}
-                  className="border-t border-black/5 dark:border-white/10"
-                >
-                  <th scope="row" className="py-1 text-left font-normal">
-                    {bucketLabel(p.start, grain)}
-                  </th>
-                  <td className="py-1 text-right">{formatPoint(p, metric)}</td>
-                  <td className="py-1 text-right">{p.count.toLocaleString()}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </details>
+        <Tabs defaultValue="chart" className="gap-3">
+          <TabsList aria-label="View" className="h-7">
+            <TabsTrigger value="chart" className="px-2.5 text-xs">
+              Chart
+            </TabsTrigger>
+            <TabsTrigger value="table" className="px-2.5 text-xs">
+              Table
+            </TabsTrigger>
+          </TabsList>
+          <TabsContent value="chart">
+            <Suspense
+              fallback={<div className="h-64 text-xs text-muted-foreground">Loading chart…</div>}
+            >
+              <HistoryChart
+                points={points}
+                metric={metric}
+                grain={grain}
+                label={`${metric.name}: ${summary}`}
+              />
+            </Suspense>
+          </TabsContent>
+          <TabsContent value="table">
+            <Table className="text-xs tabular-nums">
+              <TableCaption className="sr-only">
+                {metric.name}: {summary}
+              </TableCaption>
+              <TableHeader>
+                <TableRow>
+                  <TableHead scope="col">{GRAIN_LABEL[grain]}</TableHead>
+                  <TableHead scope="col" className="text-right">
+                    {aggregateLabel(metric)}
+                  </TableHead>
+                  <TableHead scope="col" className="text-right">
+                    {metric.itemNoun}
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {points.map((p) => (
+                  <TableRow key={p.start.getTime()}>
+                    <TableHead scope="row" className="font-normal text-foreground">
+                      {bucketLabel(p.start, grain)}
+                    </TableHead>
+                    <TableCell className="text-right">{formatPoint(p, metric)}</TableCell>
+                    <TableCell className="text-right">{p.count.toLocaleString()}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </TabsContent>
+        </Tabs>
 
         {metric.breakdown && (
           <section

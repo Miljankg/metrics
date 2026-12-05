@@ -2,6 +2,12 @@ import type { Fact, ItemParts, ManifestMetric, Part, Period } from '@metrics/cor
 import { ExternalLinkIcon } from 'lucide-react';
 import { type CSSProperties, useEffect, useId, useMemo, useState } from 'react';
 import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from '@/components/ui/tooltip.tsx';
+import {
   formatSeconds,
   type PartStats,
   partStats,
@@ -160,23 +166,25 @@ function Waterfall({ typical, metric }: { typical: TypicalItem; metric: Manifest
             </span>
           ))}
         </div>
-        <ol className="col-span-2 m-0 grid list-none grid-cols-subgrid p-0">
-          {order.map((index, position) => {
-            const part = item.parts[index] as Part;
-            const previous = item.parts[order[position - 1] ?? -1];
-            const laneStarts = lanes.length > 0 && previous?.lane !== part.lane;
-            return (
-              <WaterfallRow
-                key={`${part.lane ?? ''}/${part.name}/${index}`}
-                part={part}
-                critical={onPath.has(index)}
-                lane={laneStarts ? (part.lane ?? '') : null}
-                ticks={ticks}
-                pct={pct}
-              />
-            );
-          })}
-        </ol>
+        <TooltipProvider delayDuration={150}>
+          <ol className="col-span-2 m-0 grid list-none grid-cols-subgrid p-0">
+            {order.map((index, position) => {
+              const part = item.parts[index] as Part;
+              const previous = item.parts[order[position - 1] ?? -1];
+              const laneStarts = lanes.length > 0 && previous?.lane !== part.lane;
+              return (
+                <WaterfallRow
+                  key={`${part.lane ?? ''}/${part.name}/${index}`}
+                  part={part}
+                  critical={onPath.has(index)}
+                  lane={laneStarts ? (part.lane ?? '') : null}
+                  ticks={ticks}
+                  pct={pct}
+                />
+              );
+            })}
+          </ol>
+        </TooltipProvider>
       </div>
     </figure>
   );
@@ -196,7 +204,6 @@ function WaterfallRow({
   /** Seconds → percent of the track. */
   pct: (seconds: number) => number;
 }) {
-  const [hover, setHover] = useState(false);
   const wait = part.started - part.queued;
   const ran = part.ended - part.started;
   const text = `${part.name}: ${wait > 0 ? `waited ${formatSeconds(wait)}, ` : ''}ran ${formatSeconds(ran)}, done at ${formatSeconds(part.ended)}${critical ? ' · critical path' : ''}`;
@@ -207,11 +214,7 @@ function WaterfallRow({
           {lane}
         </li>
       )}
-      <li
-        className="col-span-2 grid grid-cols-subgrid items-center rounded-sm hover:bg-muted"
-        onPointerEnter={() => setHover(true)}
-        onPointerLeave={() => setHover(false)}
-      >
+      <li className="col-span-2 grid grid-cols-subgrid items-center rounded-sm hover:bg-muted">
         <span className="sr-only">{text}</span>
         <span
           aria-hidden="true"
@@ -220,40 +223,32 @@ function WaterfallRow({
         >
           {part.name}
         </span>
-        <span aria-hidden="true" className="relative h-[18px]">
-          {ticks.map((t) => (
-            <span
-              key={t}
-              className="absolute inset-y-0 w-px bg-grid"
-              style={{ left: `${pct(t)}%` }}
-            />
-          ))}
-          {wait > 0 && (
-            <span
-              className="absolute top-1/2 h-2.5 -translate-y-1/2 rounded-l-[2px]"
-              style={{ ...WAITING, left: `${pct(part.queued)}%`, width: `${pct(wait)}%` }}
-            />
-          )}
-          <span
-            className={`absolute top-1/2 h-2.5 min-w-[2px] -translate-y-1/2 rounded-[2px] ${
-              critical ? 'bg-primary' : 'bg-muted-foreground/60'
-            }`}
-            style={{ left: `${pct(part.started)}%`, width: `${pct(ran)}%` }}
-          />
-          {hover && (
-            <span
-              className="pointer-events-none absolute bottom-full z-20 mb-1 whitespace-nowrap rounded-md border bg-popover px-2 py-1 text-2xs text-popover-foreground shadow-sm"
-              // Bars in the right half get their tooltip ending at the bar, so it stays inside.
-              style={
-                pct(part.started) > 50
-                  ? { right: `${100 - pct(part.ended)}%` }
-                  : { left: `${pct(part.queued)}%` }
-              }
-            >
-              {text}
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <span aria-hidden="true" className="relative h-[18px]">
+              {ticks.map((t) => (
+                <span
+                  key={t}
+                  className="absolute inset-y-0 w-px bg-grid"
+                  style={{ left: `${pct(t)}%` }}
+                />
+              ))}
+              {wait > 0 && (
+                <span
+                  className="absolute top-1/2 h-2.5 -translate-y-1/2 rounded-l-[2px]"
+                  style={{ ...WAITING, left: `${pct(part.queued)}%`, width: `${pct(wait)}%` }}
+                />
+              )}
+              <span
+                className={`absolute top-1/2 h-2.5 min-w-[2px] -translate-y-1/2 rounded-[2px] ${
+                  critical ? 'bg-primary' : 'bg-muted-foreground/60'
+                }`}
+                style={{ left: `${pct(part.started)}%`, width: `${pct(ran)}%` }}
+              />
             </span>
-          )}
-        </span>
+          </TooltipTrigger>
+          <TooltipContent side="top">{text}</TooltipContent>
+        </Tooltip>
       </li>
     </>
   );

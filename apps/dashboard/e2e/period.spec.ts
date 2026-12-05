@@ -86,7 +86,18 @@ test('scopes tiles to a custom date range', async ({ page }) => {
   await expect(tile).toContainText('No PRs in the previous 8 days');
 
   // Widening the range to today brings in the 10 h item as well.
-  await page.getByLabel('To', { exact: true }).fill(localDay(0));
+  await page.getByRole('button', { name: /^Date range:/ }).click();
+  const picker = page.getByRole('dialog', { name: 'Date range' });
+  const dayButton = (ago: number) => {
+    const d = new Date(Date.now() - ago * DAY);
+    const month = d.toLocaleString('en-US', { month: 'long' });
+    return picker.getByRole('button', {
+      name: new RegExp(`${month} ${d.getDate()}(st|nd|rd|th), ${d.getFullYear()}`),
+    });
+  };
+  await dayButton(12).click();
+  await dayButton(0).click();
+  await picker.getByRole('button', { name: 'Apply' }).click();
   await expect(page).toHaveURL(new RegExp(`to=${localDay(0)}`));
   await expect(tile).toContainText('2 PRs');
 });

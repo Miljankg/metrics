@@ -51,43 +51,47 @@ describe('MultiSelect', () => {
     expect(trigger(/^Repository: 2 selected$/)).toBeInTheDocument();
   });
 
-  it('opens a dialog with checkboxes', async () => {
+  it('opens a dialog with a list of options to check', async () => {
     const { user } = setup();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     await user.click(trigger(/Repository/));
     expect(screen.getByRole('dialog', { name: 'Repository' })).toBeInTheDocument();
-    expect(screen.getAllByRole('checkbox')).toHaveLength(3);
+    expect(screen.getAllByRole('option')).toHaveLength(3);
+    expect(screen.getByRole('listbox', { name: 'Repository' })).toHaveAttribute(
+      'aria-multiselectable',
+      'true',
+    );
     expect(trigger(/Repository/)).toHaveAttribute('aria-expanded', 'true');
   });
 
   it('calls onChange in options order and stays open', async () => {
     const { user, onChange } = setup(few, ['c']);
     await user.click(trigger(/Repository/));
-    await user.click(screen.getByRole('checkbox', { name: 'alpha' }));
+    await user.click(screen.getByRole('option', { name: 'alpha' }));
     expect(onChange).toHaveBeenCalledWith(['a', 'c']);
     expect(screen.getByRole('dialog')).toBeInTheDocument();
-    await user.click(screen.getByRole('checkbox', { name: 'gamma' }));
+    await user.click(screen.getByRole('option', { name: 'gamma' }));
     expect(onChange).toHaveBeenLastCalledWith([]);
   });
 
   it('keeps selected values that are not in options', async () => {
     const { user, onChange } = setup(few, ['zzz']);
     await user.click(trigger(/Repository/));
-    await user.click(screen.getByRole('checkbox', { name: 'beta' }));
+    await user.click(screen.getByRole('option', { name: 'beta' }));
     expect(onChange).toHaveBeenCalledWith(['b', 'zzz']);
   });
 
   it('filters by search and shows No matches', async () => {
     const { user } = setup(many);
     await user.click(trigger(/Repository/));
-    const search = screen.getByRole('searchbox', { name: 'Search repository' });
+    const search = screen.getByRole('combobox', { name: 'Search repository' });
     expect(search).toHaveFocus();
     await user.type(search, 'BU');
-    expect(screen.getAllByRole('checkbox')).toHaveLength(1);
-    expect(screen.getByRole('checkbox', { name: 'bug' })).toBeInTheDocument();
+    expect(screen.getAllByRole('option')).toHaveLength(1);
+    expect(screen.getByRole('option', { name: 'bug' })).toBeInTheDocument();
     await user.clear(search);
     await user.type(search, 'nothing');
-    expect(screen.queryAllByRole('checkbox')).toHaveLength(0);
+    expect(screen.queryAllByRole('option')).toHaveLength(0);
     expect(screen.getByText('No matches')).toBeInTheDocument();
   });
 
@@ -122,28 +126,43 @@ describe('MultiSelect', () => {
   it('has a search box with more than 8 options', async () => {
     const { user } = setup(many);
     await user.click(trigger(/Repository/));
-    expect(screen.getByRole('searchbox')).toBeInTheDocument();
+    expect(screen.getByRole('combobox')).toBeInTheDocument();
   });
 
   it('has no search box with few options', async () => {
     const { user } = setup();
     await user.click(trigger(/Repository/));
-    expect(screen.queryByRole('searchbox')).not.toBeInTheDocument();
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
   });
 
-  it('renders counts without affecting checkbox names', async () => {
+  it('renders counts without affecting option names', async () => {
     const { user } = setup();
     await user.click(trigger(/Repository/));
-    expect(screen.getByRole('checkbox', { name: 'alpha' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'alpha' })).toBeInTheDocument();
     expect(screen.getByText((1234).toLocaleString())).toBeInTheDocument();
+  });
+
+  it('moves with arrow keys and toggles with Enter', async () => {
+    const { user, onChange } = setup();
+    await user.click(trigger(/Repository/));
+    await user.keyboard('{ArrowDown}{Enter}');
+    expect(onChange).toHaveBeenCalledWith(['b']);
+  });
+
+  it('selects every option shown, and hides Select all once they are', async () => {
+    const { user, onChange } = setup(many);
+    await user.click(trigger(/Repository/));
+    await user.type(screen.getByRole('combobox'), 'label-');
+    await user.click(screen.getByRole('button', { name: 'Select all' }));
+    expect(onChange).toHaveBeenCalledWith(many.slice(1).map((o) => o.value));
   });
 
   it('works as a controlled component', async () => {
     const user = userEvent.setup();
     render(<Harness />);
     await user.click(trigger(/Repository/));
-    await user.click(screen.getByRole('checkbox', { name: 'beta' }));
-    expect(screen.getByRole('checkbox', { name: 'beta' })).toBeChecked();
+    await user.click(screen.getByRole('option', { name: 'beta' }));
+    expect(screen.getByRole('option', { name: 'beta' })).toHaveAttribute('aria-checked', 'true');
     expect(trigger(/Repository: beta/)).toBeInTheDocument();
   });
 });
