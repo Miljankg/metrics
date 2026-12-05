@@ -177,6 +177,61 @@ describe('loadConfig', () => {
     expect(String(badFile)).toMatch(/pipelines\.0\.workflows\.0: must be a workflow file name/);
   });
 
+  it('reads dashboard sections: their metrics in order, and rejects unknown or repeated ones', async () => {
+    const catalog = {
+      'a.yaml': definition('a'),
+      'b.yaml': definition('b'),
+      'c.yaml': definition('c'),
+    };
+    const config = await loadConfig(
+      await setup(
+        `${installation}dashboard:
+  filters: [repo]
+  sections:
+    - name: Delivery
+      description: How changes flow.
+      metrics: [b, a]
+    - name: CI pipelines
+      metrics: [c]
+`,
+        catalog,
+      ),
+    );
+    expect(config.metrics.map((m) => m.id)).toEqual(['b', 'a', 'c']);
+    expect(config.dashboard?.sections.map((s) => s.name)).toEqual(['Delivery', 'CI pipelines']);
+    const twice = await errorOf(
+      await setup(
+        `${installation}dashboard:
+  sections:
+    - { name: A, metrics: [a, a] }
+`,
+        catalog,
+      ),
+    );
+    expect(String(twice)).toMatch(/dashboard\.sections\.0\.metrics\.1: "a" is in two places/);
+    const unknown = await errorOf(
+      await setup(
+        `${installation}dashboard:
+  sections:
+    - { name: A, metrics: [z] }
+`,
+        catalog,
+      ),
+    );
+    expect(String(unknown)).toMatch(/dashboard\.sections\.0\.metrics\.0: unknown metric "z"/);
+    const both = await errorOf(
+      await setup(
+        `${installation}metrics: [a]
+dashboard:
+  sections:
+    - { name: A, metrics: [a] }
+`,
+        catalog,
+      ),
+    );
+    expect(String(both)).toMatch(/not both/);
+  });
+
   it('rejects an unknown team source', async () => {
     const error = await errorOf(
       await setup(
