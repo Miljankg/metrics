@@ -192,6 +192,10 @@ describe('pipeline_run and pipeline_job', () => {
           conclusion: 'failure',
         }),
         wfRun(6, 'build.yml', 'c', '2026-11-04T10:00:00Z', '2026-11-04T10:03:00Z'),
+        // A fork's pull request from its own branch called main: not a run of main.
+        wfRun(7, 'ci.yml', 'f', '2026-11-05T10:00:00Z', '2026-11-05T10:03:00Z', {
+          event: 'pull_request',
+        }),
       ],
       workflow_job: [wfJob(10, 2, 'test'), wfJob(11, 4, 'build'), wfJob(12, 5, 'e2e')],
     });

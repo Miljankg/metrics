@@ -165,7 +165,8 @@ left join reverts rv on rv.key = p.key;
 drop table pull_request_base;`;
 
 /**
- * Pipelines (M9): a pipeline run is one commit's runs of the pipeline's workflows on its branch —
+ * Pipelines (M9): a pipeline run is one commit's runs of the pipeline's workflows on its branch
+ * (pushes, schedules, manual runs; never pull requests from a fork's branch of the same name) —
  * the latest run of each workflow for that commit. It starts when the first workflow (attempt)
  * starts and ends when the last job ends; it succeeded when every workflow did, and is `complete`
  * once every workflow of the pipeline has run. `pipeline_job` = the jobs of those workflow runs.
@@ -179,7 +180,9 @@ select * exclude (n) from (
          ) as n
   from workflow_run r
   join pipeline p on p.repo = r.repo and list_contains(p.workflows, r.workflow)
-   and (p.branch is null or p.branch = r.branch)
+   -- A branch means runs of that branch itself, not pull requests from forks named like it.
+   and (p.branch is null
+        or (p.branch = r.branch and r.event not in ('pull_request', 'pull_request_target')))
 ) where n = 1;
 create table pipeline_run as
 select pipeline || '@' || head_sha as key, pipeline, any_value(repo) as repo, head_sha,
