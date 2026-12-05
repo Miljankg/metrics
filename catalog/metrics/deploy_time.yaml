@@ -11,7 +11,7 @@ inputs: [pull_request, deployment]
 fact: |
   select key as item_key,
          deployed_at as ts,
-         greatest(0, epoch(deployed_at - merged_at) / 3600.0) as value,
+         greatest(0, epoch(deployed_at - greatest(merged_at, first_commit_at)) / 3600.0) as value,
          repo, labels, author_id as actor_id
   from pull_request
   where not author_is_bot and deployed_at is not null

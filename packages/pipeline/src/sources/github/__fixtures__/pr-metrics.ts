@@ -9,11 +9,15 @@ import { RAW_SCHEMA_VERSION } from '../query.ts';
 export const PR_METRICS_REPO = 'acme/web';
 const DEFAULT_BRANCH = 'main';
 
-const user = (login: string): GithubActor => ({ __typename: 'User', login, id: `U_${login}` });
+export const user = (login: string): GithubActor => ({
+  __typename: 'User',
+  login,
+  id: `U_${login}`,
+});
 const bot = (login: string): GithubActor => ({ __typename: 'Bot', login, id: `B_${login}` });
 const at = (day: string, time: string) => `2026-11-${day}T${time}:00Z`;
 
-interface PrSpec {
+export interface PrSpec {
   number: number;
   title: string;
   author: GithubActor;
@@ -31,7 +35,7 @@ interface PrSpec {
   comments?: [GithubActor, string][];
 }
 
-function pr(spec: PrSpec): PullRequestNode {
+export function pr(spec: PrSpec): PullRequestNode {
   const reviews = spec.reviews ?? [];
   const comments = spec.comments ?? [];
   const merged = spec.mergedAt !== null;
@@ -202,7 +206,11 @@ export const PR_METRICS_PRS: PullRequestNode[] = [
   }),
 ];
 
-function release(tag: string, publishedAt: string, flags: Partial<ReleaseNode> = {}): ReleaseNode {
+export function release(
+  tag: string,
+  publishedAt: string,
+  flags: Partial<ReleaseNode> = {},
+): ReleaseNode {
   return {
     id: `REL_${tag}`,
     tagName: tag,

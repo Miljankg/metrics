@@ -26,7 +26,7 @@ catalog, so it always matches what the dashboard shows. To add or change a metri
 
 ## Coding time
 
-LinearB coding time: from the first commit on the branch to opening the pull request (or marking a draft ready for review). Uses the first commit's author date. Bot-authored PRs are left out.
+LinearB coding time: from the first commit on the branch to opening the pull request (or marking a draft ready for review). Uses the first commit's author date. If review started or the PR was merged before that, coding ends there, so the cycle-time stages never overlap. Bot-authored PRs are left out.
 
 | Property | Value |
 | --- | --- |
@@ -37,7 +37,7 @@ LinearB coding time: from the first commit on the branch to opening the pull req
 | Direction | Lower is better |
 | History chart | per day, per week, per item (planned) |
 | Filters | repository, PR label, team |
-| Reads | `pull_request` |
+| Reads | `pull_request`, `review`, `pr_comment` |
 
 **Tiers:** LinearB [2026 Software Engineering Benchmarks](https://linearb.io/library/engineering-benchmarks-and-research), rated on the 75th percentile.
 
@@ -53,7 +53,9 @@ Fact query (one row per item):
 ```sql
 select key as item_key,
        coalesce(ready_for_review_at, created_at) as ts,
-       greatest(0, epoch(coalesce(ready_for_review_at, created_at) - first_commit_at) / 3600.0) as value,
+       greatest(0, epoch(least(coalesce(ready_for_review_at, created_at),
+                               first_review_activity_at, merged_at)
+                         - first_commit_at) / 3600.0) as value,
        repo, labels, author_id as actor_id
 from pull_request
 where not author_is_bot and not is_draft and first_commit_at is not null
@@ -123,7 +125,7 @@ Fact query (one row per item):
 ```sql
 select key as item_key,
        deployed_at as ts,
-       greatest(0, epoch(deployed_at - merged_at) / 3600.0) as value,
+       greatest(0, epoch(deployed_at - greatest(merged_at, first_commit_at)) / 3600.0) as value,
        repo, labels, author_id as actor_id
 from pull_request
 where not author_is_bot and deployed_at is not null
@@ -156,7 +158,7 @@ where not author_is_bot and merged_at is not null
 
 ## Pickup time
 
-LinearB pickup time: how long a pull request waits for review, from opened (or marked ready for review) to the first review or comment by someone other than the author. Only PRs that got reviewed; PRs merged without review are a separate metric. Bot authors and bot reviewers are left out.
+LinearB pickup time: how long a pull request waits for review, from opened (or marked ready for review) to the first review or comment by someone other than the author. Only PRs that got reviewed; PRs merged without review are a separate metric. Review that starts before the PR is marked ready, or after the merge, counts no pickup time, so the cycle-time stages never overlap. Bot authors and bot reviewers are left out.
 
 | Property | Value |
 | --- | --- |
@@ -183,8 +185,10 @@ Fact query (one row per item):
 ```sql
 select key as item_key,
        first_review_activity_at as ts,
-       greatest(0, epoch(first_review_activity_at
-                         - coalesce(ready_for_review_at, created_at)) / 3600.0) as value,
+       greatest(0, epoch(least(first_review_activity_at, merged_at)
+                         - greatest(first_commit_at,
+                                    least(coalesce(ready_for_review_at, created_at),
+                                          first_review_activity_at, merged_at))) / 3600.0) as value,
        repo, labels, author_id as actor_id
 from pull_request
 where not author_is_bot and not is_draft and first_review_activity_at is not null
@@ -322,7 +326,9 @@ Fact query (one row per item):
 ```sql
 select key as item_key,
        merged_at as ts,
-       greatest(0, epoch(merged_at - first_review_activity_at) / 3600.0) as value,
+       greatest(0, epoch(merged_at
+                         - greatest(first_commit_at, least(first_review_activity_at, merged_at)))
+                   / 3600.0) as value,
        repo, labels, author_id as actor_id
 from pull_request
 where not author_is_bot and merged_at is not null and first_review_activity_at is not null
