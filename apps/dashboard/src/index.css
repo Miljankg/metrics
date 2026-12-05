@@ -111,4 +111,15 @@
   body {
     @apply bg-background text-foreground antialiased;
   }
+  /*
+   * Tailwind 4 resets buttons to the default cursor. Everything that acts on a click shows the
+   * pointer: buttons (and the tile's stretched history button), disclosure summaries, labels of
+   * checkboxes.
+   */
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  summary,
+  label:has(button[role="checkbox"]) {
+    cursor: pointer;
+  }
 }
