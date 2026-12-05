@@ -170,7 +170,7 @@ export async function runProcess(options: ProcessOptions): Promise<Manifest> {
     schemaVersion: 1,
     dataAsOf,
     ...(coverageStart ? { coverageStart } : {}),
-    sources: [{ source: 'github', repos: config.github.repos }],
+    sources: [{ source: 'github', repos: config.github.repos, itemLinks: GITHUB_ITEM_LINKS }],
     metrics,
     ...(teamNames ? { teams: teamNames } : {}),
     layout: pageLayout(config, metrics, tilesOf),
@@ -181,6 +181,15 @@ export async function runProcess(options: ProcessOptions): Promise<Manifest> {
   );
   return manifest;
 }
+
+/** Pull request items link to GitHub (020); see `mapPullRequest` for the key. */
+export const GITHUB_ITEM_LINKS = [
+  {
+    pattern: '^github:(?<repo>[^/#]+/[^/#]+)#(?<number>[0-9]+)$',
+    label: '{repo}#{number}',
+    url: 'https://github.com/{repo}/pull/{number}',
+  },
+];
 
 /**
  * The page layout (018): the configured sections, with split definitions expanded to their tiles;

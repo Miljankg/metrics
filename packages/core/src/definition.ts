@@ -29,7 +29,7 @@ export type BuiltInDimension = (typeof DIMENSIONS)[number];
 export type Dimension = string;
 
 /** URL parameters of the dashboard that a dimension id must not take. */
-const RESERVED_IDS = ['period', 'from', 'to', 'metric', 'grain', 'label'];
+const RESERVED_IDS = ['period', 'from', 'to', 'page', 'metric', 'grain', 'label'];
 
 /**
  * A dimension a definition declares itself (017): a column of its fact query becomes a filter menu,

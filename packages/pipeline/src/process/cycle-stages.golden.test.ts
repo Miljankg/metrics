@@ -119,11 +119,13 @@ const EXPECTED: Record<number, Hours> = {
 };
 
 let byMetric: Map<string, Map<string, number>>;
+let links: { pattern: string; label: string; url: string }[] = [];
 
 beforeAll(async () => {
   const ws = await processWorkspace([REPO], [...STAGES, 'cycle_time']);
   await ws.raw.append(records());
-  await ws.run();
+  const manifest = await ws.run();
+  links = manifest.sources[0]?.itemLinks ?? [];
   byMetric = new Map();
   for (const id of [...STAGES, 'cycle_time']) {
     const facts = await ws.facts(id);
@@ -145,5 +147,12 @@ describe('cycle-time stages', () => {
       const sum = STAGES.reduce((total, id) => total + (value(id, n) ?? Number.NaN), 0);
       expect(sum, `#${n}`).toBeCloseTo(value('cycle_time', n) ?? Number.NaN, 10);
     }
+  });
+
+  it('come with a link pattern that names and links each PR (020)', () => {
+    const [link] = links;
+    const groups = new RegExp(link?.pattern ?? '$^').exec(`github:${REPO}#12`)?.groups;
+    expect(groups).toEqual({ repo: REPO, number: '12' });
+    expect(link?.url).toBe('https://github.com/{repo}/pull/{number}');
   });
 });

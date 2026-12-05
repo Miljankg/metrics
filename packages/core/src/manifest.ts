@@ -85,7 +85,20 @@ export const manifestSchema = z.strictObject({
   dataAsOf: z.iso.datetime(),
   /** Since when the history of every tracked repository is collected (UTC); absent if unknown. */
   coverageStart: z.iso.datetime().optional(),
-  sources: z.array(z.strictObject({ source: z.string(), repos: z.array(z.string()) })),
+  sources: z.array(
+    z.strictObject({
+      source: z.string(),
+      repos: z.array(z.string()),
+      /**
+       * How to name and link an item by its key (020), written by the source adapter: the first
+       * pattern that matches a fact's `item_key` gives its label and URL, `{group}` filled from the
+       * pattern's named groups. A fact's own `url` wins.
+       */
+      itemLinks: z
+        .array(z.strictObject({ pattern: z.string().min(1), label: z.string(), url: z.string() }))
+        .optional(),
+    }),
+  ),
   metrics: z.array(manifestMetricSchema),
   /** Every team name in the recorded membership; absent when the installation has no teams. */
   teams: z.array(z.string()).optional(),
