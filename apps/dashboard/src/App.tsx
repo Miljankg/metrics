@@ -1,6 +1,7 @@
 import {
   activeDimensions,
-  type Dimension,
+  dimensionIds,
+  effectiveFilters,
   type Fact,
   type Filters,
   filterFacts,
@@ -12,7 +13,7 @@ import {
 import { useEffect, useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button.tsx';
 import { loadSiteData, type SiteData } from './data.ts';
-import { filterOptions } from './filter-options.ts';
+import { type FilterMenu, filterMenus, filterOptions } from './filter-options.ts';
 import { defaultGrain } from './history.ts';
 import { MetricHistory } from './MetricHistory.tsx';
 import { MetricTile, tileId } from './MetricTile.tsx';
@@ -79,17 +80,6 @@ export function App() {
   );
 }
 
-/** The filter menus, in order: the menu label, and how a tile's note names the dimension. */
-const FILTER_MENUS: readonly { dimension: Dimension; label: string; noun: string }[] = [
-  { dimension: 'repo', label: 'Repository', noun: 'repository' },
-  { dimension: 'pr_label', label: 'PR label', noun: 'PR label' },
-  { dimension: 'team', label: 'Team', noun: 'team' },
-];
-const DIMENSION_NOUN = Object.fromEntries(FILTER_MENUS.map((m) => [m.dimension, m.noun])) as Record<
-  Dimension,
-  string
->;
-
 /** Filter row, tiles, and the history panel of the selected metric — all scoped by the same view. */
 function Dashboard({ data }: { data: SiteData }) {
   const [view, setView] = useViewState();
@@ -102,19 +92,26 @@ function Dashboard({ data }: { data: SiteData }) {
   const filtered = activeDimensions(filters).length > 0;
 
   const repos = data.manifest.sources.flatMap((s) => s.repos);
+  const menus = useMemo(
+    () => filterMenus(data.manifest.metrics, (teams?.length ?? 0) > 0),
+    [data, teams],
+  );
   const metricFacts = useMemo(
     () =>
       data.manifest.metrics.map((m) => ({
-        dimensions: m.dimensions,
+        dimensions: dimensionIds(m.dimensions),
         facts: data.facts.get(m.id) ?? [],
       })),
     [data],
   );
-  const options = filterOptions(metricFacts, { repo: repos, team: teams }, filters, period);
-  // The team menu appears once the installation has recorded team membership.
-  const menus = FILTER_MENUS.filter((m) => m.dimension !== 'team' || (teams?.length ?? 0) > 0);
+  const options = filterOptions(metricFacts, { repo: repos, team: teams }, filters, period, menus);
+  // A tile's default filters (e.g. a pipeline's trigger) hold until the viewer picks values.
   const factsOf = (metric: ManifestMetric) =>
-    filterFacts(data.facts.get(metric.id) ?? [], filters, metric.dimensions);
+    filterFacts(
+      data.facts.get(metric.id) ?? [],
+      effectiveFilters(filters, metric.defaultFilters),
+      metric.dimensions,
+    );
 
   return (
     <>
@@ -133,8 +130,8 @@ function Dashboard({ data }: { data: SiteData }) {
           <MultiSelect
             key={dimension}
             label={label}
-            options={options[dimension]}
-            selected={view.filters[dimension]}
+            options={options[dimension] ?? []}
+            selected={view.filters[dimension] ?? []}
             onChange={(next) => setView({ filters: { ...view.filters, [dimension]: next } })}
           />
         ))}
@@ -157,6 +154,7 @@ function Dashboard({ data }: { data: SiteData }) {
         periodLabel={periodLabel}
         factsOf={factsOf}
         filters={filters}
+        menus={menus}
       />
     </>
   );
@@ -170,10 +168,21 @@ interface MetricsProps {
   periodLabel: string;
   factsOf: (metric: ManifestMetric) => Fact[];
   filters: Filters;
+  menus: readonly FilterMenu[];
 }
 
 /** The tiles, and the history panel of the selected metric below them. */
-function Metrics({ data, view, setView, period, periodLabel, factsOf, filters }: MetricsProps) {
+function Metrics({
+  data,
+  view,
+  setView,
+  period,
+  periodLabel,
+  factsOf,
+  filters,
+  menus,
+}: MetricsProps) {
+  const nounOf = (d: string) => menus.find((m) => m.dimension === d)?.noun ?? d;
   const selected = data.manifest.metrics.find((m) => m.id === view.metric);
   const selectedGrain = selected ? defaultGrain(selected, period.days) : null;
   const grain =
@@ -192,9 +201,10 @@ function Metrics({ data, view, setView, period, periodLabel, factsOf, filters }:
         periodLabel={periodLabel}
         coverageStart={metric.coverageStart ?? data.manifest.coverageStart}
         note={
-          ignored.length > 0
-            ? `Not filtered by ${ignored.map((d) => DIMENSION_NOUN[d]).join(' or ')}`
-            : undefined
+          [
+            ...defaultNotes(metric, filters, menus),
+            ...(ignored.length > 0 ? [`Not filtered by ${ignored.map(nounOf).join(' or ')}`] : []),
+          ].join(' · ') || undefined
         }
         historyId={hasHistory ? HISTORY_ID : undefined}
         historyOpen={open}
@@ -238,6 +248,23 @@ function Metrics({ data, view, setView, period, periodLabel, factsOf, filters }:
       ))}
     </>
   );
+}
+
+/**
+ * What a tile shows by default where the viewer picked nothing (017), e.g. "Trigger: Merge to
+ * default branch (default)".
+ */
+export function defaultNotes(
+  metric: Pick<ManifestMetric, 'defaultFilters'>,
+  filters: Filters,
+  menus: readonly FilterMenu[],
+): string[] {
+  return Object.entries(metric.defaultFilters ?? {})
+    .filter(([dimension]) => (filters[dimension]?.length ?? 0) === 0)
+    .map(([dimension, values]) => {
+      const label = menus.find((m) => m.dimension === dimension)?.label ?? dimension;
+      return `${label}: ${values.join(', ')} (default)`;
+    });
 }
 
 /**
