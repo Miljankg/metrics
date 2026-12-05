@@ -4,6 +4,7 @@ import { NO_SELECTION, parseView, resolvePeriod, serializeView } from './view-st
 describe('view state in the URL', () => {
   it('round-trips the open metric and grain', () => {
     const view = {
+      page: null,
       metric: 'pickup_time',
       grain: 'week' as const,
       period: 90,
@@ -16,6 +17,7 @@ describe('view state in the URL', () => {
 
   it('ignores unknown values and writes nothing for the default view', () => {
     expect(parseView('?grain=hour&period=45')).toEqual({
+      page: null,
       metric: null,
       grain: null,
       period: 30,
@@ -24,6 +26,7 @@ describe('view state in the URL', () => {
     });
     expect(
       serializeView({
+        page: null,
         metric: null,
         grain: null,
         period: 30,

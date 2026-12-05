@@ -12,6 +12,8 @@ import { useCallback, useEffect, useState } from 'react';
 // What the viewer is looking at, kept in the URL query so a link reproduces the view (ADR-0013).
 
 export interface ViewState {
+  /** Metric whose page is shown instead of the dashboard (020); `null` = the dashboard. */
+  page: string | null;
   /** Metric whose history panel is open. */
   metric: string | null;
   /** Chart grain; `null` = the default for the period. */
@@ -33,7 +35,7 @@ export type FilterSelection = Readonly<Record<Dimension, string[]>>;
 export const NO_SELECTION: FilterSelection = {};
 
 /** URL parameters that are not filters. */
-const VIEW_PARAMS = new Set(['period', 'from', 'to', 'metric', 'grain']);
+const VIEW_PARAMS = new Set(['period', 'from', 'to', 'page', 'metric', 'grain']);
 
 /** Earlier URL parameter names, still read so old shared links open the same view. */
 const LEGACY_PARAMS: Partial<Record<Dimension, string>> = { pr_label: 'label' };
@@ -55,6 +57,7 @@ export function parseView(search: string): ViewState {
   const period = Number(params.get('period'));
   return {
     range: parseRange(params.get('from'), params.get('to')),
+    page: params.get('page') || null,
     metric: params.get('metric') || null,
     grain: GRAIN_VALUES.find((g) => g === grain) ?? null,
     period: PERIOD_OPTIONS.find((p) => p === period) ?? DEFAULT_PERIOD,
@@ -70,6 +73,7 @@ export function serializeView(view: ViewState): string {
   } else if (view.period !== DEFAULT_PERIOD) {
     params.set('period', String(view.period));
   }
+  if (view.page) params.set('page', view.page);
   if (view.metric) params.set('metric', view.metric);
   if (view.grain) params.set('grain', view.grain);
   // Built-in dimensions first, in their usual order, then the others as selected.
@@ -128,8 +132,24 @@ export function resolvePeriod(
   return { period, label: rangeFormat.formatRange(period.start, period.end) };
 }
 
-/** View state bound to `location.search`; updates replace the history entry. */
-export function useViewState(): [ViewState, (patch: Partial<ViewState>) => void] {
+/** The address of a view, e.g. for a link to a metric's page (020). */
+export function viewHref(view: ViewState): string {
+  return `${window.location.pathname}${serializeView(view)}`;
+}
+
+export interface ViewUpdate {
+  /** A new history entry (opening or leaving a metric page), so Back returns; else it replaces. */
+  push?: boolean;
+}
+
+/**
+ * View state bound to `location.search`; updates replace the history entry, except moves between
+ * the dashboard and a metric page, which push one.
+ */
+export function useViewState(): [
+  ViewState,
+  (patch: Partial<ViewState>, update?: ViewUpdate) => void,
+] {
   const [view, setView] = useState(() => parseView(window.location.search));
 
   useEffect(() => {
@@ -138,11 +158,12 @@ export function useViewState(): [ViewState, (patch: Partial<ViewState>) => void]
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
-  const update = useCallback((patch: Partial<ViewState>) => {
+  const update = useCallback((patch: Partial<ViewState>, options: ViewUpdate = {}) => {
     setView((current) => {
       const next = { ...current, ...patch };
-      const url = `${window.location.pathname}${serializeView(next)}${window.location.hash}`;
-      window.history.replaceState(null, '', url);
+      const url = `${window.location.pathname}${serializeView(next)}${options.push ? '' : window.location.hash}`;
+      if (options.push) window.history.pushState(null, '', url);
+      else window.history.replaceState(null, '', url);
       return next;
     });
   }, []);

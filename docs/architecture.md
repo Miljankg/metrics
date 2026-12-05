@@ -106,7 +106,9 @@ dimensions (`{ id: trigger, label: Trigger }`, read from a fact column into `att
 split tile can carry default filters. Since 019 (ADR-0024) it can name its `stages`: metrics that add
 up to it per item (cycle time = coding + pickup + review + deploy); the dashboard averages each
 stage's share per item. The installation can put a section's tiles in headed groups, each with a
-headline metric shown large.
+headline metric shown large. Since 020 (ADR-0025) every metric has a page (`?page=<id>`) whose parts
+follow from its definition (trend, stages, items, breakdown); a source names and links its items
+through `itemLinks` patterns in the manifest.
 
 ### Metric fact (the pre-processing boundary)
 
@@ -198,7 +200,8 @@ the product (0012), deployments and failures from GitHub releases and reverts (0
 membership history (0017), dashboard controls from shadcn/ui (0018), motion from transitions.dev (0019),
 one tile per value and timed parts in definitions (0020), filters declared by definitions (0021),
 global and section filters on a configured page layout (0022), a colour scheme the viewer picks
-(0023), headed groups with a headline tile and metric stages (0024).
+(0023), headed groups with a headline tile and metric stages (0024), a page per metric whose parts follow
+from its definition (0025).
 
 ## 8. Risks and open questions
 

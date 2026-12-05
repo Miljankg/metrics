@@ -59,8 +59,8 @@ stops before the limit, keeps what it fetched and continues on the next run.
 
 ## Find the slow jobs
 
-1. Click the pipeline's tile to open its history.
-2. Below the chart, read the **typical run**: the run with the median duration in the period. Blue
+1. Click the pipeline's tile to open its history, then choose **Open page**.
+2. Under **The jobs**, read the **typical run**: the run with the median duration in the period. Blue
    rows are the critical path, the jobs the run waited for; speeding up other jobs doesn't shorten
    the run.
 3. In **All jobs in the period**, compare each job's median with the previous period. Large
