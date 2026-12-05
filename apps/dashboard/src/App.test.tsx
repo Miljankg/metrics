@@ -280,4 +280,16 @@ describe('groupByFramework', () => {
       ['Other', ['d']],
     ]);
   });
+
+  it('puts a metric with a group in that group, before falling back to its framework', () => {
+    const groups = groupByFramework([
+      { ...base, id: 'a', references: ref('LinearB') },
+      { ...base, id: 'p1', group: 'CI pipelines', references: ref('DORA') },
+      { ...base, id: 'p2', group: 'CI pipelines' },
+    ]);
+    expect(groups.map((g) => [g.name, g.metrics.map((m) => m.id)])).toEqual([
+      ['LinearB', ['a']],
+      ['CI pipelines', ['p1', 'p2']],
+    ]);
+  });
 });

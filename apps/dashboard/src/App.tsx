@@ -190,7 +190,7 @@ function Metrics({ data, view, setView, period, periodLabel, factsOf, filters }:
         facts={factsOf(metric)}
         period={period}
         periodLabel={periodLabel}
-        coverageStart={data.manifest.coverageStart}
+        coverageStart={metric.coverageStart ?? data.manifest.coverageStart}
         note={
           ignored.length > 0
             ? `Not filtered by ${ignored.map((d) => DIMENSION_NOUN[d]).join(' or ')}`
@@ -241,16 +241,18 @@ function Metrics({ data, view, setView, period, periodLabel, factsOf, filters }:
 }
 
 /**
- * Tiles grouped by the framework of their first reference (LinearB, DORA, …), in manifest order.
- * Without any references there is a single unnamed group, as before.
+ * Tiles grouped by their definition's `group`, else the framework of their first reference (LinearB,
+ * DORA, …), in manifest order. Without any groups or references there is a single unnamed group.
  */
 export function groupByFramework(
   metrics: readonly ManifestMetric[],
 ): { name: string; metrics: ManifestMetric[] }[] {
-  if (!metrics.some((m) => m.references)) return [{ name: 'Metrics', metrics: [...metrics] }];
+  if (!metrics.some((m) => m.references || m.group)) {
+    return [{ name: 'Metrics', metrics: [...metrics] }];
+  }
   const groups = new Map<string, ManifestMetric[]>();
   for (const metric of metrics) {
-    const name = metric.references?.[0]?.framework ?? 'Other';
+    const name = metric.group ?? metric.references?.[0]?.framework ?? 'Other';
     groups.set(name, [...(groups.get(name) ?? []), metric]);
   }
   return [...groups].map(([name, list]) => ({ name, metrics: list }));

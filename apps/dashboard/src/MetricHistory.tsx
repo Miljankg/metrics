@@ -13,6 +13,7 @@ import {
 import { PanelReveal } from '@/components/PanelReveal.tsx';
 import { Segmented } from '@/components/Segmented.tsx';
 import { Button } from '@/components/ui/button.tsx';
+import { Breakdown } from './Breakdown.tsx';
 import { aggregateLabel, bucketLabel, formatPoint, timeGrains } from './history.ts';
 import { type SnappedTab, snapTab, tabOutline } from './tab-outline.ts';
 
@@ -153,6 +154,19 @@ export function MetricHistory({
             </tbody>
           </table>
         </details>
+
+        {metric.breakdown && (
+          <section
+            aria-label={`${metric.name}: ${metric.breakdown.noun}`}
+            className="flex flex-col gap-3 border-t border-border/60 pt-3"
+          >
+            <Breakdown
+              metric={{ ...metric, breakdown: metric.breakdown }}
+              facts={facts}
+              period={period}
+            />
+          </section>
+        )}
       </PanelReveal>
     </section>
   );

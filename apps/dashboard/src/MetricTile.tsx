@@ -99,6 +99,13 @@ export function MetricTile({
       <header className="flex items-start justify-between gap-2">
         <h3 id={titleId} className="m-0 text-[13px] font-medium text-ink-2">
           {metric.name}
+          {/* One tile per value of a split definition: say which metric it is. */}
+          {metric.split && (
+            <>
+              {' · '}
+              <span className="font-normal text-muted-foreground">{metric.split.metric}</span>
+            </>
+          )}
         </h3>
         <MetricInfo metric={metric} />
       </header>

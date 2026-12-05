@@ -1,4 +1,11 @@
-import { type Fact, factSchema, type Manifest, manifestSchema } from '@metrics/core';
+import {
+  type Fact,
+  factSchema,
+  type ItemParts,
+  itemPartsSchema,
+  type Manifest,
+  manifestSchema,
+} from '@metrics/core';
 import { z } from 'zod';
 
 export interface SiteData {
@@ -30,4 +37,29 @@ export async function loadSiteData(
     }),
   );
   return { manifest, facts: new Map(entries) };
+}
+
+const partsSchema = z.array(itemPartsSchema);
+const partsCache = new Map<string, Promise<Map<string, ItemParts>>>();
+
+/**
+ * The timed parts of a metric's items (`facts/<id>.parts.json`, M9), keyed by item; loaded the first
+ * time a history panel needs them and kept for the session.
+ */
+export function loadParts(
+  path: string,
+  base: string = import.meta.env.BASE_URL,
+): Promise<Map<string, ItemParts>> {
+  const url = `${base}data/${path}`;
+  let pending = partsCache.get(url);
+  if (!pending) {
+    pending = fetch(url).then(async (response) => {
+      if (!response.ok) throw new Error(`Could not load ${path} (HTTP ${response.status})`);
+      const items = partsSchema.parse(await response.json());
+      return new Map(items.map((item) => [item.item_key, item]));
+    });
+    pending.catch(() => partsCache.delete(url));
+    partsCache.set(url, pending);
+  }
+  return pending;
 }
