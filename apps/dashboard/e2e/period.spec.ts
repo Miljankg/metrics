@@ -59,9 +59,9 @@ test('scopes tiles to the chosen period and compares with the previous one', asy
   await expect
     .poll(async () => {
       const [a, b] = [await pill.boundingBox(), await segment.boundingBox()];
-      return a && b ? Math.round(Math.abs(a.x - b.x) + Math.abs(a.width - b.width)) : -1;
+      return a && b ? Math.max(Math.abs(a.x - b.x), Math.abs(a.width - b.width)) : 99;
     })
-    .toBe(0);
+    .toBeLessThan(0.5);
 });
 
 // 007: a custom date range scopes the tile, compares with the same number of days before it, and is

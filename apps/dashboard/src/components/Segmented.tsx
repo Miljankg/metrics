@@ -42,11 +42,15 @@ export function Segmented<T extends string>({
     const place = (animate: boolean) => {
       const selected = root.querySelector<HTMLElement>('[data-state="on"]');
       if (!selected) return;
+      // Sub-pixel rectangles, not offsetLeft/offsetWidth (whole pixels), so the pill lines up
+      // exactly; positions are from the group's padding box, where the pill is placed.
+      const box = root.getBoundingClientRect();
+      const rect = selected.getBoundingClientRect();
       if (!animate) target.style.transition = 'none';
-      target.style.transform = `translateX(${selected.offsetLeft}px)`;
-      target.style.width = `${selected.offsetWidth}px`;
-      target.style.top = `${selected.offsetTop}px`;
-      target.style.height = `${selected.offsetHeight}px`;
+      target.style.transform = `translateX(${rect.left - box.left - root.clientLeft}px)`;
+      target.style.width = `${rect.width}px`;
+      target.style.top = `${rect.top - box.top - root.clientTop}px`;
+      target.style.height = `${rect.height}px`;
       if (!animate) {
         void target.offsetWidth; // apply the snap before the transition comes back
         target.style.transition = '';
