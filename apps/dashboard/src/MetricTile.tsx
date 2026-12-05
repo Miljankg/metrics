@@ -7,24 +7,23 @@ import {
   periodDays,
   type Verdict,
 } from '@metrics/core';
+import { ChevronRightIcon } from 'lucide-react';
 import { useId } from 'react';
+import { MetricInfo } from '@/components/MetricInfo.tsx';
+import { Sparkline } from '@/components/Sparkline.tsx';
 import { SubtleNumber } from '@/components/SubtleNumber.tsx';
-import { Button } from '@/components/ui/button.tsx';
+import { TierTrack } from '@/components/TierTrack.tsx';
 import { describeComparison, partialNote, valuesIn } from './comparison.ts';
-import { aggregateLabel } from './history.ts';
-import { describeScale, describeTier, scaleSource, type TierTone } from './tier.ts';
+import { AGGREGATE_LABEL, aggregateLabel, bucketLabel, formatPoint } from './history.ts';
+import { describeTier } from './tier.ts';
+import { type TrendPoint, tierPosition, trendPoints } from './tile.ts';
 
-const TONE_FILL: Record<TierTone, string> = {
-  good: 'bg-status-good',
-  warn: 'bg-status-warn',
-  critical: 'bg-status-critical',
-};
-
-const VERDICT_COLOR: Record<Verdict, string> = {
-  better: 'text-good',
-  worse: 'text-bad',
-  unchanged: 'text-muted-foreground',
-  neutral: 'text-ink-2',
+/** The change badge: direction × whether up is good (dataviz stat-tile contract). */
+const VERDICT_BADGE: Record<Verdict, string> = {
+  better: 'bg-good/10 text-good',
+  worse: 'bg-bad/10 text-bad',
+  unchanged: 'bg-muted text-ink-2',
+  neutral: 'bg-muted text-ink-2',
 };
 
 /** DOM id of a metric's tile; the history panel anchors to it. */
@@ -52,7 +51,10 @@ interface MetricTileProps {
   onToggleHistory?: () => void;
 }
 
-/** One metric's number for the period. Everything shown comes from the manifest (FR-008). */
+/**
+ * One metric as a stat tile: label, value, change, weekly trend and tier, then the basis.
+ * Everything shown comes from the manifest (FR-008). The whole tile opens the history.
+ */
 export function MetricTile({
   metric,
   facts,
@@ -72,115 +74,117 @@ export function MetricTile({
   const result = aggregate(metric.aggregate, values, periodDays(period));
   const shown = formatValue(result, metric.unit);
   const tier = describeTier(metric, values, periodDays(period));
-  const scale = describeScale(metric);
+  const marker =
+    tier && metric.tiers
+      ? tierPosition(metric.tiers, metric.direction, tier.rated, tier.index)
+      : null;
+  const trend = trendPoints(metric, facts, period, coverageStart);
+  const opens = Boolean(historyId && onToggleHistory);
+
+  const describeWeek = (point: TrendPoint) =>
+    `${bucketLabel(point.start, 'week')} · ${point.value === null ? '—' : formatPoint(point, metric)} · ${point.count.toLocaleString()} ${metric.itemNoun}`;
 
   return (
     <article
       id={tileId(metric.id)}
       aria-labelledby={titleId}
-      className={`relative flex flex-col gap-2 rounded-xl border bg-card px-4 pt-3.5 pb-3 ${
+      className={`relative flex flex-col gap-2.5 rounded-xl border bg-card px-4 pt-3.5 pb-3 transition-[border-color,box-shadow] duration-(--duration-fast) ${
         historyOpen ? OPEN_TILE : 'border-border'
+      } ${
+        opens && !historyOpen
+          ? 'hover:border-foreground/20 hover:shadow-sm has-[[data-tile-action]:focus-visible]:ring-3 has-[[data-tile-action]:focus-visible]:ring-ring/50'
+          : ''
       }`}
     >
-      <h3 id={titleId} className="m-0 text-[13px] font-medium text-ink-2">
-        {metric.name}
-      </h3>
-      <p className="m-0 flex items-baseline gap-1">
-        <SubtleNumber
-          text={shown.value}
-          value={result}
-          className="text-[28px] leading-tight font-semibold tracking-tight"
-        />
-        {shown.unit && <span className="text-[13px] font-medium text-ink-2">{shown.unit}</span>}
-      </p>
-      {tier && (
-        <p className="m-0 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px]">
-          <span aria-hidden="true" className="flex gap-0.5">
-            {Array.from({ length: tier.count }, (_, i) => (
-              <span
-                // biome-ignore lint/suspicious/noArrayIndexKey: fixed positions on a scale
-                key={i}
-                className={`h-1.5 w-3.5 rounded-full ${
-                  i === tier.index ? TONE_FILL[tier.tone] : 'bg-black/10 dark:bg-white/15'
-                }`}
-              />
-            ))}
-          </span>
-          <span className="font-medium text-foreground">{tier.label}</span>
-          <span className="sr-only">
-            , level {tier.index + 1} of {tier.count}
-          </span>
-          <span className="whitespace-nowrap text-muted-foreground">
-            {tier.framework}
-            {tier.basis && ` · ${tier.basis}`}
-          </span>
+      <header className="flex items-start justify-between gap-2">
+        <h3 id={titleId} className="m-0 text-[13px] font-medium text-ink-2">
+          {metric.name}
+        </h3>
+        <MetricInfo metric={metric} />
+      </header>
+
+      <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+        <p className="m-0 flex items-baseline gap-1">
+          <SubtleNumber
+            text={shown.value}
+            value={result}
+            className="text-[30px] leading-none font-semibold tracking-tight"
+          />
+          {shown.unit && <span className="text-[14px] font-medium text-ink-2">{shown.unit}</span>}
         </p>
-      )}
-      <p className="m-0 text-[12.5px] text-muted-foreground">
-        {aggregateLabel(metric)} · {periodLabel} ·{' '}
-        {values.length === 0
-          ? `No ${metric.itemNoun} in period`
-          : `based on ${values.length.toLocaleString()} ${metric.itemNoun}`}
-      </p>
-      {comparison?.kind === 'change' && (
-        <p className="m-0 text-[12.5px]">
-          <span className="sr-only">{comparison.label}</span>
-          <span aria-hidden="true" className={`font-semibold ${VERDICT_COLOR[comparison.verdict]}`}>
-            {comparison.arrow} {comparison.amount}
-          </span>{' '}
-          <span aria-hidden="true" className="text-muted-foreground">
-            vs previous {period.days} days
-          </span>
-        </p>
-      )}
-      {comparison?.kind === 'note' && (
-        <p className="m-0 text-[12.5px] text-muted-foreground">{comparison.text}</p>
-      )}
-      {partial && <p className="m-0 text-[12.5px] text-muted-foreground">{partial}</p>}
-      {note && <p className="m-0 text-[12.5px] text-muted-foreground">{note}</p>}
-      <details className="text-[12.5px] text-muted-foreground">
-        <summary className="cursor-pointer text-ink-2">Definition</summary>
-        <p className="m-0 mt-1">{metric.description}</p>
-        {scale && metric.tiers && (
-          <p className="m-0 mt-1">
-            Tiers ({scaleSource(metric)}): {scale}.{' '}
-            <a
-              href={metric.tiers.reference.url}
-              target="_blank"
-              rel="noreferrer"
-              className="underline decoration-black/20 underline-offset-2 hover:text-ink-2 dark:decoration-white/25"
+        {comparison?.kind === 'change' && (
+          <p className="m-0 flex items-baseline gap-1.5 text-[12px]">
+            <span className="sr-only">{comparison.label}</span>
+            <span
+              aria-hidden="true"
+              className={`rounded-md px-1.5 py-0.5 font-semibold ${VERDICT_BADGE[comparison.verdict]}`}
             >
-              Source
-            </a>
+              {comparison.arrow} {comparison.amount}
+            </span>
+            <span aria-hidden="true" className="text-muted-foreground">
+              vs previous {period.days} days
+            </span>
           </p>
         )}
-      </details>
-      {metric.references && (
-        <p className="m-0 flex flex-wrap gap-x-2 text-[12px] text-muted-foreground">
-          {metric.references.map((ref) => (
-            <a
-              key={ref.url + ref.name}
-              href={ref.url}
-              target="_blank"
-              rel="noreferrer"
-              className="underline decoration-black/20 underline-offset-2 hover:text-ink-2 dark:decoration-white/25"
-            >
-              {ref.framework}: {ref.name}
-            </a>
-          ))}
+      </div>
+
+      {trend && (
+        <Sparkline
+          points={trend}
+          tooltip={describeWeek}
+          label={`${AGGREGATE_LABEL[metric.aggregate]} by week, last ${trend.length} weeks`}
+          onClick={opens ? onToggleHistory : undefined}
+        />
+      )}
+
+      {tier && marker && (
+        <div className="flex flex-col gap-1.5">
+          <TierTrack count={tier.count} index={tier.index} tone={tier.tone} at={marker.at} />
+          <p className="m-0 flex flex-wrap items-baseline gap-x-2 text-[12.5px]">
+            <span className="font-medium text-foreground">{tier.label}</span>
+            <span className="sr-only">
+              , level {tier.index + 1} of {tier.count}
+            </span>
+            <span className="whitespace-nowrap text-muted-foreground">
+              {tier.framework}
+              {tier.basis && ` · ${tier.basis}`}
+            </span>
+          </p>
+        </div>
+      )}
+
+      {comparison?.kind === 'note' && (
+        <p className="m-0 text-[12px] text-muted-foreground">{comparison.text}</p>
+      )}
+      {partial && <p className="m-0 text-[12px] text-muted-foreground">{partial}</p>}
+      {note && <p className="m-0 text-[12px] text-muted-foreground">{note}</p>}
+
+      <footer className="mt-auto flex items-end justify-between gap-2 border-t border-border/60 pt-2.5 text-[12px] text-muted-foreground">
+        <p className="m-0">
+          {aggregateLabel(metric)} · {periodLabel} ·{' '}
+          {values.length === 0
+            ? `No ${metric.itemNoun} in period`
+            : `${values.length.toLocaleString()} ${metric.itemNoun}`}
         </p>
-      )}
-      {historyId && onToggleHistory && (
-        <Button
-          variant="link"
-          aria-expanded={historyOpen}
-          aria-controls={historyOpen ? historyId : undefined}
-          onClick={onToggleHistory}
-          className="mt-1 h-auto self-start px-0 py-0 text-[12.5px] underline-offset-2"
-        >
-          {historyOpen ? 'Hide history' : 'Show history'}
-        </Button>
-      )}
+        {opens && (
+          <button
+            type="button"
+            data-tile-action
+            aria-label={historyOpen ? 'Hide history' : 'Show history'}
+            aria-expanded={historyOpen}
+            aria-controls={historyOpen ? historyId : undefined}
+            onClick={onToggleHistory}
+            // Stretched over the whole tile, so a click anywhere opens the history.
+            className="flex shrink-0 items-center gap-0.5 font-medium whitespace-nowrap text-primary outline-none after:absolute after:inset-0 after:rounded-xl after:content-['']"
+          >
+            {historyOpen ? 'Hide history' : 'History'}
+            <ChevronRightIcon
+              aria-hidden="true"
+              className={`size-3.5 transition-transform duration-(--duration-fast) ${historyOpen ? 'rotate-90' : ''}`}
+            />
+          </button>
+        )}
+      </footer>
     </article>
   );
 }

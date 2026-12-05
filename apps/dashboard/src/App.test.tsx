@@ -139,7 +139,7 @@ describe('App', () => {
     });
     render(<App />);
     const tile = await screen.findByRole('article', { name: 'Pickup time' });
-    expect(tile).toHaveTextContent('based on 3 PRs');
+    expect(tile).toHaveTextContent('3 PRs');
 
     await userEvent.click(screen.getByRole('radio', { name: 'Custom date range' }));
     const from = screen.getByLabelText('From');
@@ -154,7 +154,7 @@ describe('App', () => {
 
     fireEvent.change(from, { target: { value: iso(day(12)) } });
     fireEvent.change(to, { target: { value: iso(day(5)) } });
-    expect(tile).toHaveTextContent('based on 1 PRs');
+    expect(tile).toHaveTextContent('1 PRs');
     expect(tile).not.toHaveTextContent('last 30 days');
     expect(window.location.search).toBe(`?from=${iso(day(12))}&to=${iso(day(5))}`);
 
@@ -187,21 +187,21 @@ describe('App', () => {
     });
     render(<App />);
     const tile = await screen.findByRole('article', { name: 'Pickup time' });
-    expect(tile).toHaveTextContent('based on 3 PRs');
+    expect(tile).toHaveTextContent('3 PRs');
 
     await userEvent.click(screen.getByRole('button', { name: 'Repository: All' }));
     await userEvent.click(screen.getByRole('checkbox', { name: 'vitejs/vite' }));
     await userEvent.keyboard('{Escape}');
-    expect(tile).toHaveTextContent('based on 2 PRs');
+    expect(tile).toHaveTextContent('2 PRs');
 
     await userEvent.click(screen.getByRole('button', { name: 'PR label: All' }));
     await userEvent.click(screen.getByRole('checkbox', { name: 'bug' }));
     await userEvent.keyboard('{Escape}');
-    expect(tile).toHaveTextContent('based on 1 PRs');
+    expect(tile).toHaveTextContent('1 PRs');
     expect(window.location.search).toBe('?repo=vitejs%2Fvite&pr_label=bug');
 
     await userEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
-    expect(tile).toHaveTextContent('based on 3 PRs');
+    expect(tile).toHaveTextContent('3 PRs');
     expect(window.location.search).toBe('');
   });
 
@@ -237,14 +237,14 @@ describe('App', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Team: All' }));
     await userEvent.click(screen.getByRole('checkbox', { name: /^Core/ }));
     await userEvent.keyboard('{Escape}');
-    expect(tile).toHaveTextContent('based on 2 PRs');
+    expect(tile).toHaveTextContent('2 PRs');
     expect(window.location.search).toBe('?team=Core');
 
     await userEvent.click(screen.getByRole('button', { name: 'Team: Core' }));
     await userEvent.click(screen.getByRole('checkbox', { name: /^Core/ }));
     await userEvent.click(screen.getByRole('checkbox', { name: /^No team/ }));
     await userEvent.keyboard('{Escape}');
-    expect(tile).toHaveTextContent('based on 1 PRs');
+    expect(tile).toHaveTextContent('1 PRs');
   });
 
   it('says when a metric cannot be filtered by a selected dimension', async () => {

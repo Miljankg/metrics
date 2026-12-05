@@ -39,6 +39,16 @@ describe('describeComparison', () => {
     });
   });
 
+  it('shows the absolute change when the percentage would be 1000% or more', () => {
+    // 0.5 h → 16 h is +3100%: the tile says "16 h" (15.5 h, rounded like every amount ≥ 10 h).
+    const view = describeComparison(
+      metric,
+      [fact('2026-10-25T10:00:00Z', 16), fact('2026-10-16T10:00:00Z', 0.5)],
+      period,
+    );
+    expect(view).toMatchObject({ arrow: '↑', amount: '16 h', verdict: 'worse' });
+  });
+
   it('reports a rise as worse', () => {
     const view = describeComparison(metric, [fact('2026-10-25T10:00:00Z', 30), previous], period);
     expect(view).toMatchObject({ arrow: '↑', amount: '50%', verdict: 'worse' });

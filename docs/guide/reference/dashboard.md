@@ -37,16 +37,22 @@ nothing moves: values change at once.
 
 ## Tile
 
-| Element                             | Example                                  | Meaning                                                                                                   |
-| ----------------------------------- | ---------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| Name                                | Pickup time                              | The metric                                                                                                |
-| Headline                            | 38 h                                     | The metric's aggregate over the period. Durations show as min, h or d; shares as %                        |
-| Tier                                | Needs improvement · LinearB · P75 10.7 d | Level on the benchmark scale, the scale's source and, if different from the headline, the rated statistic |
-| Basis                               | Median · last 30 days · based on 238 PRs | Aggregate, period and number of items                                                                     |
-| Comparison                          | ↑ 87% vs previous 30 days                | Change against the same number of days right before; green better, red worse                              |
-| **Definition**                      | —                                        | Opens the definition text and, if any, the full tier scale with a **Source** link                         |
-| Framework links                     | LinearB: Pickup time                     | The framework's own definition of the metric                                                              |
-| **Show history** / **Hide history** | —                                        | Opens or closes the history chart                                                                         |
+Click anywhere on a tile to open or close its history chart.
+
+| Element                        | Example                                  | Meaning                                                                                                                       |
+| ------------------------------ | ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Name                           | Pickup time                              | The metric                                                                                                                    |
+| Info button (ⓘ)                | —                                        | Opens the definition, the full tier scale with a **Source** link, and the framework's own definition of the metric            |
+| Headline                       | 38 h                                     | The metric's aggregate over the period. Durations show as min, h or d; shares as %                                            |
+| Change badge                   | ↑ 87% vs previous 30 days                | Change against the same number of days right before; green better, red worse. From 1000% up, the absolute change (e.g. +16 h) |
+| Trend line                     | —                                        | The aggregate per week: at least the last 12 weeks, the weeks of the period in blue. Hover a week for its value and items     |
+| Tier track                     | ▬▬▬▮▬                                    | One band per benchmark level, best on the left; the coloured band is the level, the marker where the value sits inside it     |
+| Tier                           | Needs improvement · LinearB · P75 10.7 d | Level on the benchmark scale, the scale's source and, if different from the headline, the rated statistic                     |
+| Basis                          | Median · last 30 days · 238 PRs          | Aggregate, period and number of items                                                                                         |
+| **History** / **Hide history** | —                                        | Opens or closes the history chart, like a click on the tile                                                                   |
+
+The trend line starts at the first full week of collected data, so a partly collected week doesn't
+look like a dip.
 
 ### Tile messages
 

@@ -19,6 +19,9 @@ export type ComparisonView =
 
 const shortDate = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' });
 
+/** A change of 1000% or more is shown as the absolute difference instead. */
+export const ABSOLUTE_FROM = 10;
+
 /** Values of the facts inside a period. */
 export const valuesIn = (facts: readonly Fact[], period: Period) =>
   facts.filter((f) => inPeriod(f.ts, period)).map((f) => f.value);
@@ -62,7 +65,8 @@ export function describeComparison(
 
   const up = change.delta > 0;
   let amount: string;
-  if (change.relative === null) {
+  // From a tiny or zero baseline a percentage says nothing ("3094%"): show the change itself.
+  if (change.relative === null || Math.abs(change.relative) >= ABSOLUTE_FROM) {
     const { value, unit } = formatValue(Math.abs(change.delta), metric.unit);
     amount = unit ? `${value} ${unit}` : value;
   } else {

@@ -20,19 +20,21 @@ delivery).
 Find the **Pickup time** tile. It answers "how long does a pull request wait for its first review?"
 The numbers below are an example; yours will differ, since data refreshes twice a day.
 
-![The Pickup time tile: 38 h, a four-step tier scale with the last step marked, "Needs improvement · LinearB · P75 10.7 d", "Median · last 30 days · based on 238 PRs", "↑ 87% vs previous 30 days", then Definition, a link to LinearB's definition and Show history.](img/tile-pickup-time.png)
+![The Pickup time tile: 33 h with a red "↑ 62%" badge and "vs previous 30 days"; a weekly trend line, grey for earlier weeks and blue for the last 30 days; a four-band tier track with the last band red and a marker near its end; "Needs improvement · LinearB · P75 10.2 d"; and at the bottom "Median · last 30 days · 226 PRs" and "History".](img/tile-pickup-time.png)
 
 Read it from top to bottom:
 
-1. **38 h** is the headline: the median pickup time of the last 30 days.
-2. **Needs improvement · LinearB · P75 10.7 d** is the tier. LinearB rates the 75th percentile of
-   pickup time, which here is 10.7 days, against its benchmark scale. The marked step shows where
-   that falls; see [Benchmark tiers](concepts/tiers.md).
-3. **Median · last 30 days · based on 238 PRs** says how the number is computed and from how many
-   pull requests.
-4. **↑ 87% vs previous 30 days** compares with the 30 days before. Red means worse, green better.
-5. **Definition** opens the exact definition and the tier scale, and the link under it goes to
-   LinearB's own definition.
+1. **33 h** is the headline: the median pickup time of the last 30 days.
+2. **↑ 62% vs previous 30 days** compares with the 30 days before. Red means worse, green better.
+3. The **trend line** shows the median per week. The blue part is the period you chose, the grey
+   part the weeks before it. Point at a week to see its value and how many pull requests it has.
+4. The **tier track** and **Needs improvement · LinearB · P75 10.2 d** rate the number. LinearB
+   rates the 75th percentile of pickup time, here 10.2 days, against its benchmark scale. The
+   coloured band is the level, best on the left, and the marker shows how deep into it the value
+   is; see [Benchmark tiers](concepts/tiers.md).
+5. **Median · last 30 days · 226 PRs** says how the number is computed and from how many pull
+   requests.
+6. The **ⓘ** button opens the exact definition, the whole tier scale and LinearB's own definition.
 
 ## 3. Change the period
 
@@ -42,7 +44,7 @@ tiles follow the range. Choose **30 d** to go back.
 
 ## 4. Open a history chart
 
-On the **Cycle time / change lead time** tile, select **Show history**. A chart opens right below the
+Select the **Cycle time / change lead time** tile, anywhere on it. A chart opens right below the
 tile with one point per day. Switch to **Week** for a calmer line. **Table** under the chart shows the
 same values as numbers. Select **Close** when you are done.
 

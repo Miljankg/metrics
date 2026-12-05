@@ -23,7 +23,7 @@ steadier numbers, so pick **90 d** unless you are checking a recent change.
 3. Compare the phases' tiers. The phase with the worst tier, or the largest share of cycle time, is
    your first candidate. Tiers are rated on the 75th percentile, so they show the slow end that
    people notice; the headline median shows the typical PR.
-4. Open **Show history** on that phase and switch to **Week**. A sudden step points to an event (a
+4. Select that phase's tile to open its history and switch to **Week**. A sudden step points to an event (a
    release freeze, holidays, a reviewer leaving); a slow drift points to a habit.
 5. Check the size of the work: a high **PR size** often explains long pickup and review times.
 6. Filter by repository or PR label to see whether one area causes most of it (see

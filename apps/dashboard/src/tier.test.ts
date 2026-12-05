@@ -52,6 +52,7 @@ describe('describeTier', () => {
       tone: 'good',
       framework: 'LinearB',
       basis: 'P75 3 h',
+      rated: expect.any(Number),
     });
   });
 

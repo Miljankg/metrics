@@ -45,7 +45,7 @@ test('shows the pickup time tile from site data', async ({ page }) => {
 
   const tile = page.getByRole('article', { name: 'Pickup time' });
   await expect(tile).toContainText('6.0');
-  await expect(tile).toContainText('Median · last 30 days · based on 3 PRs');
+  await expect(tile).toContainText('Median · last 30 days · 3 PRs');
   await expect(page.getByText('vitejs/vite · withastro/astro')).toBeVisible();
 });
 

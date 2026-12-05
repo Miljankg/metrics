@@ -23,7 +23,7 @@ at judging people. This page collects the practices that keep them useful.
   person.
 - **Don't set targets on one metric alone.** Fast merges with no review look great on cycle time; read
   [PRs merged without review](../reference/metrics.md#prs-merged-without-review) next to it.
-- **Don't over-read small samples.** Check "based on N PRs" on the tile; a median of five items moves a
+- **Don't over-read small samples.** Check the number of PRs at the bottom of the tile; a median of five items moves a
   lot.
 - **Don't treat a tier as a grade.** It compares you with other teams' populations, not with your own
   goals (see [Benchmark tiers](tiers.md)).

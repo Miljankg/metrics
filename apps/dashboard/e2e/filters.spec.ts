@@ -71,7 +71,7 @@ test('filters tiles by repository and PR label, persists them in the URL and cle
   const repoTrigger = page.getByRole('button', { name: /^Repository:/ });
   const labelTrigger = page.getByRole('button', { name: /^PR label:/ });
 
-  await expect(pickup).toContainText('based on 4 PRs');
+  await expect(pickup).toContainText('4 PRs');
   await expect(repoTrigger).toHaveText('Repository: All');
 
   await repoTrigger.click();
@@ -80,7 +80,7 @@ test('filters tiles by repository and PR label, persists them in the URL and cle
     .getByRole('checkbox', { name: 'acme/api' })
     .check();
   await page.keyboard.press('Escape');
-  await expect(pickup).toContainText('based on 2 PRs');
+  await expect(pickup).toContainText('2 PRs');
   await expect(page).toHaveURL(/repo=acme%2Fapi/);
   await expect(repoTrigger).toHaveText('Repository: acme/api');
 
@@ -90,18 +90,18 @@ test('filters tiles by repository and PR label, persists them in the URL and cle
     .getByRole('checkbox', { name: 'bug' })
     .check();
   await page.keyboard.press('Escape');
-  await expect(pickup).toContainText('based on 1 PRs');
+  await expect(pickup).toContainText('1 PRs');
   await expect(page).toHaveURL(/pr_label=bug/);
   await expect(merged).toContainText('Not filtered by PR label');
-  await expect(merged).toContainText('based on 2 PRs');
+  await expect(merged).toContainText('2 PRs');
 
   await page.reload();
-  await expect(pickup).toContainText('based on 1 PRs');
+  await expect(pickup).toContainText('1 PRs');
   await expect(repoTrigger).toHaveText('Repository: acme/api');
   await expect(labelTrigger).toHaveText('PR label: bug');
 
   await page.getByRole('button', { name: 'Clear filters' }).click();
-  await expect(pickup).toContainText('based on 4 PRs');
+  await expect(pickup).toContainText('4 PRs');
   await expect(repoTrigger).toHaveText('Repository: All');
   await expect(labelTrigger).toHaveText('PR label: All');
   await expect(page).not.toHaveURL(/repo=|label=/);
@@ -122,7 +122,7 @@ test('"No label" matches only pull requests without labels', async ({ page }) =>
     .getByRole('dialog', { name: 'PR label' })
     .getByRole('checkbox', { name: 'No label' })
     .check();
-  await expect(page.getByRole('article', { name: 'Pickup time' })).toContainText('based on 1 PRs');
+  await expect(page.getByRole('article', { name: 'Pickup time' })).toContainText('1 PRs');
   await expect(page.getByRole('button', { name: /^PR label:/ })).toHaveText('PR label: No label');
 });
 
@@ -150,7 +150,7 @@ test('filters tiles by team and keeps the team in the URL', async ({ page }) => 
 
   const pickup = page.getByRole('article', { name: 'Pickup time' });
   const merged = page.getByRole('article', { name: 'Merged PRs' });
-  await expect(pickup).toContainText('based on 4 PRs');
+  await expect(pickup).toContainText('4 PRs');
 
   await page.getByRole('button', { name: 'Team: All' }).click();
   await page
@@ -158,11 +158,11 @@ test('filters tiles by team and keeps the team in the URL', async ({ page }) => 
     .getByRole('checkbox', { name: 'Platform' })
     .check();
   await page.keyboard.press('Escape');
-  await expect(pickup).toContainText('based on 2 PRs');
+  await expect(pickup).toContainText('2 PRs');
   await expect(merged).toContainText('Not filtered by team');
   await expect(page).toHaveURL(/team=Platform/);
 
   await page.reload();
   await expect(page.getByRole('button', { name: /^Team:/ })).toHaveText('Team: Platform');
-  await expect(page.getByRole('article', { name: 'Pickup time' })).toContainText('based on 2 PRs');
+  await expect(page.getByRole('article', { name: 'Pickup time' })).toContainText('2 PRs');
 });

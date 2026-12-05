@@ -36,11 +36,13 @@ test('groups tiles by framework and links each metric to its definition', async 
   await expect(linearb.getByRole('article', { name: 'Cycle time' })).toBeVisible();
   await expect(dora.getByRole('article', { name: 'Change lead time' })).toBeVisible();
 
+  // The definition and its sources are behind the tile's info button.
   const tile = linearb.getByRole('article', { name: 'Cycle time' });
-  await expect(tile.getByRole('link', { name: 'LinearB: Cycle time' })).toHaveAttribute(
+  await tile.getByRole('button', { name: 'About Cycle time' }).click();
+  const about = page.getByRole('dialog', { name: 'About Cycle time' });
+  await expect(about.getByText('LinearB cycle time as measured from GitHub.')).toBeVisible();
+  await expect(about.getByRole('link', { name: 'LinearB: Cycle time' })).toHaveAttribute(
     'href',
     'https://linearb.example/cycle-time',
   );
-  await tile.getByText('Definition').click();
-  await expect(tile.getByText('LinearB cycle time as measured from GitHub.')).toBeVisible();
 });

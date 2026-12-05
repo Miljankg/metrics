@@ -53,6 +53,10 @@ test('shows the benchmark tier and its scale on the tile', async ({ page }) => {
   const tile = page.getByRole('article', { name: 'Pickup time' });
   await expect(tile.getByText('Good', { exact: true })).toBeVisible();
   await expect(tile.getByText('LinearB · P75 4 h')).toBeVisible();
-  await tile.getByText('Definition').click();
-  await expect(tile.getByText(/Elite under 1 h · Good under 5 h/)).toBeVisible();
+  await tile.getByRole('button', { name: 'About Pickup time' }).click();
+  await expect(
+    page
+      .getByRole('dialog', { name: 'About Pickup time' })
+      .getByText(/Elite under 1 h · Good under 5 h/),
+  ).toBeVisible();
 });
