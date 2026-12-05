@@ -4,7 +4,7 @@ description: >-
   DORA failed deployment recovery time: from a failed deployment to the deployment that ships the
   fix. A deployment fails when a pull request it shipped is reverted within 7 days after it (as in
   change fail rate); it is recovered by the first later deployment that ships such a revert.
-itemNoun: deployments
+itemNoun: failed deployments
 inputs: [deployment, pull_request]
 # One row per failed deployment whose revert has been deployed; ts = recovery deployment time.
 fact: |

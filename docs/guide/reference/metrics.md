@@ -444,7 +444,7 @@ DORA failed deployment recovery time: from a failed deployment to the deployment
 | --- | --- |
 | ID | `failed_deployment_recovery_time` |
 | Defined by | DORA [Failed deployment recovery time](https://dora.dev/guides/dora-metrics/) |
-| Items | deployments |
+| Items | failed deployments |
 | Headline | Median; duration (shown in s, min, h or d) |
 | Direction | Lower is better |
 | History chart | per day, per week, per item (planned) |
