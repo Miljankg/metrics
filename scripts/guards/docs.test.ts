@@ -5,7 +5,7 @@ import { existsSync } from 'node:fs';
 import { dirname, join, normalize } from 'node:path/posix';
 import { describe, expect, it } from 'vitest';
 import { diagramSvg, withoutFonts } from '../diagram-svg.mjs';
-import { codeLines, currentDocs, REPO_ROOT, read, repoFiles, rule } from './files.ts';
+import { codeLines, currentDocs, gitIgnored, REPO_ROOT, read, repoFiles, rule } from './files.ts';
 
 const LINK = /(!?)\[([^\]]*)\]\(<?([^)\s>]+)>?(?:\s+"[^"]*")?\)/g;
 
@@ -67,15 +67,25 @@ describe('what current docs name exists', () => {
     /(?:^|[\s(])((?:apps|packages|catalog|config|docs|scripts|specs|\.claude|\.github|\.specify)\/[^\s`'"()<>*…{}]*)/g;
 
   it('repository paths', () => {
-    const hits = currentDocs().flatMap((doc) =>
+    // A path exists if git has it (a file, or a folder of files) or if it is deliberately ignored
+    // (generated or local: `apps/dashboard/public/data/`, `.specify/feature.json`). Never the disk:
+    // a local checkout holds files CI doesn't.
+    const known = new Set(
+      repoFiles().flatMap((f) =>
+        f.split('/').map((_, i, parts) => parts.slice(0, i + 1).join('/')),
+      ),
+    );
+    const named = currentDocs().flatMap((doc) =>
       codeLines(doc).flatMap(({ line, code }) =>
         [...code.matchAll(PATH)]
           .map(([, path]) => (path ?? '').replace(/[#:].*$/, '').replace(/[.,;]+$/, ''))
           .filter((path) => !/NNN|<|\.\.\./.test(path) && !EXAMPLES.has(path))
-          .filter((path) => !existsSync(join(REPO_ROOT, path)))
-          .map((path) => `${doc}:${line}: ${path}`),
+          .filter((path) => !known.has(path.replace(/\/$/, '')))
+          .map((path) => ({ at: `${doc}:${line}`, path })),
       ),
     );
+    const ignored = gitIgnored(named.map((n) => n.path));
+    const hits = named.filter((n) => !ignored.has(n.path)).map((n) => `${n.at}: ${n.path}`);
     expect(
       hits,
       rule(
