@@ -40,14 +40,21 @@ browser. No local time is ever persisted.
 Static hosting (GitHub Pages), scheduled GitHub Actions, files instead of databases. No server,
 no paid service. Complexity must be justified in the plan's Complexity Tracking section.
 
+### VIII. Glance first, then explain
+The dashboard answers "how are we doing?" at a glance; the history panel and the metric page answer
+"why?". Every feature the reader sees follows `docs/design.md`: the most important thing first and
+biggest, colour only as a signal and never alone, shadcn/ui for controls, only the design tokens,
+every state (loading, empty, error) designed, a table twin for every chart. A change is not done
+until it passes that page's review checklist in light, dark and at 390 px wide.
+
 ## Technology Constraints
 
 - TypeScript everywhere (pnpm workspaces, Node 24 runs `.ts` natively), React for the UI.
 - Stack and versions are recorded in ADR-0009; changing them requires a new ADR.
 - Metric definitions (`catalog/`) and the installation config (`config/`) are data, validated against
   schemas. Only the installation config names what is tracked (ADR-0012).
-- Dashboard design follows the approved mockup (tiles, tier scales, detail charts) and the `dataviz`
-  rules: one axis per chart, deltas coloured by the metric's direction, no colour-only meaning.
+- Dashboard design follows `docs/design.md` (principle VIII) and the `dataviz` rules: one axis per
+  chart, deltas coloured by the metric's direction, no colour-only meaning.
 
 ## Development Workflow
 
@@ -65,4 +72,4 @@ This constitution overrides other guidance. Amendments are made in a PR that exp
 bumps the version (MAJOR: principle removed or redefined; MINOR: principle added; PATCH: wording)
 and updates dependent templates and docs.
 
-**Version**: 1.2.0 | **Ratified**: 2026-11-29 | **Last Amended**: 2026-11-29
+**Version**: 1.3.0 | **Ratified**: 2026-11-29 | **Last Amended**: 2026-12-06
