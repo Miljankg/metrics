@@ -44,7 +44,10 @@ dashboard can show it. This page lists every field and the tables a fact query c
 ```yaml
 tiers:
   aggregate: p75 # optional: the statistic rated; default is the metric's aggregate
-  reference: { framework: LinearB, name: 2026 Software Engineering Benchmarks, url: https://… }
+  reference:
+    framework: LinearB
+    name: 2026 Software Engineering Benchmarks
+    url: https://linearb.io/library/engineering-benchmarks-and-research
   levels: # best first
     - { label: Elite, threshold: 1 }
     - { label: Good, threshold: 5 }

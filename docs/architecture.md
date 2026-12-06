@@ -193,17 +193,11 @@ or silently shows, a period before it.
 
 ## 7. Decisions
 
-See [`adr/`](adr/README.md). Key ones: static hosting (0002), TypeScript monorepo (0003), metric
-definitions over a generic model (0004), storage layout (0005), DuckDB in the pipeline (0006; browser aggregation in TypeScript, 0013),
-scheduled pull collection (0007), UTC storage / local display (0008), frontend and tooling stack (0009),
-conventional commits (0010), site layout and docs portal (0011), installation config separate from
-the product (0012), deployments and failures from GitHub releases and reverts (0014), benchmark tiers in definitions
-(0015), a weekly agent refresh of the user guide (0016), pluggable team sources with recorded
-membership history (0017), dashboard controls from shadcn/ui (0018), motion from transitions.dev (0019),
-one tile per value and timed parts in definitions (0020), filters declared by definitions (0021),
-global and section filters on a configured page layout (0022), a colour scheme the viewer picks
-(0023), headed groups with a headline tile and metric stages (0024), a page per metric whose parts follow
-from its definition (0025).
+Every decision and its status is in the [ADR index](adr/README.md); a guard test keeps that list
+complete. The ones that shape this page most: metric definitions over a generic model (0004), the
+storage layout (0005), DuckDB in the pipeline with aggregation in TypeScript in the browser (0006,
+0013), UTC storage with local display (0008), the installation config kept apart from the product
+(0012), and hard rules enforced by checks (0026).
 
 ## 8. Risks and open questions
 
