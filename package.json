@@ -9,13 +9,14 @@
   "scripts": {
     "dev": "pnpm --filter @metrics/dashboard dev",
     "build": "pnpm -r build",
-    "typecheck": "pnpm -r typecheck",
+    "typecheck": "pnpm -r typecheck && tsc -p scripts",
     "lint": "biome check .",
     "format": "biome check --write .",
     "test": "vitest run",
     "test:watch": "vitest",
     "e2e": "pnpm --filter @metrics/dashboard e2e",
     "check": "pnpm lint && pnpm typecheck && pnpm test",
+    "seed": "node scripts/seed-data.mjs",
     "diagrams": "node scripts/export-diagrams.mjs",
     "portal": "pnpm --filter @metrics/portal start",
     "metrics": "pnpm --filter @metrics/pipeline cli"
@@ -28,6 +29,7 @@
     "@vitest/coverage-v8": "^5.1.2",
     "lefthook": "^2.2.4",
     "typescript": "^7.0.2",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "yaml": "^2.9.1"
   }
 }

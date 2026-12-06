@@ -2,21 +2,27 @@
 
 Engineering-metrics platform: collects data from GitHub (later Jira), turns it into a generic model and
 per-item metric facts, and serves a static React dashboard on GitHub Pages. Read this file first.
+`apps/dashboard/`, `packages/pipeline/`, `catalog/`, `docs/` and `specs/` have their own
+`AGENTS.md` with the rules for that area. Read it before you change anything there.
 
 ## Where knowledge lives
 
-| What                               | Where                                                        |
-| ---------------------------------- | ------------------------------------------------------------ |
-| How to use, run and extend it      | `docs/guide/` (user guide; start at `docs/guide/README.md`)  |
-| Principles (non-negotiable)        | `.specify/memory/constitution.md`                            |
-| Dashboard design principles        | `docs/design.md` (principles, tokens, components, checklist) |
-| Architecture, concepts, glossary   | `docs/architecture.md` (+ `docs/diagrams/*.html`)            |
-| Decisions and why                  | `docs/adr/NNNN-*.md`                                         |
-| Milestones / what's next           | `docs/roadmap.md`                                            |
-| Current feature: spec, plan, tasks | `specs/NNN-name/` (active one in `.specify/feature.json`)    |
-| What this installation tracks      | `config/installation.yaml` (the only file naming repos)      |
-| Teams for the team filter          | `config/teams.yaml` (`teams.from: file`) or GitHub teams     |
-| Built-in metric definitions        | `catalog/metrics/`                                           |
+**Current** pages describe how things are now: keep them true in the same change as the code.
+**History** pages record what was decided and why, at the time: read them for reasons, not for
+today's behaviour, and check their status first (`docs/AGENTS.md` › Principles).
+
+| What                             | Where                                                        | Kind    |
+| -------------------------------- | ------------------------------------------------------------ | ------- |
+| How to use, run and extend it    | `docs/guide/` (user guide; start at `docs/guide/README.md`)  | current |
+| Principles (non-negotiable)      | `.specify/memory/constitution.md`                            | current |
+| Dashboard design principles      | `docs/design.md` (principles, tokens, components, checklist) | current |
+| Architecture, concepts, glossary | `docs/architecture.md` (+ `docs/diagrams/*.html`)            | current |
+| Milestones / what's next         | `docs/roadmap.md`                                            | current |
+| What this installation tracks    | `config/installation.yaml` (the only file naming repos)      | current |
+| Teams for the team filter        | `config/teams.yaml` (`teams.from: file`) or GitHub teams     | current |
+| Built-in metric definitions      | `catalog/metrics/`                                           | current |
+| Decisions and why                | `docs/adr/NNNN-*.md` (index: `docs/adr/README.md`)           | history |
+| Features: spec, plan, tasks      | `specs/NNN-name/` (active one in `.specify/feature.json`)    | history |
 
 ## Repository map
 
@@ -28,24 +34,38 @@ packages/pipeline   CLI: `collect` (source adapters → raw) and `process` (raw 
 catalog/            built-in metric definitions — product (data, schema-validated)
 config/             installation config: what is tracked (ADR-0012) — nothing else names a repo
 docs/               architecture, ADRs, roadmap; diagrams as diagram-design HTML + exported SVG
-scripts/            repo tooling (export-diagrams.mjs)
+scripts/            repo tooling (seed-data.mjs, export-diagrams.mjs) and guards/: repo-wide rule tests
 specs/              Spec Kit features, one per milestone
 ```
 
 ## Commands
 
-| Task                                    | Command                                                     |
-| --------------------------------------- | ----------------------------------------------------------- |
-| Everything that must pass before "done" | `pnpm check` (lint + typecheck + unit tests)                |
-| Unit tests (watch)                      | `pnpm test:watch`                                           |
-| One test file                           | `pnpm exec vitest run path/to/file.test.ts`                 |
-| Auto-fix lint + format                  | `pnpm format`                                               |
-| Dashboard dev server                    | `pnpm dev`                                                  |
-| Docs portal dev server                  | `pnpm portal`                                               |
-| Re-export diagrams after editing HTML   | `pnpm diagrams`                                             |
-| End-to-end tests (builds first)         | `pnpm e2e`                                                  |
-| Collect raw data (needs `GITHUB_TOKEN`) | `pnpm metrics collect` (`--since YYYY-MM-DD`, `--data-dir`) |
-| Rebuild model, facts and site data      | `pnpm metrics process` → `apps/dashboard/public/data/`      |
+| Task                                    | Command                                                      |
+| --------------------------------------- | ------------------------------------------------------------ |
+| Everything that must pass before "done" | `pnpm check` (lint + typecheck + unit tests)                 |
+| Unit tests (watch)                      | `pnpm test:watch`                                            |
+| One test file                           | `pnpm exec vitest run path/to/file.test.ts`                  |
+| Auto-fix lint + format                  | `pnpm format`                                                |
+| Real data for the dashboard (no token)  | `pnpm seed` (then `pnpm dev`; see the `run-dashboard` skill) |
+| Dashboard dev server                    | `pnpm dev`                                                   |
+| Docs portal dev server                  | `pnpm portal`                                                |
+| Re-export diagrams after editing HTML   | `pnpm diagrams`                                              |
+| End-to-end tests (builds first)         | `pnpm e2e`                                                   |
+| Collect raw data (needs `GITHUB_TOKEN`) | `pnpm metrics collect` (`--since YYYY-MM-DD`, `--data-dir`)  |
+| Rebuild model, facts and site data      | `pnpm metrics process` → `apps/dashboard/public/data/`       |
+
+## Working in a session
+
+**Start:** read `.specify/feature.json` → that feature's `tasks.md` (and `progress.md`, if there is
+one) → `git log --oneline -10` and `git status`. In a fresh checkout or worktree, run `pnpm install`
+and `pnpm seed`. Run `pnpm check` before you change anything, so you know what was already broken.
+
+**Work:** one task at a time, smallest change that passes. Verify with the command, not by reading.
+For the dashboard, also look at it (`run-dashboard` skill).
+
+**Stop mid-feature:** tick finished tasks in `tasks.md`. Then add a dated entry at the top of
+`specs/NNN-name/progress.md`: what is done, what is next, open questions, how to verify. The next
+session starts from there, so don't rely on chat history. Leave `pnpm check` green.
 
 ## Definition of done
 
@@ -55,40 +75,42 @@ specs/              Spec Kit features, one per milestone
 3. The task is ticked in `specs/NNN-name/tasks.md`.
 4. If architecture or a decision changed: `docs/architecture.md` / a new ADR updated in the same change.
 5. If the dashboard changed: it follows `docs/design.md` and passes its review checklist, looked at
-   in light, dark and at 390 px wide.
+   in light, dark and at 390 px wide (`run-dashboard` skill).
+6. Current docs still tell the truth: update what `docs/AGENTS.md` › When you change something lists
+   for your change, in the same change. When a feature is finished, follow `specs/AGENTS.md`.
 
 ## Docs and diagrams
 
 - `docs/` and `specs/` are the only sources; the portal renders them as they are. Write plain
-  CommonMark (`.md`, no JSX); link with relative `.md` paths. Broken links fail `pnpm build` and CI.
+  CommonMark (`.md`, no JSX); link with relative `.md` paths. Broken links fail `pnpm check` (guard
+  test) and `pnpm build`.
 - No YAML front matter in `.md` files: Biome's Markdown formatter turns it into a heading and the
   portal build then fails. Titles come from the first `#` heading.
-- The user guide (`docs/guide/`) follows Diátaxis: tutorial, how-to, concepts, reference. Write in
-  second person, present tense, sentence-case headings; open each page with what it is for; put facts
-  in tables; never put information only in an image. Add new pages to `apps/portal/guide-sidebar.ts`.
-  `docs/guide/reference/metrics.md` is generated: change the catalog, then run `pnpm metrics docs`.
-  The full style guide and the audit procedure are in `.claude/skills/docs-refresh/`; the Docs
-  refresh workflow runs that skill weekly and opens a pull request (ADR-0016).
-- Diagrams: edit `docs/diagrams/<name>.html` with the `diagram-design` skill, then run `pnpm diagrams`
-  and commit the HTML and the regenerated `.svg` together. Docs embed only the `.svg`:
-  `![Alt text describing the content](diagrams/<name>.svg)`.
+- Which docs to update when you change something, and the checks that keep docs true:
+  `docs/AGENTS.md`. Spec status and indexes: `specs/AGENTS.md`.
 
 ## Hard rules
 
-- **Design by `docs/design.md`.** Every dashboard change follows its principles: glance first, colour
-  only as a signal, shadcn/ui for controls, only scale sizes and token colours, every state designed,
-  a table twin for every chart (constitution VIII).
-- **Metrics are config, not code.** Never special-case a metric in the dashboard. Extend the
-  definition schema instead (constitution II).
-- **Definitions read the generic model only**, never a source's raw payload (constitution III).
-- **Only `config/installation.yaml` names tracked repositories** (ADR-0012); a guard test enforces it.
-- **Never edit raw records**; fix the mapper and rebuild (constitution IV).
-- **Store UTC, display local.** No `Date` formatting without an explicit time zone; persist ISO-8601 `Z`.
-- **No new dependency without a reason** in the plan; stack changes need an ADR.
-- TypeScript is strict with `erasableSyntaxOnly` (Node runs `.ts` directly): no `enum`, no
-  `namespace`, no parameter properties. Import local files with the `.ts` extension.
-- Tests: Vitest + Testing Library; query by role/label, not test ids or CSS classes.
-- Never force-push or rewrite history. Don't commit `.env` or tokens.
+A rule with no exceptions is a check, not just a sentence (ADR-0026). Checks live in two places:
+guard tests in `scripts/guards/`, which run in `pnpm check`, and the PreToolUse hook
+`.claude/hooks/guard.mjs`. A failing check says what to do. When a rule here keeps being broken,
+add a check for it.
+
+| Rule                                                                                                                                                                       | Checked by                                         |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| **Design by `docs/design.md`**: glance first, colour only as a signal, shadcn/ui for controls, every state designed, a table twin for every chart (constitution VIII)      | review checklist; tokens: guard test               |
+| **Only scale text sizes and token colours** in dashboard components                                                                                                        | `scripts/guards/dashboard.test.ts`                 |
+| **Metrics are config, not code**: never special-case a metric in the dashboard; extend the definition schema (constitution II)                                             | `scripts/guards/dashboard.test.ts`                 |
+| **Definitions read the generic model only**, never a source's raw payload (constitution III)                                                                               | review                                             |
+| **Only `config/installation.yaml` names tracked repositories** (ADR-0012)                                                                                                  | `packages/pipeline/src/installation-guard.test.ts` |
+| **Never edit raw records**; fix the mapper and rebuild (constitution IV)                                                                                                   | `guard.mjs` hook                                   |
+| **Store UTC, display local**: the pipeline uses UTC only; persist ISO-8601 `Z`                                                                                             | `scripts/guards/boundaries.test.ts`                |
+| **Package boundaries**: pipeline → core, dashboard → core, nothing else                                                                                                    | `scripts/guards/boundaries.test.ts`                |
+| **Tests query by role or label**, not test ids or CSS classes                                                                                                              | test ids: `scripts/guards/dashboard.test.ts`       |
+| **Never force-push, skip hooks (`--no-verify`), push to `main` or touch `metrics-data`**                                                                                   | `guard.mjs` hook + permission deny rules           |
+| **No new dependency without a reason** in the plan; stack changes need an ADR                                                                                              | review                                             |
+| TypeScript is strict with `erasableSyntaxOnly` (Node runs `.ts` directly): no `enum`, no `namespace`, no parameter properties; import local files with the `.ts` extension | `pnpm typecheck`                                   |
+| Don't commit `.env` or tokens                                                                                                                                              | `.gitignore`; `.env` reads denied                  |
 
 ## Git and GitHub
 
@@ -98,9 +120,10 @@ specs/              Spec Kit features, one per milestone
 - **Site:** <https://miljankg.github.io/metrics/> — `/` portal home, `/docs/`, `/specs/`, `/dashboard/`
   (ADR-0011). `.github/workflows/pages.yml` rebuilds and deploys it after every green CI run on `main`;
   and after each `Collect` run (`.github/workflows/collect.yml`, 2×/day); nothing else publishes it. Check a deploy with `gh run list --workflow Pages`.
-- **Branches:** `main` is protected by convention — work on a branch per feature
+- **Branches:** `main` changes only through pull requests — work on a branch per feature
   (`NNN-feature-name`, matching `specs/NNN-feature-name/`), open a PR, merge when CI is green.
-  `metrics-data` is written only by the `Collect` workflow; never commit to it by hand.
+  `metrics-data` is written only by the `Collect` workflow; never commit to it by hand (read it with
+  `pnpm seed`).
 - **Commit and push only when the human asks.** Never `--no-verify`.
 - **Conventional Commits, always with a body** — enforced by commitlint (Lefthook `commit-msg` hook
   locally, CI on pull requests):

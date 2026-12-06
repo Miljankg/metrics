@@ -30,3 +30,4 @@ a changed decision gets a new ADR that supersedes the old one. Template: [`templ
 | [0023](0023-colour-scheme-switch.md)                      | Let the viewer pick light, dark or the system colour scheme                 | Accepted (amends 0018)                     |
 | [0024](0024-groups-headlines-and-stages.md)               | Headed groups with a headline tile; stages in definitions                   | Accepted                                   |
 | [0025](0025-metric-pages.md)                              | A page per metric, its parts following from the definition                  | Accepted                                   |
+| [0026](0026-rules-as-checks.md)                           | Enforce hard rules and docs with checks; give agents real data              | Accepted                                   |

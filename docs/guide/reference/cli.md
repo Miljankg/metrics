@@ -39,14 +39,21 @@ changing any file in `catalog/metrics/`; a test fails while the page is out of d
 
 ## Project commands
 
-| Command         | Does                                                               |
-| --------------- | ------------------------------------------------------------------ |
-| `pnpm install`  | Installs dependencies                                              |
-| `pnpm dev`      | Starts the dashboard on a local server                             |
-| `pnpm check`    | Lint, type check and unit tests; must pass before a change is done |
-| `pnpm e2e`      | Builds the dashboard and runs the Playwright tests                 |
-| `pnpm portal`   | Starts this documentation site locally                             |
-| `pnpm diagrams` | Re-exports `docs/diagrams/*.html` to SVG                           |
+| Command           | Does                                                                                                                            |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm install`    | Installs dependencies                                                                                                           |
+| `pnpm seed`       | Fills the dashboard with real data without a token: raw data from `.data/` or the `metrics-data` branch, then `metrics process` |
+| `pnpm dev`        | Starts the dashboard on a local server                                                                                          |
+| `pnpm check`      | Lint, type check and unit tests; must pass before a change is done                                                              |
+| `pnpm lint`       | Biome lint and format check only                                                                                                |
+| `pnpm format`     | Fixes lint and formatting where Biome can                                                                                       |
+| `pnpm typecheck`  | Type checks every package and the repository scripts                                                                            |
+| `pnpm test`       | Runs the unit tests once, including the repository guard tests in `scripts/guards/`                                             |
+| `pnpm test:watch` | Runs the unit tests on every change                                                                                             |
+| `pnpm build`      | Builds the dashboard and the documentation site                                                                                 |
+| `pnpm e2e`        | Builds the dashboard and runs the Playwright tests                                                                              |
+| `pnpm portal`     | Starts this documentation site locally                                                                                          |
+| `pnpm diagrams`   | Re-exports `docs/diagrams/*.html` to SVG                                                                                        |
 
 ## Related
 

@@ -1,6 +1,6 @@
 # 0018. Build dashboard controls from shadcn/ui
 
-- Status: Accepted
+- Status: Accepted (amended by [0023](0023-colour-scheme-switch.md))
 - Date: 2026-12-05
 
 ## Context

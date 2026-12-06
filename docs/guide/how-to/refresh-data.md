@@ -28,6 +28,16 @@ A manual run waits if a scheduled one is running; the two never write the data a
 
 Use this to try a change to a metric or the dashboard with real data.
 
+The quickest way needs no token. It uses the data the site already shows:
+
+```bash
+pnpm install
+pnpm seed   # raw data from .data/ or, if there is none, from the metrics-data branch; then process
+pnpm dev
+```
+
+To collect your own data instead:
+
 1. Install dependencies: `pnpm install`.
 2. Give the collector a token. With the GitHub CLI:
 

@@ -1,6 +1,6 @@
 # 0006. DuckDB in the pipeline and DuckDB-WASM in the browser
 
-- Status: Accepted
+- Status: Accepted (browser part superseded by [0013](0013-browser-aggregation-in-typescript.md))
 - Date: 2026-11-29
 
 ## Context
