@@ -4,6 +4,16 @@ import type { Config } from '@docusaurus/types';
 import { themes as prismThemes } from 'prism-react-renderer';
 import llmsTxt from './src/plugins/llms-txt.ts';
 
+// Docusaurus's default excludes, plus the agent instruction files kept next to docs and specs
+// (AGENTS.md, CLAUDE.md): they are not pages.
+const EXCLUDE = [
+  '**/_*.{js,jsx,ts,tsx,md,mdx}',
+  '**/_*/**',
+  '**/*.test.{js,jsx,ts,tsx}',
+  '**/__tests__/**',
+  '**/AGENTS.md',
+  '**/CLAUDE.md',
+];
 const repo = 'https://github.com/Miljankg/metrics';
 // Set by the Pages workflow from the repository's Pages settings; local builds serve from the root.
 const baseUrl = process.env.PORTAL_BASE ?? '/';
@@ -37,6 +47,7 @@ const config: Config = {
           routeBasePath: 'docs',
           numberPrefixParser: false,
           sidebarPath: './sidebars.ts',
+          exclude: EXCLUDE,
           editUrl: `${repo}/edit/main/docs/`,
         },
         blog: false,
@@ -53,6 +64,7 @@ const config: Config = {
         path: '../../specs',
         routeBasePath: 'specs',
         numberPrefixParser: false,
+        exclude: EXCLUDE,
         sidebarPath: './sidebars-specs.ts',
         async sidebarItemsGenerator({ defaultSidebarItemsGenerator, ...args }) {
           const items = await defaultSidebarItemsGenerator(args);

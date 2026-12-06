@@ -18,9 +18,12 @@ interface Page {
 
 async function markdownFiles(dir: string): Promise<string[]> {
   const entries = await readdir(dir, { withFileTypes: true, recursive: true });
-  return entries
-    .filter((e) => e.isFile() && e.name.endsWith('.md'))
-    .map((e) => join(e.parentPath, e.name));
+  return (
+    entries
+      // AGENTS.md / CLAUDE.md are instructions for agents editing the repo, not pages (ADR-0026).
+      .filter((e) => e.isFile() && e.name.endsWith('.md') && !/^(AGENTS|CLAUDE)\.md$/.test(e.name))
+      .map((e) => join(e.parentPath, e.name))
+  );
 }
 
 /** Title from the first `#` heading; summary from the first paragraph after it. */
