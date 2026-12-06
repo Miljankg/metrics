@@ -18,6 +18,14 @@ import { createTeamSource } from './teams/source.ts';
 export const COMMANDS = ['collect', 'process', 'docs'] as const;
 export type Command = (typeof COMMANDS)[number];
 
+/** The CLI's options; docs that name a flag are checked against this (src/docs/guide.test.ts). */
+export const OPTIONS = {
+  config: { type: 'string' },
+  'data-dir': { type: 'string' },
+  out: { type: 'string' },
+  since: { type: 'string' },
+} as const;
+
 export function parseCommand(argv: readonly string[]): Command | null {
   const name = argv[0];
   return COMMANDS.find((c) => c === name) ?? null;
@@ -32,15 +40,7 @@ const DEFAULT_RUN_DAYS = 30;
 async function main(argv: string[]): Promise<void> {
   const command = parseCommand(argv);
   if (!command) throw new Error(`Usage: metrics <${COMMANDS.join('|')}> [options]`);
-  const { values } = parseArgs({
-    args: argv.slice(1),
-    options: {
-      config: { type: 'string' },
-      'data-dir': { type: 'string' },
-      out: { type: 'string' },
-      since: { type: 'string' },
-    },
-  });
+  const { values } = parseArgs({ args: argv.slice(1), options: OPTIONS });
   const configFile = values.config ? userPath(values.config) : INSTALLATION_FILE;
   const paths = { configFile, catalogDir: CATALOG_DIR };
   const dataDir = values['data-dir'] ? userPath(values['data-dir']) : resolve(REPO_ROOT, '.data');
