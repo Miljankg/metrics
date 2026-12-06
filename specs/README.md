@@ -19,3 +19,4 @@ spec (what and why), and later the plan (how) and tasks. Specs are reviewed befo
 | [012-shadcn-ui](012-shadcn-ui/spec.md)                 | Dashboard controls on shadcn/ui components                           | Done                                          |
 | [013-motion](013-motion/spec.md)                       | Dashboard motion from transitions.dev, off under reduced motion      | Done                                          |
 | [014-tile-redesign](014-tile-redesign/spec.md)         | Stat tiles: trend line, tier track, change badge, info popover       | Done                                          |
+| [021-agentic-review](021-agentic-review/spec.md)       | M7 — AI review bot: reviews, findings, outcomes, cost, reliability   | Draft — needs a data sample, see research.md  |
