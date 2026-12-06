@@ -9,11 +9,12 @@ const event = JSON.parse(input || '{}');
 // Don't loop: if we already blocked once in this stop sequence, let it through.
 if (event.stop_hook_active) process.exit(0);
 
-// Only verify when code changed in the working tree.
+// Only verify when something `pnpm check` covers changed in the working tree: code, config, and
+// docs (the guard tests check markdown links and that diagrams match their HTML).
 const status = spawnSync('git', ['status', '--porcelain'], { encoding: 'utf8' }).stdout ?? '';
 const codeChanged = status
   .split('\n')
-  .some((line) => /\.(ts|tsx|js|mjs|json|css|ya?ml)$/.test(line.trim()));
+  .some((line) => /\.(ts|tsx|js|mjs|json|css|ya?ml|md|html|svg)$/.test(line.trim()));
 if (!codeChanged) process.exit(0);
 
 const run = spawnSync('pnpm', ['check'], { encoding: 'utf8', shell: true });
