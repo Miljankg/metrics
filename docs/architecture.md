@@ -109,6 +109,8 @@ stage's share per item. The installation can put a section's tiles in headed gro
 headline metric shown large. Since 020 (ADR-0025) every metric has a page (`?page=<id>`) whose parts
 follow from its definition (trend, stages, items, breakdown); a source names and links its items
 through `itemLinks` patterns in the manifest.
+How the dashboard and the pages look and behave is set by [design.md](design.md) (constitution
+VIII): principles, tokens, components and the review checklist every dashboard change passes.
 
 ### Metric fact (the pre-processing boundary)
 

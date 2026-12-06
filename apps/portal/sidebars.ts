@@ -13,6 +13,7 @@ const sidebars: SidebarsConfig = {
   ],
   docs: [
     'architecture',
+    'design',
     'roadmap',
     {
       type: 'category',

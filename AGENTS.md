@@ -5,17 +5,18 @@ per-item metric facts, and serves a static React dashboard on GitHub Pages. Read
 
 ## Where knowledge lives
 
-| What                               | Where                                                       |
-| ---------------------------------- | ----------------------------------------------------------- |
-| How to use, run and extend it      | `docs/guide/` (user guide; start at `docs/guide/README.md`) |
-| Principles (non-negotiable)        | `.specify/memory/constitution.md`                           |
-| Architecture, concepts, glossary   | `docs/architecture.md` (+ `docs/diagrams/*.html`)           |
-| Decisions and why                  | `docs/adr/NNNN-*.md`                                        |
-| Milestones / what's next           | `docs/roadmap.md`                                           |
-| Current feature: spec, plan, tasks | `specs/NNN-name/` (active one in `.specify/feature.json`)   |
-| What this installation tracks      | `config/installation.yaml` (the only file naming repos)     |
-| Teams for the team filter          | `config/teams.yaml` (`teams.from: file`) or GitHub teams    |
-| Built-in metric definitions        | `catalog/metrics/`                                          |
+| What                               | Where                                                        |
+| ---------------------------------- | ------------------------------------------------------------ |
+| How to use, run and extend it      | `docs/guide/` (user guide; start at `docs/guide/README.md`)  |
+| Principles (non-negotiable)        | `.specify/memory/constitution.md`                            |
+| Dashboard design principles        | `docs/design.md` (principles, tokens, components, checklist) |
+| Architecture, concepts, glossary   | `docs/architecture.md` (+ `docs/diagrams/*.html`)            |
+| Decisions and why                  | `docs/adr/NNNN-*.md`                                         |
+| Milestones / what's next           | `docs/roadmap.md`                                            |
+| Current feature: spec, plan, tasks | `specs/NNN-name/` (active one in `.specify/feature.json`)    |
+| What this installation tracks      | `config/installation.yaml` (the only file naming repos)      |
+| Teams for the team filter          | `config/teams.yaml` (`teams.from: file`) or GitHub teams     |
+| Built-in metric definitions        | `catalog/metrics/`                                           |
 
 ## Repository map
 
@@ -53,6 +54,8 @@ specs/              Spec Kit features, one per milestone
    Testing Library test per UI behaviour, one Playwright check per slice.
 3. The task is ticked in `specs/NNN-name/tasks.md`.
 4. If architecture or a decision changed: `docs/architecture.md` / a new ADR updated in the same change.
+5. If the dashboard changed: it follows `docs/design.md` and passes its review checklist, looked at
+   in light, dark and at 390 px wide.
 
 ## Docs and diagrams
 
@@ -72,6 +75,9 @@ specs/              Spec Kit features, one per milestone
 
 ## Hard rules
 
+- **Design by `docs/design.md`.** Every dashboard change follows its principles: glance first, colour
+  only as a signal, shadcn/ui for controls, only scale sizes and token colours, every state designed,
+  a table twin for every chart (constitution VIII).
 - **Metrics are config, not code.** Never special-case a metric in the dashboard. Extend the
   definition schema instead (constitution II).
 - **Definitions read the generic model only**, never a source's raw payload (constitution III).
