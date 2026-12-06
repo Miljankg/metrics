@@ -16,6 +16,7 @@
     "test:watch": "vitest",
     "e2e": "pnpm --filter @metrics/dashboard e2e",
     "check": "pnpm lint && pnpm typecheck && pnpm test",
+    "seed": "node scripts/seed-data.mjs",
     "diagrams": "node scripts/export-diagrams.mjs",
     "portal": "pnpm --filter @metrics/portal start",
     "metrics": "pnpm --filter @metrics/pipeline cli"

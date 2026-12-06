@@ -16,3 +16,6 @@ test-results/
 apps/dashboard/public/data/
 # docs-refresh agent report (becomes the pull request body)
 .docs-refresh/
+# agent tooling: Playwright MCP snapshots and screenshots; personal Claude Code notes
+.playwright-mcp/
+CLAUDE.local.md
