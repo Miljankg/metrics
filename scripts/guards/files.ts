@@ -77,16 +77,21 @@ export function codeLines(path: string): { line: number; code: string }[] {
   return out;
 }
 
-/** The paths among `paths` that git ignores (by .gitignore rules, whether or not they exist). */
+/**
+ * The paths among `paths` that git ignores by .gitignore rules, whether or not they exist. Each is
+ * also tried as a folder (`path/`): a missing path can't match a folder-only rule otherwise.
+ */
 export function gitIgnored(paths: readonly string[]): Set<string> {
   if (paths.length === 0) return new Set();
+  const folder = (p: string) => `${p.replace(/\/$/, '')}/`;
   const run = spawnSync('git', ['check-ignore', '--no-index', '--stdin'], {
     cwd: REPO_ROOT,
-    input: `${paths.join('\n')}\n`,
+    input: `${paths.flatMap((p) => [p, folder(p)]).join('\n')}\n`,
     encoding: 'utf8',
   });
   // Exit code 1 means none is ignored.
   if (run.status !== 0 && run.status !== 1)
     throw new Error(`git check-ignore failed: ${run.stderr}`);
-  return new Set(run.stdout.split('\n').filter(Boolean));
+  const ignored = new Set(run.stdout.split('\n').filter(Boolean));
+  return new Set(paths.filter((p) => ignored.has(p) || ignored.has(folder(p))));
 }
