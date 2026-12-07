@@ -1,0 +1,40 @@
+name: PR title
+
+# A squash merge uses the pull request's title as the commit's subject line (repository setting:
+# squash title = PR title, body = the PR's commit messages). So the title must pass the same
+# commitlint rules as any commit. Decision: docs/adr/0027-linear-history.md
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-title-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  title:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: The title is a Conventional Commits subject line
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        # The squash body is the PR's commit messages, which CI already checks; a stand-in body
+        # lets commitlint judge the subject line alone.
+        run: |
+          # commitlint skips "Merge …" and "Revert "…"" messages by default; as a title they are not allowed.
+          if printf '%s' "$TITLE" | grep -qE '^(Merge|Revert ")'; then
+            echo "::error::Write the title as a Conventional Commits subject, e.g. 'feat(dashboard): add a team filter'."
+            exit 1
+          fi
+          printf '%s\n\n%s\n' "$TITLE" "Stand-in body: the squash body is the pull request's commit messages." \
+            | pnpm exec commitlint --verbose
