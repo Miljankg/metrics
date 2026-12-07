@@ -14,7 +14,7 @@ a changed decision gets a new ADR that supersedes the old one. Template: [`templ
 | [0007](0007-scheduled-pull-collection.md)                 | Scheduled pull collection; push ingestion deferred                          | Accepted                                   |
 | [0008](0008-utc-storage-local-display.md)                 | Store UTC, display in the viewer's time zone                                | Accepted                                   |
 | [0009](0009-frontend-and-tooling-stack.md)                | Frontend and tooling stack for agentic development                          | Accepted                                   |
-| [0010](0010-conventional-commits.md)                      | Conventional Commits with an explanatory body, enforced by commitlint       | Accepted                                   |
+| [0010](0010-conventional-commits.md)                      | Conventional Commits with an explanatory body, enforced by commitlint       | Accepted (amended by 0027)                 |
 | [0011](0011-site-layout-and-docs-portal.md)               | One Pages site: portal home, docs portal, dashboard                         | Accepted                                   |
 | [0012](0012-installation-config-separate-from-product.md) | Keep installation config separate from the product                          | Accepted                                   |
 | [0013](0013-browser-aggregation-in-typescript.md)         | Aggregate in TypeScript in the browser; view state in the URL               | Accepted (supersedes 0006 browser part)    |
@@ -31,3 +31,4 @@ a changed decision gets a new ADR that supersedes the old one. Template: [`templ
 | [0024](0024-groups-headlines-and-stages.md)               | Headed groups with a headline tile; stages in definitions                   | Accepted                                   |
 | [0025](0025-metric-pages.md)                              | A page per metric, its parts following from the definition                  | Accepted                                   |
 | [0026](0026-rules-as-checks.md)                           | Enforce hard rules and docs with checks; give agents real data              | Accepted                                   |
+| [0027](0027-linear-history.md)                            | Keep main linear: rebase or squash pull requests, never merge commits       | Accepted                                   |
