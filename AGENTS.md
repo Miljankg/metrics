@@ -96,21 +96,22 @@ guard tests in `scripts/guards/`, which run in `pnpm check`, and the PreToolUse 
 `.claude/hooks/guard.mjs`. A failing check says what to do. When a rule here keeps being broken,
 add a check for it.
 
-| Rule                                                                                                                                                                       | Checked by                                         |
-| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
-| **Design by `docs/design.md`**: glance first, colour only as a signal, shadcn/ui for controls, every state designed, a table twin for every chart (constitution VIII)      | review checklist; tokens: guard test               |
-| **Only scale text sizes and token colours** in dashboard components                                                                                                        | `scripts/guards/dashboard.test.ts`                 |
-| **Metrics are config, not code**: never special-case a metric in the dashboard; extend the definition schema (constitution II)                                             | `scripts/guards/dashboard.test.ts`                 |
-| **Definitions read the generic model only**, never a source's raw payload (constitution III)                                                                               | review                                             |
-| **Only `config/installation.yaml` names tracked repositories** (ADR-0012)                                                                                                  | `packages/pipeline/src/installation-guard.test.ts` |
-| **Never edit raw records**; fix the mapper and rebuild (constitution IV)                                                                                                   | `guard.mjs` hook                                   |
-| **Store UTC, display local**: the pipeline uses UTC only; persist ISO-8601 `Z`                                                                                             | `scripts/guards/boundaries.test.ts`                |
-| **Package boundaries**: pipeline → core, dashboard → core, nothing else                                                                                                    | `scripts/guards/boundaries.test.ts`                |
-| **Tests query by role or label**, not test ids or CSS classes                                                                                                              | test ids: `scripts/guards/dashboard.test.ts`       |
-| **Never force-push, skip hooks (`--no-verify`), push to `main` or touch `metrics-data`**                                                                                   | `guard.mjs` hook + permission deny rules           |
-| **No new dependency without a reason** in the plan; stack changes need an ADR                                                                                              | review                                             |
-| TypeScript is strict with `erasableSyntaxOnly` (Node runs `.ts` directly): no `enum`, no `namespace`, no parameter properties; import local files with the `.ts` extension | `pnpm typecheck`                                   |
-| Don't commit `.env` or tokens                                                                                                                                              | `.gitignore`; `.env` reads denied                  |
+| Rule                                                                                                                                                                       | Checked by                                                     |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| **Design by `docs/design.md`**: glance first, colour only as a signal, shadcn/ui for controls, every state designed, a table twin for every chart (constitution VIII)      | review checklist; tokens: guard test                           |
+| **Only scale text sizes and token colours** in dashboard components                                                                                                        | `scripts/guards/dashboard.test.ts`                             |
+| **Metrics are config, not code**: never special-case a metric in the dashboard; extend the definition schema (constitution II)                                             | `scripts/guards/dashboard.test.ts`                             |
+| **Definitions read the generic model only**, never a source's raw payload (constitution III)                                                                               | review                                                         |
+| **Only `config/installation.yaml` names tracked repositories** (ADR-0012)                                                                                                  | `packages/pipeline/src/installation-guard.test.ts`             |
+| **Never edit raw records**; fix the mapper and rebuild (constitution IV)                                                                                                   | `guard.mjs` hook                                               |
+| **Store UTC, display local**: the pipeline uses UTC only; persist ISO-8601 `Z`                                                                                             | `scripts/guards/boundaries.test.ts`                            |
+| **Package boundaries**: pipeline → core, dashboard → core, nothing else                                                                                                    | `scripts/guards/boundaries.test.ts`                            |
+| **Tests query by role or label**, not test ids or CSS classes                                                                                                              | test ids: `scripts/guards/dashboard.test.ts`                   |
+| **Never force-push, skip hooks (`--no-verify`), push to `main` or touch `metrics-data`**                                                                                   | `guard.mjs` hook + permission deny rules                       |
+| **`main` has no merge commits**: rebase or squash pull requests; the PR title is a commit subject                                                                          | GitHub ruleset + settings, `guard.mjs` hook, PR title workflow |
+| **No new dependency without a reason** in the plan; stack changes need an ADR                                                                                              | review                                                         |
+| TypeScript is strict with `erasableSyntaxOnly` (Node runs `.ts` directly): no `enum`, no `namespace`, no parameter properties; import local files with the `.ts` extension | `pnpm typecheck`                                               |
+| Don't commit `.env` or tokens                                                                                                                                              | `.gitignore`; `.env` reads denied                              |
 
 ## Git and GitHub
 
@@ -124,6 +125,17 @@ add a check for it.
   (`NNN-feature-name`, matching `specs/NNN-feature-name/`), open a PR, merge when CI is green.
   `metrics-data` is written only by the `Collect` workflow; never commit to it by hand (read it with
   `pnpm seed`).
+- **Linear history, no merge commits** (ADR-0027). GitHub allows only these two; a ruleset and the
+  guard hook reject anything else:
+
+  | Merge with                 | When                                                                                                 | What lands on `main`                                                          |
+  | -------------------------- | ---------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+  | `gh pr merge <n> --rebase` | Every commit on the branch is a clean Conventional Commit worth keeping (the usual case for a slice) | Each commit as it is                                                          |
+  | `gh pr merge <n> --squash` | The branch has fix-ups, review-feedback commits or a merge from `main`                               | One commit: the **PR title** as subject, the branch's commit messages as body |
+
+  So the **PR title is a commit subject**: `<type>(<scope>): <summary>`, ≤ 72 chars (the PR title
+  workflow checks it). To bring a branch up to date, merge `main` into it (never rebase and
+  force-push a pushed branch), then squash it.
 - **Commit and push only when the human asks.** Never `--no-verify`.
 - **Conventional Commits, always with a body** — enforced by commitlint (Lefthook `commit-msg` hook
   locally, CI on pull requests):

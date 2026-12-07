@@ -1,6 +1,6 @@
 # 0010. Conventional Commits with an explanatory body, enforced by commitlint
 
-- Status: Accepted
+- Status: Accepted (amended by [0027](0027-linear-history.md): pull requests are rebased or squashed)
 - Date: 2026-11-29
 
 ## Context
