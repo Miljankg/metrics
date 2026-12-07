@@ -15,6 +15,8 @@ const RULES = {
   dataBranch:
     'The metrics-data branch is written only by the Collect workflow (AGENTS.md › Git). To get its data locally, run `pnpm seed`.',
   main: 'main is changed only through pull requests (AGENTS.md › Git). Push a feature branch and open a PR with `gh pr create`.',
+  mergeCommit:
+    'main keeps a linear history: no merge commits (AGENTS.md › Git, ADR-0027). Use `gh pr merge <n> --rebase` when every commit is a clean Conventional Commit worth keeping, otherwise `--squash` (the PR title becomes the subject, so it must be one).',
 };
 
 /** Splits a shell command line into its simple commands (on ;, &&, ||, | and newlines). */
@@ -55,6 +57,10 @@ export function violation(event) {
 
   for (const cmd of commands(String(input.command ?? ''))) {
     if (writesRaw(cmd)) return RULES.raw;
+    const merge = cmd.match(/^gh\s+pr\s+merge\b(.*)$/);
+    if (merge && !/(^|\s)(--squash|--rebase|-s|-r)(\s|$)/.test(merge[1] ?? '')) {
+      return RULES.mergeCommit;
+    }
     const git = cmd.match(/^(?:\S+=\S+\s+)*git\s+(?:-C\s+\S+\s+)?(\S+)(.*)$/);
     if (!git) continue;
     const [, sub, rest] = git;
