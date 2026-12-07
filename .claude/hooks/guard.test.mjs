@@ -53,6 +53,14 @@ describe('guard hook', () => {
     expect(bash('cd apps && git -C .. push origin main')).toMatch(/pull requests/);
   });
 
+  it('allows only squash or rebase merges of pull requests', () => {
+    expect(bash('gh pr merge 37 --merge')).toMatch(/linear history/);
+    expect(bash('gh pr merge 37')).toMatch(/linear history/);
+    expect(bash('gh pr merge 37 --squash')).toBeNull();
+    expect(bash('gh pr merge 37 -r --delete-branch')).toBeNull();
+    expect(bash('gh pr view 37')).toBeNull();
+  });
+
   it('lets everything else through', () => {
     expect(bash('pnpm check')).toBeNull();
     expect(violation({ tool_name: 'Read', tool_input: { file_path: '.data/raw/x' } })).toBeNull();
