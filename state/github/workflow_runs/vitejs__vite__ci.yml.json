@@ -1,8 +1,8 @@
 {
   "repo": "vitejs/vite",
   "workflow": "ci.yml",
-  "watermark": "2026-12-26T15:29:14Z",
-  "lastRunAt": "2026-12-26T20:51:50.110Z",
+  "watermark": "2026-12-27T11:29:35Z",
+  "lastRunAt": "2026-12-27T11:46:37.577Z",
   "since": "2026-11-05T09:23:15.528Z",
   "schemaVersion": 2,
   "complete": true
