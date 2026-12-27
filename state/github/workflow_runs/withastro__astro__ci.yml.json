@@ -1,8 +1,8 @@
 {
   "repo": "withastro/astro",
   "workflow": "ci.yml",
-  "watermark": "2026-12-27T10:49:09Z",
-  "lastRunAt": "2026-12-27T11:46:39.831Z",
+  "watermark": "2026-12-27T15:29:26Z",
+  "lastRunAt": "2026-12-27T21:27:00.421Z",
   "since": "2026-11-05T09:23:15.528Z",
   "schemaVersion": 2,
   "complete": true
